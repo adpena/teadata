@@ -9,18 +9,30 @@ from pathlib import Path
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=("sof", "chronic"))
+    parser.add_argument("family", choices=("sof", "chronic", "tapr"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
     parser.add_argument("--dictionary-origin", type=Path)
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
+    parser.add_argument("--witness-store", type=Path)
     args = parser.parse_args(argv)
     from teadata.provenance import ProvenanceStore
 
     store = ProvenanceStore(args.store)
-    if args.family == "sof":
+    if args.family == "tapr":
+        if args.witness_store is None or any(value is not None for value in (
+            args.dictionary, args.dictionary_origin, args.intake, args.intake_sha256,
+        )):
+            parser.error("TAPR requires --store, --witness-store and a separate output")
+        from teadata.native_tapr_attendance import materialize_tapr_attendance
+
+        result = materialize_tapr_attendance(store, witness_store=ProvenanceStore(args.witness_store),
+                                             output=args.output)
+    elif args.witness_store is not None:
+        parser.error("--witness-store applies only to TAPR")
+    elif args.family == "sof":
         if args.dictionary is None or args.dictionary_origin is None or args.intake is not None or args.intake_sha256 is not None:
             parser.error("SOF requires --dictionary, --dictionary-origin and a separate output")
         from teadata.sof_attendance import materialize_sof_attendance

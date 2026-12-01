@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
   "releases": {
+    "31bb417da51c29051c7167ddb67c9a5fa6076e8bcb112478ebd33f5571919db4": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
     "1f4efaf975e0908674a285d6d003c6069a65d8ca8cc7d5897ba8d063e2341798": {
       "family": "bound_transfers",
       "references": {

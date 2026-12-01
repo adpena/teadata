@@ -148,9 +148,23 @@ published rate to one decimal place. The audit left other tokens untouched.
 In 5,899 checked tuples, the numerator or denominator had fractional days.
 For example, the retained Austin ISD named report matches the district
 bulk codes `DA0AT24N`, `DA0AT24D` and `DA0AT24R` at 9,784,626 days present,
-10,719,604.5 membership days and 91.3%. This is an arithmetic and source
-binding check. The raw series still needs admission of the exact publisher
-masking statuses and scope-specific field contracts before Explorer use.
+10,719,604.5 membership days and 91.3%.
+
+The typed historical TAPR producer selects the 14 `AT24` populations at
+district and campus scope. It checks both original headers and the raw
+file identity. It preserves the publisher rate, decimal student days,
+literal tokens and source record. An all-`-1` tuple is suppressed, and an
+all-blank tuple is missing. Unknown or mixed tokens stop admission. The
+producer uses the rate calculated from its operands as an admission check. The separate named district and campus reports verify
+11 rates each, including masked cells. The source dictionary omits some
+denominator definitions, so their binding preserves the literal publisher
+Days Membership headings. See the [2024–25 TAPR masking methodology](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/masking.html).
+
+The historical producer is available as `teadata.scripts.refresh_attendance tapr`.
+It uses the retained publisher `--store` and `--witness-store` and writes a
+new local native artifact to `--output`. Its measurement year is 2023–24.
+The selected source is qualified separately from 2025 TPRS and awaits a
+normal data release to become part of the default Explorer source.
 
 ## SOF attendance equivalents
 

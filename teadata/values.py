@@ -31,6 +31,7 @@ class MeasurementUnit(StrEnum):
     CREDIT_HOURS = "credit_hours"
     CREDIT_HOURS_PER_STUDENT = "credit_hours_per_student"
     STUDENTS_PER_CLASS = "students_per_class"
+    STUDENT_DAYS = "student_days"
     ATTENDANCE_EQUIVALENT = "attendance_equivalent"
     WEIGHTED_ATTENDANCE_EQUIVALENT = "weighted_attendance_equivalent"
     WEIGHTED_FTE = "weighted_fte"
