@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-12-01T20:36:23.717657+00:00",
+  "observed_at": "2026-12-01T20:45:48.055258+00:00",
   "generator": {
     "software_version": "0.0.186",
     "working_source_sha256": {
@@ -2528,7 +2528,7 @@
   "selected_catalog": {
     "schema_version": 1,
     "release": {
-      "source": "/Users/adpena/Projects/teadata/.local/attendance-190.lhx4l4mw/public-assets/release.json",
+      "source": "https://github.com/adpena/teadata/releases/download/v0.0.190/release.json",
       "manifest_sha256": "2d18df3ca417239de9380a505ee666edd2bd429d1929b184408f1fe230572a09",
       "build_id": "02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35",
       "core_manifest_sha256": "8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02"
