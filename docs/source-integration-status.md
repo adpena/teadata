@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.190**. This is a
+The packaged selector identifies **normal data release 0.0.191**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.190.json), generated from
-the composed 0.0.190 manifest and current source configuration on December 1,
+The [machine inventory](source-integration-status-0.0.191.json), generated from
+the composed 0.0.191 manifest and current source configuration on December 1,
 2026, records
 128 registered IDs, 321 configured editions,
-13 base inputs and 94 native attachments covering 61 dataset IDs and
-612 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 95 native attachments covering 63 dataset IDs and
+618 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `2d18df3ca417239de9380a505ee666edd2bd429d1929b184408f1fe230572a09`.
+- Manifest: `878eaaae8ac6de90ab95d978951f27008959e55857c603069dd4cfefc014172b`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -20,16 +20,23 @@ The compact map store retains the same edition coverage and source revisions.
 It stores each shared district boundary once. Exact historical releases remain
 available under their previous pins.
 
-## Historical district and campus attendance
+## Annual attendance for Texas, ESCs, districts and campuses
 
-The 2024–25 TAPR edition reports annual attendance for 2023–24.
-Rates describe student days present divided by student days in membership.
-The district and campus tables retain the published rates and supporting
-day counts for 14 groups and distinguish blanks from suppression. Use these
-tables for annual attendance, separately from snapshot enrollment and
+The 2023–24 and 2024–25 TAPR editions report 2022–23 and 2023–24 attendance.
+The published rates divide days present by days in membership for grades
+1–12. Each scope uses direct TEA rows with the original tokens, day values
+and separate blank and suppressed states. Texas and ESC results come from
+their own reports. The rates are separate from snapshot enrollment and
 membership and from average daily attendance used in school finance.
-Retained 2022–23 district and campus files and the Texas and ESC tables
-remain outside this attachment's qualification.
+
+The six additional edition and scope combinations contributed 10,331 rows.
+Qualification replayed 433,902 cells, checked 66 named report values and
+matched 1,764 Texas and ESC cells to separately requested attendance-only
+downloads. For the 2024 ESC and 2025 Texas files, the source reader requires
+the exact retained publisher footer after the last data row.
+
+[2023–24 TAPR methods](https://rptsvr1.tea.texas.gov/perfreport/tapr/2024/index.html) ·
+[2024–25 TAPR methods](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/index.html)
 
 ## Historical End-of-Course STAAR
 

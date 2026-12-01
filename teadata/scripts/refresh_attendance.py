@@ -17,7 +17,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
+    parser.add_argument("--expand-tapr-coverage", action="store_true",
+                        help="Select the six additional reviewed TAPR edition and geography combinations.")
     args = parser.parse_args(argv)
+    if args.expand_tapr_coverage and args.family != "tapr":
+        parser.error("--expand-tapr-coverage applies only to TAPR")
     from teadata.provenance import ProvenanceStore
 
     store = ProvenanceStore(args.store)
@@ -29,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
         from teadata.native_tapr_attendance import materialize_tapr_attendance
 
         result = materialize_tapr_attendance(store, witness_store=ProvenanceStore(args.witness_store),
-                                             output=args.output)
+                                             output=args.output, expand_coverage=args.expand_tapr_coverage)
     elif args.witness_store is not None:
         parser.error("--witness-store applies only to TAPR")
     elif args.family == "sof":

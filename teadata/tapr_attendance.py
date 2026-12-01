@@ -1,4 +1,4 @@
-"""Typed 2023–24 local attendance observations from the 2025 TAPR downloads."""
+"""Typed annual attendance observations from reviewed TAPR downloads."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from typing import TYPE_CHECKING
 
 from .manifest import ContractError
-from .tapr import TaprSourceRequest, tapr_source_identifiers
+from .tapr import TAPR_SOURCE_KEYS, TaprSourceRequest, tapr_source_identifiers
 from .teadata_config import load_config
 
 if TYPE_CHECKING:
@@ -52,26 +52,27 @@ def _parse(raw: tuple[str, str, str]) -> tuple[str, tuple[Decimal | None, Decima
     return "observed", (present, membership, rate)
 
 
-def _reviewed_request(input_dir: Path, scope: str) -> TaprSourceRequest:
-    if scope not in {"district", "campus"}:
-        raise ContractError("Select the reviewed 2025 TAPR district or campus DROP_ATT download")
-    request, = load_config().tapr_source_requests(f"{scope}_tapr_dropout_attendance", 2025, input_dir=input_dir)
+def _reviewed_request(input_dir: Path, scope: str, *, edition: int = 2025) -> TaprSourceRequest:
+    if scope not in TAPR_SOURCE_KEYS or edition not in (2024, 2025):
+        raise ContractError("Select a reviewed TAPR DROP_ATT geography and report edition (2024 or 2025)")
+    request, = load_config().tapr_source_requests(f"{scope}_tapr_dropout_attendance", edition, input_dir=input_dir)
     return request
 
 
 def _attendance_fields(request: TaprSourceRequest, *, scope: str) -> tuple[dict, ...]:
     """Bind 42 fields to original codes, dictionary entries and physical columns."""
-    if (scope not in {"district", "campus"} or request.edition != "2025"
+    if (scope not in TAPR_SOURCE_KEYS or request.edition not in ("2024", "2025")
             or request.dataset != f"{scope}_tapr_dropout_attendance"
-            or request.key_field != f"{scope}_number"):
-        raise ContractError("Select the reviewed 2025 TAPR district or campus DROP_ATT download")
+            or request.key_field != TAPR_SOURCE_KEYS[scope]):
+        raise ContractError("Select a reviewed TAPR DROP_ATT geography and report edition (2024 or 2025)")
+    measurement_year = int(request.edition) - 1
     columns = {field["code"]: field for field in request.mapping["fields"]}
     selected = []
     for code, population in _POPULATIONS.items():
         for suffix, measure in _SUFFIXES.items():
-            source_code = f"{scope[0].upper()}{code}AT24{suffix}"
+            source_code = f"{scope[0].upper()}{code}AT{measurement_year % 100:02d}{suffix}"
             source = columns.get(source_code)
-            if (source is None or not source["label"].startswith(f"{scope.title()} 2024 Attendance:")
+            if (source is None or not source["label"].startswith(f"{scope.title()} {measurement_year} Attendance:")
                     or (suffix == "D" and not source["label"].endswith("Days Membership"))):
                 raise ContractError(f"TAPR attendance contract is missing the reviewed field {source_code}")
             selected.append({**source, "field": f"attendance_{population}_{measure}",
@@ -79,7 +80,7 @@ def _attendance_fields(request: TaprSourceRequest, *, scope: str) -> tuple[dict,
     return tuple(selected)
 
 
-def attendance_batches(input_dir: Path, *, scope: str) -> Iterator[pa.RecordBatch]:
+def attendance_batches(input_dir: Path, *, scope: str, edition: int = 2025) -> Iterator[pa.RecordBatch]:
     """Stream typed values, original tokens, statuses and CSV record numbers.
 
     The underlying reader verifies the source hash, both headers and all keys
@@ -88,23 +89,26 @@ def attendance_batches(input_dir: Path, *, scope: str) -> Iterator[pa.RecordBatc
     import pyarrow as pa
     import pyarrow.compute as pc
 
-    request = _reviewed_request(input_dir, scope)
+    request = _reviewed_request(input_dir, scope, edition=edition)
     fields = _attendance_fields(request, scope=scope)
-    key = f"{scope}_number"
-    key_raw = f"attendance_raw_{key}"
-    first_record = request.mapping["layout"]["first_data_record"]
-    if request.mapping["layout"]["annotations"]:
-        raise ContractError("TAPR attendance record locations require the reviewed dense layout")
+    key = request.key_field
+    layout = request.mapping["layout"]
+    first_record = layout["first_data_record"]
+    # The source reader checks the exact hash of every declared annotation.
+    # A footer after the data never shifts the physical source-row numbers.
+    if any(note["kind"] != "footer" or note["first_record"] <= layout["last_data_record"]
+           for note in layout["annotations"]):
+        raise ContractError("TAPR attendance requires contiguous data records and only reviewed trailing notes")
     with request.open() as reader:
         for batch in reader:
-            raw_keys = batch.column(key)
-            canonical = tapr_source_identifiers(raw_keys, key_field=key, dataset=request.dataset, edition=request.edition)
-            identities = pc.call_function("utf8_slice_codeunits", [canonical], options=pc.SliceOptions(start=1))
-            arrays = {
-                key: identities,
-                key_raw: raw_keys,
-                "attendance_source_record": pa.array(range(first_record, first_record + batch.num_rows), type=pa.int64()),
-            }
+            arrays = {}
+            if key is not None:
+                raw_keys = batch.column(key)
+                canonical = tapr_source_identifiers(raw_keys, key_field=key, dataset=request.dataset, edition=request.edition)
+                arrays[key] = (pc.call_function("utf8_slice_codeunits", [canonical], options=pc.SliceOptions(start=1))
+                               if scope in {"district", "campus"} else canonical)
+                arrays[f"attendance_raw_{key}"] = raw_keys
+            arrays["attendance_source_record"] = pa.array(range(first_record, first_record + batch.num_rows), type=pa.int64())
             for offset in range(0, len(fields), 3):
                 group = fields[offset:offset + 3]
                 raw_columns = [batch.column(field["publisher_field"]) for field in group]

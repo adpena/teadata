@@ -150,21 +150,31 @@ For example, the retained Austin ISD named report matches the district
 bulk codes `DA0AT24N`, `DA0AT24D` and `DA0AT24R` at 9,784,626 days present,
 10,719,604.5 membership days and 91.3%.
 
-The typed historical TAPR producer selects the 14 `AT24` populations at
-district and campus scope. It checks both original headers and the raw
-file identity. It preserves the publisher rate, decimal student days,
-literal tokens and source record. An all-`-1` tuple is suppressed, and an
-all-blank tuple is missing. Unknown or mixed tokens stop admission. The
-producer uses the rate calculated from its operands as an admission check. The separate named district and campus reports verify
-11 rates each, including masked cells. The source dictionary omits some
-denominator definitions, so their binding preserves the literal publisher
-Days Membership headings. See the [2024–25 TAPR masking methodology](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/masking.html).
+TEA Data 0.0.190 added the district and campus `AT24` tables for 2023–24.
+Version 0.0.191 adds 2022–23 `AT23` at all four scopes and 2023–24 Texas
+and ESC tables. All four scopes retain 14 populations, original published
+rates, fractional student days, tokens and source record numbers. The
+producer verifies both original headers, the original file hash and
+rounding from the released operands. Uniform `-1` tuples are suppressed,
+uniform blanks are missing, and mixed or unknown tokens stop admission.
+Some denominator definitions are absent from the dictionary. These
+fields retain their original Days Membership headings.
 
-The historical producer is available as `teadata.scripts.refresh_attendance tapr`.
-It uses the retained publisher `--store` and `--witness-store` and writes a
-new local native artifact to `--output`. Its measurement year is 2023–24.
-The selected source is qualified separately from 2025 TPRS and awaits a
-normal data release to become part of the default Explorer source.
+Named reports independently check 11 rate values per edition and scope.
+Separate attendance-only downloads also check all 42 original fields
+for each Texas and ESC row. The edition 2024 ESC and edition 2025 Texas
+bulk files have a publisher error footer after their final data row.
+The reader requires the exact reviewed footer in that position. Each
+case is corroborated by the respective attendance-only download.
+[2023–24 TAPR masking methodology](https://rptsvr1.tea.texas.gov/perfreport/tapr/2024/masking.html) ·
+[2024–25 TAPR masking methodology](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/masking.html)
+
+Run `teadata.scripts.refresh_attendance tapr` with retained `--store` and
+`--witness-store` paths and a new `--output` directory. Add
+`--expand-tapr-coverage` for the six additive tables. TAPR and the named
+TPRS attendance/chronic-absence source have separate editions and
+receipts. The app adopts a library release only with matching serving
+artifacts.
 
 ## SOF attendance equivalents
 

@@ -23,7 +23,18 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.190
+## Current normal data release 0.0.191
+
+Adds 2022–23 annual attendance for Texas, all 20 education service centers,
+1,207 districts and 9,082 campuses from the 2023–24 TAPR edition. It adds
+Texas and all 20 education service centers for 2023–24 from the 2024–25
+edition, alongside the district and campus tables retained from 0.0.190.
+Both years include published rates and student days for 14 groups.
+
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.191/release.json) ·
+[Coverage inventory](source-integration-status.md)
+
+## Prior normal data release 0.0.190
 
 Adds 2023–24 annual attendance from the 2024–25 TAPR report edition for
 1,208 districts and 9,084 campuses. The attachment preserves student days
