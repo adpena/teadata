@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from .citations import citation
 from .dataset_metadata import DataPeriod, EditionKey, validate_http_url
 from .manifest import ContractError, canonical_json
+from .tapr_attendance import is_archive_attendance
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -63,6 +64,13 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
     key_columns = set(artifact.contract["key_columns"])
     for column, definition in definitions.items():
         definition.update(field=column, selected=column in requested, policy_id=source.value_policy)
+    archive_attendance = is_archive_attendance(edition)
+    if archive_attendance:
+        from .native_tapr_attendance import archive_export_contract
+
+        positions, _ = archive_export_contract(release, artifact)
+        for column, definition in definitions.items():
+            definition["source_position"] = positions[column]
     for entry in support.fields if support is not None else ():
         if entry.field not in logical_output:
             continue
@@ -82,8 +90,8 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
     if qualifiers is not None and qualifiers.row_run_column in output:
         support_for[qualifiers.row_run_column].append({"field": None, "role": "row_run_column"})
 
-    def column_role(name: str) -> str:
-        if name in key_columns:
+    def column_role(name: str, field: str) -> str:
+        if name in key_columns or (archive_attendance and field in key_columns):
             return "key"
         if name in definitions:
             return "field"
@@ -94,7 +102,7 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
             "position": index + 1,
             "column": name,
             "headers": [row[index] for row in headers],
-            "role": column_role(name),
+            "role": column_role(name, field),
             "fields": [definitions[field]] if field in definitions else [],
             "support_for": sorted(support_for.get(name, ()), key=lambda field: (field["field"] or "", field["role"])),
         }

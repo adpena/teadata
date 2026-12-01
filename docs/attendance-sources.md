@@ -176,6 +176,34 @@ TPRS attendance/chronic-absence source have separate editions and
 receipts. The app adopts a library release only with matching serving
 artifacts.
 
+### 2020–21 and 2021–22 legacy TAPR attendance
+
+The 2022–23 TAPR edition includes both measurement years. Each year has
+one Texas row, 20 ESC rows, 1,209 district and charter district rows and
+9,044 campus rows. Use the four existing scope datasets and select the
+measurement years explicitly with **2021** and **2022** as ending years.
+The numerator is reported days present and the denominator is reported
+membership days for grades 1–12. For 2020–21, TEA's reporting guidance
+covered remote synchronous and asynchronous attendance. Comparisons
+across these school years require attention to those reporting rules.
+[2022–23 TAPR glossary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/glossary.pdf#page=6) ·
+[2020–21 TEA guidance](https://teadev.tea.texas.gov/sites/default/files/covid/SY-2020-21-Attendance-and-Enrollment.pdf)
+
+The publisher's earlier GRAD download uses a single code header. The
+native projection keeps 42 attendance values per row and preserves the
+original spellings, status and record numbers. Restored-header exports
+project those raw columns in their publisher order under one code
+header. Provenance identifies the physical column position. Uniform
+dot triples denote no membership days and have status `not_applicable`.
+Uniform `-1` triples are suppressed and remain distinct from observed
+zero and missing values. [2022–23 TAPR masking rules](https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/masking.html)
+
+Select `--tapr-archive-year 2021` or `--tapr-archive-year 2022` when
+rebuilding a four-scope child from the retained source store. The
+builder verifies the physical GRAD layout and the reviewed publisher
+request. The independent named reports checked 88 rates in all.
+Other fields in the legacy GRAD download remain source only.
+
 ## SOF attendance equivalents
 
 The qualified `summary_of_finances_attendance` source projects only six selected

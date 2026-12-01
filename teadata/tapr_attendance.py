@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     import pyarrow as pa
 
+    from .dataset_metadata import EditionKey
 
 MEASUREMENT_YEAR = 2024
 _POPULATIONS = {
@@ -28,13 +29,29 @@ _SUFFIXES = {"N": "days_present", "D": "days_membership", "R": "percent"}
 _NUMERIC = re.compile(r"[0-9]{1,11}(?:\.[0-9])?")
 _SUPPRESSED = ("-1",) * 3
 _MISSING = ("",) * 3
+_NO_MEMBERSHIP = (".",) * 3
+ARCHIVE_EDITION = 2023
+ARCHIVE_MEASUREMENT_YEARS = (2021, 2022)
 
 
-def _parse(raw: tuple[str, str, str]) -> tuple[str, tuple[Decimal | None, Decimal | None, Decimal | None]]:
+def attendance_table_name(edition: int, year: int) -> str:
+    base = "historical_attendance_rate"
+    return f"{base}_{year}" if edition == ARCHIVE_EDITION else base
+
+
+def is_archive_attendance(edition: EditionKey) -> bool:
+    return (edition.edition == str(ARCHIVE_EDITION) and edition.scope in TAPR_SOURCE_KEYS
+            and edition.dataset == f"{edition.scope}_tapr_dropout_attendance"
+            and edition.table in {attendance_table_name(ARCHIVE_EDITION, year) for year in ARCHIVE_MEASUREMENT_YEARS})
+
+
+def _parse(raw: tuple[str, str, str], *, legacy_grad: bool = False) -> tuple[str, tuple[Decimal | None, Decimal | None, Decimal | None]]:
     if raw == _SUPPRESSED:
         return "suppressed", (None, None, None)
     if raw == _MISSING:
         return "missing", (None, None, None)
+    if legacy_grad and raw == _NO_MEMBERSHIP:
+        return "not_applicable", (None, None, None)
     if not all(_NUMERIC.fullmatch(token) for token in raw):
         raise ContractError("TAPR attendance contains an unreviewed or mixed-status tuple")
     present, membership, rate = map(Decimal, raw)
@@ -53,44 +70,62 @@ def _parse(raw: tuple[str, str, str]) -> tuple[str, tuple[Decimal | None, Decima
 
 
 def _reviewed_request(input_dir: Path, scope: str, *, edition: int = 2025) -> TaprSourceRequest:
-    if scope not in TAPR_SOURCE_KEYS or edition not in (2024, 2025):
-        raise ContractError("Select a reviewed TAPR DROP_ATT geography and report edition (2024 or 2025)")
+    if scope not in TAPR_SOURCE_KEYS or edition not in (ARCHIVE_EDITION, 2024, 2025):
+        raise ContractError("Select a reviewed TAPR attendance geography and report edition (2023 through 2025)")
     request, = load_config().tapr_source_requests(f"{scope}_tapr_dropout_attendance", edition, input_dir=input_dir)
     return request
 
 
-def _attendance_fields(request: TaprSourceRequest, *, scope: str) -> tuple[dict, ...]:
+def _measurement_year(edition: int, year: int | None) -> int:
+    if edition == ARCHIVE_EDITION:
+        if year not in ARCHIVE_MEASUREMENT_YEARS or type(year) is not int:
+            raise ContractError("Publisher edition 2023 requires attendance measurement year 2021 or 2022")
+        return year
+    if year is not None and (type(year) is not int or year != edition - 1):
+        raise ContractError("TAPR attendance measurement year differs from the reviewed edition")
+    return edition - 1
+
+
+def _attendance_fields(
+    request: TaprSourceRequest, *, scope: str, measurement_year: int | None = None,
+) -> tuple[dict, ...]:
     """Bind 42 fields to original codes, dictionary entries and physical columns."""
-    if (scope not in TAPR_SOURCE_KEYS or request.edition not in ("2024", "2025")
+    if (scope not in TAPR_SOURCE_KEYS or request.edition not in ("2023", "2024", "2025")
             or request.dataset != f"{scope}_tapr_dropout_attendance"
             or request.key_field != TAPR_SOURCE_KEYS[scope]):
-        raise ContractError("Select a reviewed TAPR DROP_ATT geography and report edition (2024 or 2025)")
-    measurement_year = int(request.edition) - 1
+        raise ContractError("Select a reviewed TAPR attendance geography and report edition (2023 through 2025)")
+    resolved_year = _measurement_year(int(request.edition), measurement_year)
+    legacy_grad = request.edition == str(ARCHIVE_EDITION)
     columns = {field["code"]: field for field in request.mapping["fields"]}
     selected = []
     for code, population in _POPULATIONS.items():
         for suffix, measure in _SUFFIXES.items():
-            source_code = f"{scope[0].upper()}{code}AT{measurement_year % 100:02d}{suffix}"
+            source_code = f"{scope[0].upper()}{code}AT{resolved_year % 100:02d}{suffix}"
             source = columns.get(source_code)
-            if (source is None or not source["label"].startswith(f"{scope.title()} {measurement_year} Attendance:")
-                    or (suffix == "D" and not source["label"].endswith("Days Membership"))):
+            if (source is None or (legacy_grad and source["label"] != source_code)
+                    or (not legacy_grad and (
+                        not source["label"].startswith(f"{scope.title()} {resolved_year} Attendance:")
+                        or (suffix == "D" and not source["label"].endswith("Days Membership"))))):
                 raise ContractError(f"TAPR attendance contract is missing the reviewed field {source_code}")
             selected.append({**source, "field": f"attendance_{population}_{measure}",
                              "publisher_field": source["field"], "population": population, "measure": measure})
     return tuple(selected)
 
 
-def attendance_batches(input_dir: Path, *, scope: str, edition: int = 2025) -> Iterator[pa.RecordBatch]:
+def attendance_batches(
+    input_dir: Path, *, scope: str, edition: int = 2025, measurement_year: int | None = None,
+) -> Iterator[pa.RecordBatch]:
     """Stream typed values, original tokens, statuses and CSV record numbers.
 
-    The underlying reader verifies the source hash, both headers and all keys
+    The underlying reader verifies the source hash, declared headers and keys
     at EOF. A producer must exhaust this iterator before admitting an output.
     """
     import pyarrow as pa
     import pyarrow.compute as pc
 
     request = _reviewed_request(input_dir, scope, edition=edition)
-    fields = _attendance_fields(request, scope=scope)
+    fields = _attendance_fields(request, scope=scope, measurement_year=measurement_year)
+    legacy_grad = edition == ARCHIVE_EDITION
     key = request.key_field
     layout = request.mapping["layout"]
     first_record = layout["first_data_record"]
@@ -116,7 +151,7 @@ def attendance_batches(input_dir: Path, *, scope: str, edition: int = 2025) -> I
                 rows = []
                 for record, raw in enumerate(tokens, first_record):
                     try:
-                        rows.append(_parse(raw))
+                        rows.append(_parse(raw, legacy_grad=legacy_grad))
                     except ContractError as error:
                         raise ContractError(f"{request.dataset} record {record}, {group[0]['population']}: {error}") from error
                 statuses = pa.array([status for status, _ in rows], type=pa.string())

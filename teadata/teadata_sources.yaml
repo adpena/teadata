@@ -8267,6 +8267,77 @@ data_sources:
               tables:
                 reference: data/tapr/raw/2024-d-REF.csv
   campus_tapr_dropout_attendance:
+    2023:
+      path: data/tapr/raw/2023-C-GRAD.csv
+      metadata:
+        title: 2022–23 TAPR legacy Attendance and Graduation download
+        version: '2023'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 39e7f89130f2e079d358ee60a3686efce0433a53ec0fe9a72b2baa53683651fa
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original legacy GRAD CSV and exact publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 39e7f89130f2e079d358ee60a3686efce0433a53ec0fe9a72b2baa53683651fa
+          reviewed_sha256: 036c4c75e4583686da3058c2ecfcdf702799e4697e8c5de83a05edb128351f8e
+        - reference_id: glossary
+          role: glossary
+          title: 2022–23 TAPR glossary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/glossary.pdf
+          provenance_ids:
+          - a2ef42f9f2b2d2ef9b828de081b8abf441378e8c507001cd1cedd0bb1bcfbff0
+          reviewed_sha256: 010f3bf7f2cbc2eed1a6ae25f319ac560d2084dea4f6c145cd8db91beddb9e00
+        - reference_id: masking
+          role: masking_methodology
+          title: 2022–23 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/masking.html
+          provenance_ids:
+          - 8ac2ba1614ff05981e0ad67f6319c08010781f53a1888b260feb04f4cd70026c
+          reviewed_sha256: 6446f03bbaec8c97e26102b9cc0e93992124c5b0939b2c9d5ebdf896e635c147
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2022–23 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/taprref.html
+          provenance_ids:
+          - 6a5c15314cb9cc71321d4d2be26ccd8803425183e980ffb729d947c767d7d441
+          reviewed_sha256: 91c90f94cc9587fe1a37c7eebfa39767bab543759ff46539be18113030f1b322
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2022–23 attendance variable definitions
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/cdrop_att.html
+          provenance_ids:
+          - 50ac5e954151538d38fce903a510ef5b5f07e68ed9b7fe581dbb7bdc72b0e3b4
+          reviewed_sha256: d1718aa93ac995aaf85a656e5644444381f8b763a9009b205371addb00b285b0
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Reviewed complete legacy GRAD code and record layout
+          path: schemas/tapr--2023--legacy-grad-crosswalk.json
+          reviewed_sha256: dd35aac627a2c67be935f289a02b87209ec708280ad2d565a0331bbf80e5619a
+          provenance_ids:
+          - 2976734de22fdd29a4122f2dcfa0668cf6ea0b8f12a3044437fc6a875e144dd2
+        notes: Complete legacy GRAD code header and original records. Only separately reviewed native attendance tables
+          assign measurement periods and typed values.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2023--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                legacy_grad: data/tapr/raw/2023-C-GRAD.csv
     2024:
       path: data/tapr/raw/2024-c-DROP_ATT.csv
       metadata:
@@ -8443,6 +8514,76 @@ data_sources:
               tables:
                 dropout_attendance: data/tapr/raw/2025-C-DROP_ATT.csv
   district_tapr_dropout_attendance:
+    2023:
+      path: data/tapr/raw/2023-D-GRAD.csv
+      metadata:
+        title: 2022–23 TAPR legacy Attendance and Graduation download
+        version: '2023'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids: []
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original legacy GRAD CSV and exact publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - f4f8c0040d159475ea05776e52d47bf3f93c7ed64b6a4a25812d6329759b1def
+          reviewed_sha256: 9f97a21996418399f7164a4a5d9f51091ae935ec4b7026a3c036292bc7131c9f
+        - reference_id: glossary
+          role: glossary
+          title: 2022–23 TAPR glossary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/glossary.pdf
+          provenance_ids:
+          - a2ef42f9f2b2d2ef9b828de081b8abf441378e8c507001cd1cedd0bb1bcfbff0
+          reviewed_sha256: 010f3bf7f2cbc2eed1a6ae25f319ac560d2084dea4f6c145cd8db91beddb9e00
+        - reference_id: masking
+          role: masking_methodology
+          title: 2022–23 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/masking.html
+          provenance_ids:
+          - 8ac2ba1614ff05981e0ad67f6319c08010781f53a1888b260feb04f4cd70026c
+          reviewed_sha256: 6446f03bbaec8c97e26102b9cc0e93992124c5b0939b2c9d5ebdf896e635c147
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2022–23 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/taprref.html
+          provenance_ids:
+          - 6a5c15314cb9cc71321d4d2be26ccd8803425183e980ffb729d947c767d7d441
+          reviewed_sha256: 91c90f94cc9587fe1a37c7eebfa39767bab543759ff46539be18113030f1b322
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2022–23 attendance variable definitions
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/ddrop_att.html
+          provenance_ids:
+          - b0ff18c250bae6e677f8395c3344a109af4efc65bc1a752e39fba2149f1573e9
+          reviewed_sha256: d40926b55ad143326bb329bddc206d2a7c104822053950854c759a35f67a9657
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Reviewed complete legacy GRAD code and record layout
+          path: schemas/tapr--2023--legacy-grad-crosswalk.json
+          reviewed_sha256: dd35aac627a2c67be935f289a02b87209ec708280ad2d565a0331bbf80e5619a
+          provenance_ids:
+          - 2976734de22fdd29a4122f2dcfa0668cf6ea0b8f12a3044437fc6a875e144dd2
+        notes: Complete legacy GRAD code header and original records. Only separately reviewed native attendance tables
+          assign measurement periods and typed values.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2023--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                legacy_grad: data/tapr/raw/2023-D-GRAD.csv
     2024:
       path: data/tapr/raw/2024-d-DROP_ATT.csv
       metadata:
@@ -14953,6 +15094,69 @@ data_sources:
               tables:
                 staar_all_grades: *tapr_2026_staar_all_grades_region_csv
   state_tapr_dropout_attendance:
+    2023:
+      path: data/tapr/raw/2023-S-GRAD.csv
+      metadata:
+        title: 2022–23 TAPR legacy Attendance and Graduation download
+        version: '2023'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - b157b1515640029cf918ea931903caf12da7984719acee3a18a108c8ed5ce202
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original legacy GRAD CSV and exact publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - b157b1515640029cf918ea931903caf12da7984719acee3a18a108c8ed5ce202
+          reviewed_sha256: be524e9c1e9563a104c96216c40e22016df24dffc7bfd51f93ec2ae70e32e046
+        - reference_id: glossary
+          role: glossary
+          title: 2022–23 TAPR glossary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/glossary.pdf
+          provenance_ids:
+          - a2ef42f9f2b2d2ef9b828de081b8abf441378e8c507001cd1cedd0bb1bcfbff0
+          reviewed_sha256: 010f3bf7f2cbc2eed1a6ae25f319ac560d2084dea4f6c145cd8db91beddb9e00
+        - reference_id: masking
+          role: masking_methodology
+          title: 2022–23 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/masking.html
+          provenance_ids:
+          - 8ac2ba1614ff05981e0ad67f6319c08010781f53a1888b260feb04f4cd70026c
+          reviewed_sha256: 6446f03bbaec8c97e26102b9cc0e93992124c5b0939b2c9d5ebdf896e635c147
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2022–23 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/taprref.html
+          provenance_ids:
+          - 6a5c15314cb9cc71321d4d2be26ccd8803425183e980ffb729d947c767d7d441
+          reviewed_sha256: 91c90f94cc9587fe1a37c7eebfa39767bab543759ff46539be18113030f1b322
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Reviewed complete legacy GRAD code and record layout
+          path: schemas/tapr--2023--legacy-grad-crosswalk.json
+          reviewed_sha256: dd35aac627a2c67be935f289a02b87209ec708280ad2d565a0331bbf80e5619a
+          provenance_ids:
+          - 2976734de22fdd29a4122f2dcfa0668cf6ea0b8f12a3044437fc6a875e144dd2
+        notes: Complete legacy GRAD code header and original records. Only separately reviewed native attendance tables
+          assign measurement periods and typed values.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2023--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                legacy_grad: data/tapr/raw/2023-S-GRAD.csv
     2024:
       path: data/tapr/raw/2024-S-DROP_ATT.csv
       metadata:
@@ -15109,6 +15313,69 @@ data_sources:
                 dropout_attendance: data/tapr/raw/2025-S-DROP_ATT.csv
             column_schema: schemas/tapr--2025--state-region-dropout-attendance-crosswalk.json
   region_tapr_dropout_attendance:
+    2023:
+      path: data/tapr/raw/2023-R-GRAD.csv
+      metadata:
+        title: 2022–23 TAPR legacy Attendance and Graduation download
+        version: '2023'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - b2903b796b9d47495a1e1b057549dee7a4617aa52786d5d978803da8d29b12ec
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original legacy GRAD CSV and exact publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - b2903b796b9d47495a1e1b057549dee7a4617aa52786d5d978803da8d29b12ec
+          reviewed_sha256: 163fcbb6497d3c32ad2937546b01d285cea84d448f18dee369fead12d6fc540b
+        - reference_id: glossary
+          role: glossary
+          title: 2022–23 TAPR glossary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/glossary.pdf
+          provenance_ids:
+          - a2ef42f9f2b2d2ef9b828de081b8abf441378e8c507001cd1cedd0bb1bcfbff0
+          reviewed_sha256: 010f3bf7f2cbc2eed1a6ae25f319ac560d2084dea4f6c145cd8db91beddb9e00
+        - reference_id: masking
+          role: masking_methodology
+          title: 2022–23 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/masking.html
+          provenance_ids:
+          - 8ac2ba1614ff05981e0ad67f6319c08010781f53a1888b260feb04f4cd70026c
+          reviewed_sha256: 6446f03bbaec8c97e26102b9cc0e93992124c5b0939b2c9d5ebdf896e635c147
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2022–23 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/xplore/taprref.html
+          provenance_ids:
+          - 6a5c15314cb9cc71321d4d2be26ccd8803425183e980ffb729d947c767d7d441
+          reviewed_sha256: 91c90f94cc9587fe1a37c7eebfa39767bab543759ff46539be18113030f1b322
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Reviewed complete legacy GRAD code and record layout
+          path: schemas/tapr--2023--legacy-grad-crosswalk.json
+          reviewed_sha256: dd35aac627a2c67be935f289a02b87209ec708280ad2d565a0331bbf80e5619a
+          provenance_ids:
+          - 2976734de22fdd29a4122f2dcfa0668cf6ea0b8f12a3044437fc6a875e144dd2
+        notes: Complete legacy GRAD code header and original records. Only separately reviewed native attendance tables
+          assign measurement periods and typed values.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2023--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                legacy_grad: data/tapr/raw/2023-R-GRAD.csv
     2024:
       path: data/tapr/raw/2024-R-DROP_ATT.csv
       metadata:

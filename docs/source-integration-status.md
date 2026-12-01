@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.191**. This is a
+The packaged selector identifies **normal data release 0.0.192**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.191.json), generated from
-the composed 0.0.191 manifest and current source configuration on December 1,
+The [machine inventory](source-integration-status-0.0.192.json), generated from
+the composed 0.0.192 manifest and current source configuration on December 1,
 2026, records
-128 registered IDs, 321 configured editions,
-13 base inputs and 95 native attachments covering 63 dataset IDs and
-618 edition/scope keys. Registration, acquisition, qualification and query
+128 registered IDs, 325 configured editions,
+13 base inputs and 97 native attachments covering 63 dataset IDs and
+626 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `878eaaae8ac6de90ab95d978951f27008959e55857c603069dd4cfefc014172b`.
+- Manifest: `49cedda7a3cf013c07b0a94dba86906828c40b25d7a1bf3ad1b89d5b4ea33608`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -21,6 +21,15 @@ It stores each shared district boundary once. Exact historical releases remain
 available under their previous pins.
 
 ## Annual attendance for Texas, ESCs, districts and campuses
+
+The 2022–23 TAPR edition adds 2020–21 and 2021–22 attendance through eight
+qualified edition, scope and measurement period combinations. The 20,548
+observations preserve original membership days, days present, rates and
+the literal no-membership and suppression tokens. The qualification
+replayed 863,016 literal attendance cells and 88 independent named rate
+checks. Each legacy CSV uses one physical code header. The preserved
+2020–21 source notes describe the remote attendance reporting rules.
+[Attendance definitions and export details](attendance-sources.md#202021-and-202122-legacy-tapr-attendance)
 
 The 2023–24 and 2024–25 TAPR editions report 2022–23 and 2023–24 attendance.
 The published rates divide days present by days in membership for grades

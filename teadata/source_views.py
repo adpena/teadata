@@ -1018,7 +1018,7 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
     columns = projected if include_support else fields
     if include_support and not restore_original_headers and (binding := artifact.entity_binding) is not None:
         columns = tuple(dict.fromkeys((*artifact.contract["key_columns"], binding.column, *columns)))
-    original_error = ("Original headers require a complete raw TAPR table or reviewed code-only RDA district table"
+    original_error = ("Original headers require a complete raw TAPR table, reviewed TAPR archive attendance or code-only RDA district table"
                       " or reviewed PEIMS course, College Credit or CTE workbook table")
     header_kinds = ()
     publisher_columns = None
@@ -1032,8 +1032,19 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
         from .peims_course_sources import DATASET as course_dataset
         from .rda_native import NATIVE_DATASET as rda_dataset
         from .tapr import TAPR_SOURCE_KEYS, qualified_tapr_family
+        from .tapr_attendance import is_archive_attendance
 
-        if edition.dataset in CTE_WORKBOOK_DATASETS:
+        if is_archive_attendance(edition):
+            from .native_tapr_attendance import archive_export_contract
+
+            positions, raw = archive_export_contract(release, artifact)
+            selected = set(projected)
+            headers = sorted((row for row in headers if row["field"] in selected),
+                             key=lambda row: positions[row["field"]])
+            publisher_columns = tuple(row["field"] for row in headers)
+            columns = tuple(raw[field] for field in publisher_columns)
+            header_kinds = ("code",)
+        elif edition.dataset in CTE_WORKBOOK_DATASETS:
             raw = cte_workbook_export_contract(release, artifact, headers)
             nullable_original = True
             selected = set(projected)
