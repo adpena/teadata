@@ -25,6 +25,11 @@ selects the schemas for new acquisitions.
 
 ## Current normal data release 0.0.188
 
+TEA Data software 0.0.189 keeps the 0.0.188 default data manifest. It reads
+the optional Comptroller county roster in the geography store. The roster
+describes the property value study reporting scope. Its source and artifact
+identity are separate from the normal entity release. See [spatial data](spatial.md).
+
 Shares district boundaries within the campus map store. The rebuilt store is
 159 MiB, about 62% smaller than the 420 MiB prior store. Campus and district
 closure payloads retain their values and source receipts, with a new build
