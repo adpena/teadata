@@ -185,17 +185,26 @@ programs of study and course participation are separate sources.
   The replay covers one named report per scope and edition. The standard
   End-of-Course view starts in 2023–24. For 2012–13 through 2016–17,
   acquisition added 20 separate STAAR1 files covering Texas, ESCs, districts,
-  and campuses. A check of one All Students rate per selected course matched
-  92 published rate cells across the named Texas, Region 13, Austin ISD, and
-  Austin High School reports. The check covers Algebra I, Biology, and U.S.
-  History in 2012–13 and adds English I and II in 2013–14 through 2016–17,
-  including the combined English I/Reading I and English II/Reading II
-  labels in the 2013–14 report. The 2012–13 English reading and writing
-  tests require separate bindings. The checked thresholds were Phase-in 1
+  and campuses. Across 11 student groups, 1,012 selected cells matched the
+  named Texas, Region 13, Austin ISD, and Austin High School reports. The
+  matched cells include 929 percentages, 45 masking asterisks and 38 dashes.
+  The check uses one named PDF report for each scope and year. It covers Algebra I,
+  Biology, and U.S. History in 2012–13 and adds English I and II from 2013–14
+  through 2016–17. The 2013–14 report uses the labels English I/Reading I and
+  English II/Reading II. The 2012–13 English reading and writing tests require
+  separate bindings. The checked thresholds were Phase-in 1
   Level II in 2012–13, Phase-in Satisfactory in 2013–14 and 2014–15,
   Level II Satisfactory in 2015–16, and Approaches Grade Level in 2016–17.
+  Each year has separate campus and district references that identify the
+  selected rate fields. TEA's master references show how to read region and
+  Texas field identifiers by replacing the initial district `D`
+  with `R` or `S`. The checks use each geography's own published values.
   The STAAR1 files are acquired evidence awaiting release qualification.
-  [2016–17 advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/DownloadData.html)
+  [2012–13 master reference](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/download/taprref.html) ·
+  [2013–14 master reference](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/taprref.html) ·
+  [2014–15 master reference](https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/taprref.html) ·
+  [2015–16 master reference](https://rptsvr1.tea.texas.gov/perfreport/tapr/2016/download/taprref.html) ·
+  [2016–17 master reference](https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/taprref.html)
 
   The 2017–18 PDF replay matched 600
   additional rates across the same four scopes. The 60 Current and Monitored
