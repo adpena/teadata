@@ -4,6 +4,22 @@ TEA Data keeps one source contract in `teadata/teadata_sources.yaml`. Each versi
 
 A build records the files it actually reads. The runtime catalog is embedded in the snapshot and SQLite sidecars. `release.json` selects the source and analytical artifacts by content hash and one build identity. Runtime consumers use the embedded catalog to interpret the snapshot. The default engine takes one manifest for the entity snapshot and its sidecars. Stand-alone data releases can be selected by their own pinned manifests.
 
+### Map storage and archived methods
+
+The normal map writer stores a campus payload and its district boundary
+separately when the boundary is a nonempty JSON object. Shared boundaries
+are identified by the SHA-256 of their exact encoded bytes. The reader
+reconstructs the campus response and also accepts the older inline map
+layout. A broken boundary reference is a data contract error. Campus
+lookup preserves absent, null, and empty boundary values.
+
+The three [archived reader schemas](references/historical-schema/) retain the exact column
+lists used by the 2025–26 accountability ratings reader, accountability
+roster reader, and campus transfer reader in the historical entity core
+`31038e45f324b824e1d7f27dee4e1c6e001d5d770013bd710c1e9eda7ca0d368`.
+Use them for historical citations. The active source configuration
+selects the schemas for new acquisitions.
+
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 

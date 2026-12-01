@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "columns": [
+    "district_number",
+    "district_name",
+    "campus_number",
+    "campus_name",
+    "school_type",
+    "grade_range",
+    "aea",
+    "charter_status",
+    "accountability_student_count"
+  ]
+}

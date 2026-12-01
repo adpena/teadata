@@ -35,7 +35,7 @@ from teadata.classes import (
     coerce_grade_spans,
     haversine_miles,
 )
-from teadata.map_store import map_store_path_for_snapshot
+from teadata.map_store import encode_map_payload, map_store_path_for_snapshot, write_compact_campus_maps
 from teadata.entity_store import entity_store_path_for_snapshot
 from teadata.persistence.sqlalchemy_store import (
     create_engine as _sql_create_engine,
@@ -2033,12 +2033,6 @@ def _split_map_payload(payload: dict) -> tuple[dict, dict]:
     return base, transfers
 
 
-def _encode_payload(payload: dict) -> bytes:
-    raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
-    # Level 6 keeps map-store size close to level 9 without its build-time cost.
-    return gzip.compress(raw, compresslevel=6, mtime=0)
-
-
 def _save_map_store(
     repo: DataEngine, districts_fp: str, campuses_fp: str
 ) -> Optional[Path]:
@@ -2055,12 +2049,10 @@ def _save_map_store(
 
     try:
         conn = sqlite3.connect(tmp_path)
+        conn.execute("PRAGMA foreign_keys = ON")
         write_sqlite_catalog(conn, repo.catalog)
         conn.execute(
             "CREATE TABLE closures_map (district_number TEXT PRIMARY KEY, payload_base BLOB, payload_transfers BLOB)"
-        )
-        conn.execute(
-            "CREATE TABLE campus_profile (lookup_key TEXT PRIMARY KEY, payload BLOB)"
         )
         rows = []
         for district in repo._districts.values():
@@ -2077,8 +2069,8 @@ def _save_map_store(
             rows.append(
                 (
                     district_number,
-                    sqlite3.Binary(_encode_payload(base_payload)),
-                    sqlite3.Binary(_encode_payload(transfers_payload)),
+                    sqlite3.Binary(encode_map_payload(base_payload)),
+                    sqlite3.Binary(encode_map_payload(transfers_payload)),
                 )
             )
             if len(rows) >= 50:
@@ -2095,33 +2087,16 @@ def _save_map_store(
             )
         conn.commit()
 
-        rows = []
-        for campus in repo._campuses.values():
-            campus_number = campus.lookup_key
-            if not campus_number:
-                raise ContractError("Map source campus lacks its canonical identity")
-            try:
-                payload = build_campus_profile_map_payload(repo, campus)
-            except Exception as exc:
-                raise ContractError("Required map payload failed") from exc
-            rows.append(
-                (
-                    campus_number,
-                    sqlite3.Binary(_encode_payload(payload)),
-                )
-            )
-            if len(rows) >= 100:
-                conn.executemany(
-                    "INSERT OR REPLACE INTO campus_profile (lookup_key, payload) VALUES (?, ?)",
-                    rows,
-                )
-                conn.commit()
-                rows = []
-        if rows:
-            conn.executemany(
-                "INSERT OR REPLACE INTO campus_profile (lookup_key, payload) VALUES (?, ?)",
-                rows,
-            )
+        def campus_maps() -> Iterable[tuple[str, dict]]:
+            for campus in repo._campuses.values():
+                if not campus.lookup_key:
+                    raise ContractError("Map source campus lacks its canonical identity")
+                try:
+                    yield campus.lookup_key, build_campus_profile_map_payload(repo, campus)
+                except Exception as exc:
+                    raise ContractError("Required map payload failed") from exc
+
+        write_compact_campus_maps(conn, campus_maps())
         conn.commit()
         conn.close()
         tmp_path.replace(path)

@@ -55,6 +55,67 @@ def assert_closed(connections):
             connection.execute("SELECT 1")
 
 
+def test_compact_campus_map_shares_boundaries_and_preserves_the_response(stores, connections):
+    maps, _ = stores
+    polygon = {"type": "Polygon", "coordinates": [[[0, 0], [2, 0], [0, 2], [0, 0]]]}
+    rows = {
+        "123456001": {"districtBoundary": polygon, "origin": {"students": 5}},
+        "123456002": {"districtBoundary": polygon, "origin": {"students": 0}},
+        "123456003": {"districtBoundary": None, "origin": {}},
+        "123456004": {"districtBoundary": {}, "origin": {}},
+        "123456005": {"origin": {}},
+    }
+    with closing(sqlite3.connect(maps)) as conn:
+        conn.execute("DROP TABLE campus_profile")
+        map_store.write_compact_campus_maps(conn, rows.items())
+        assert conn.execute("SELECT count(*) FROM campus_boundary").fetchone() == (1,)
+        conn.commit()
+    for key, expected in rows.items():
+        assert map_store.load_campus_profile_payload(key, store_path=maps) == expected
+    assert map_store.load_campus_profile_payload("123456999", store_path=maps) is None
+    assert map_store.load_map_payload_parts("123456", store_path=maps) == ({"district": True}, {"transfers": True})
+    assert_closed(connections)
+
+
+def test_legacy_reader_accepts_case_insensitive_table_name(stores):
+    maps, _ = stores
+    with closing(sqlite3.connect(maps)) as conn:
+        conn.executescript("""
+            ALTER TABLE campus_profile RENAME TO old_profiles;
+            ALTER TABLE old_profiles RENAME TO CAMPUS_PROFILE;
+        """)
+    assert map_store.load_campus_profile_payload("123456789", store_path=maps) == {"campus": True}
+
+
+@pytest.mark.parametrize("damage", ["missing_boundary", "wrong_bytes", "both_layouts", "incomplete_layout", "no_foreign_key"])
+def test_compact_campus_map_rejects_invalid_disk_state(stores, damage):
+    maps, _ = stores
+    with closing(sqlite3.connect(maps)) as conn:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("DROP TABLE campus_profile")
+        map_store.write_compact_campus_maps(conn, [
+            ("123456789", {"districtBoundary": {"type": "Polygon"}}),
+        ])
+        if damage == "missing_boundary":
+            conn.execute("DELETE FROM campus_boundary")
+        elif damage == "wrong_bytes":
+            conn.execute("UPDATE campus_boundary SET payload = ?", (map_store.encode_map_payload({"other": True}),))
+        elif damage == "both_layouts":
+            conn.execute("CREATE TABLE CAMPUS_PROFILE(lookup_key TEXT,payload BLOB)")
+        elif damage == "incomplete_layout":
+            conn.execute("DROP TABLE campus_boundary")
+        else:
+            conn.executescript("""
+                DROP TABLE campus_profile_compact;
+                CREATE TABLE campus_profile_compact (
+                    lookup_key TEXT PRIMARY KEY NOT NULL, payload BLOB NOT NULL, district_boundary BLOB
+                ) WITHOUT ROWID;
+            """)
+        conn.commit()
+    with pytest.raises(ContractError, match="boundary|schema"):
+        map_store.load_campus_profile_payload("123456789", store_path=maps)
+
+
 @pytest.mark.parametrize("reader", ["campus", "district", "boundary", "boundary_store"])
 def test_snapshot_payload_connections_reject_writes(stores, monkeypatch, reader):
     maps, boundaries = stores
@@ -91,7 +152,7 @@ def test_removed_snapshot_is_not_recreated_after_discovery(stores, monkeypatch, 
     module, name, path = (
         (boundary_store, "discover_boundary_store", boundaries)
         if reader == "boundary"
-        else (map_store, "discover_map_store", maps)
+        else (map_store, "_map_path" if reader == "campus" else "discover_map_store", maps)
     )
     discover = getattr(module, name)
 
