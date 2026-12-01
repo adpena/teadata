@@ -86,7 +86,7 @@ def qualify_tabular_archive(release: DataRelease, store: ProvenanceStore) -> dic
             row, = selection.to_pylist()
             for code, display in fields.items():
                 raw = row[code.lower()]
-                if family == "staar_all_grades":
+                if family in {"staar_all_grades", "staar_end_of_course"}:
                     matches = _staar_display(raw) == display.removesuffix("%")
                 else:
                     rounded = case.get("rounded", {}).get(code)
