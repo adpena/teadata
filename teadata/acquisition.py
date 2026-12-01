@@ -69,6 +69,11 @@ class AcquiredSource:
     path: Path
 
 
+def _validate_filename(filename: str) -> None:
+    if not filename or Path(filename).name != filename or "\\" in filename or filename in {".", ".."}:
+        raise ValueError("Acquisition filenames must be portable filenames")
+
+
 class AcquisitionClient:
     def __init__(
         self,
@@ -120,13 +125,7 @@ class AcquisitionClient:
         transport errors are retried; content and schema failures require review.
         """
         validate_http_url(url)
-        if (
-            not filename
-            or Path(filename).name != filename
-            or "\\" in filename
-            or filename in {".", ".."}
-        ):
-            raise ValueError("Acquisition filenames must be portable filenames")
+        _validate_filename(filename)
         request = Request(url, data=body, headers=dict(headers or {}))
         client_identity = sha256(Path(__file__).read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory(prefix="teadata-acquisition-") as directory:
@@ -284,13 +283,23 @@ def acquire_form(client: AcquisitionClient, url: str, dataset: ResolvedDataset, 
                     **({"replayed_from": replayed_from} if replayed_from is not None else {})})
 
 
-def replay_acquisition(client: AcquisitionClient, record_id: str, *, content_type: str | None = None) -> AcquiredSource:
-    """Repeat one retained public request as a new immutable observation.
+@dataclass(frozen=True)
+class _ReplayPlan:
+    source: ResolvedDataset
+    filename: str
+    url: str
+    method: str
+    fields: Sequence[Sequence[str]]
+    content_type: str | None
+    record_id: str
 
-    Older GET receipts need no form reconstruction. Older POST receipts must
-    already retain explicit controls; labels never supply missing request data.
-    """
-    record = client.store.read_record(record_id)
+    def acquire(self, client: AcquisitionClient) -> AcquiredSource:
+        return acquire_form(client, self.url, self.source, filename=self.filename,
+            method=self.method, fields=self.fields, content_type=self.content_type,
+            replayed_from=self.record_id)
+
+
+def _plan_replay(record_id: str, record: dict, content_type: str | None) -> _ReplayPlan:
     if record["kind"] != "acquisition" or record.get("method") != "download":
         raise ValueError("Replay requires an original HTTP acquisition receipt")
     parameters = record.get("parameters", {})
@@ -312,9 +321,12 @@ def replay_acquisition(client: AcquisitionClient, record_id: str, *, content_typ
     requested, _, _ = _form_request(url, method, fields, content_type)
     if requested != record["requested_url"]:
         raise ValueError("Reconstructed form request differs from the original observed request URL")
+    if not requested.isascii() or any(ord(char) <= 0x20 or ord(char) == 0x7f for char in requested):
+        raise ValueError("Original request URL must use percent-encoded ASCII without whitespace or controls")
+    filename = record["artifact"]["filename"]
+    _validate_filename(filename)
     from .dataset_metadata import DatasetMetadata, ReferenceDocument
 
-    client.store.verify_record_closure([record_id])
     metadata = DatasetMetadata.from_dict(record["source_metadata"])
     retained_previous = next((r for r in metadata.references if r.reference_id == "previous_acquisition"), None)
     if retained_previous is not None and (retained_previous.role != "source_notes"
@@ -327,8 +339,65 @@ def replay_acquisition(client: AcquisitionClient, record_id: str, *, content_typ
                                                 if r.reference_id != previous.reference_id) + (previous,))
     source = ResolvedDataset(record["dataset"], record["section"], record["requested_year"],
         record["resolved_year"], "", metadata)
-    return acquire_form(client, url, source,
-        filename=record["artifact"]["filename"], method=method,
-        fields=fields,
-        content_type=content_type,
-        replayed_from=record_id)
+    return _ReplayPlan(source, filename, url, method, fields, content_type, record_id)
+
+
+def replay_acquisition(client: AcquisitionClient, record_id: str, *, content_type: str | None = None) -> AcquiredSource:
+    """Repeat one retained public request as a new immutable observation.
+
+    Older GET receipts need no form reconstruction. Older POST receipts must
+    already retain explicit controls; labels never supply missing request data.
+    """
+    record = client.store.read_record(record_id)
+    plan = _plan_replay(record_id, record, content_type)
+    client.store.verify_record_closure([record_id])
+    return plan.acquire(client)
+
+
+def check_acquisition_revisions(
+    client: AcquisitionClient, record_ids: Sequence[str], *, content_type: str | None = None,
+) -> list[dict]:
+    """Replay the selected public receipts and report byte-level outcomes in input order."""
+    if not record_ids or len(set(record_ids)) != len(record_ids):
+        raise ValueError("Select at least one original receipt without duplicates")
+    baselines = client.store.verify_record_closure(record_ids)
+    plans = [_plan_replay(record_id, baselines[record_id], content_type) for record_id in record_ids]
+    checks = []
+    for record_id in record_ids:
+        prior = baselines[record_id]
+        checks.append({
+            "dataset": prior["dataset"],
+            "edition": prior["source_metadata"].get("version"),
+            "previous": _revision_observation(record_id, prior),
+            "current": None,
+            "http_status": None,
+        })
+    for plan, check in zip(plans, checks, strict=True):
+        check["checked_at"] = datetime.now(timezone.utc).isoformat()
+        try:
+            acquired = plan.acquire(client)
+        except HTTPError as error:
+            with error:
+                check.update(status="http_unavailable", http_status=error.code)
+        except (URLError, TimeoutError, ConnectionError, TransportInterruption, IncompleteTransfer):
+            check.update(status="transport_unavailable")
+        except AcquisitionError:
+            check.update(status="acquisition_rejected")
+        else:
+            current = client.store.read_record(acquired.record_id)
+            unchanged = current["artifact"]["sha256"] == baselines[plan.record_id]["artifact"]["sha256"]
+            check.update(
+                status="unchanged_bytes" if unchanged else "changed_bytes_needs_review",
+                current=_revision_observation(acquired.record_id, current),
+                http_status=current["parameters"]["http_status"],
+            )
+    return checks
+
+
+def _revision_observation(record_id: str, record: dict) -> dict:
+    return {
+        "record_id": record_id,
+        "downloaded_at": record["downloaded_at"],
+        "sha256": record["artifact"]["sha256"],
+        "size_bytes": record["artifact"]["size_bytes"],
+    }

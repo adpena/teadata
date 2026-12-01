@@ -8,11 +8,12 @@ import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.error import HTTPError
 
 import pyarrow as pa
 import pytest
 
-from teadata.acquisition import AcquisitionClient, NoRedirect, acquire_form, replay_acquisition
+from teadata.acquisition import AcquisitionClient, NoRedirect, acquire_form, check_acquisition_revisions, replay_acquisition
 from teadata.column_schema import source_schema_fingerprint
 from teadata.dataset_metadata import DatasetMetadata, ReferenceDocument, ResolvedDataset
 from teadata.manifest import canonical_json
@@ -455,6 +456,66 @@ def test_explicit_post_replay_keeps_repeated_controls_closed_history_and_old_byt
     assert original['parameters']['form_controls'] == [list(p) for p in controls]
     assert original['response_headers']['etag'] == 'publisher-tag'
     assert original['parameters']['transport_limits'] == {'timeout': 20, 'attempts': 1, 'max_bytes': 1024, 'max_retry_wait': 30}
+
+
+def _revision_fixture(store, path, name, method='GET'):
+    path.write_bytes(b'frozen input')
+    return store.record_acquisition(path, ResolvedDataset(name, 'reference', 2013, 2013, '',
+        DatasetMetadata(version='2013')), requested_url=f'https://example.test/{name}',
+        downloaded_at=datetime(2025, 1, 1, tzinfo=timezone.utc), parameters={'http_method': method})
+
+
+def test_revision_report_keeps_changed_bytes_and_flags_http_failure(tmp_path, capsys, monkeypatch):
+    store = ProvenanceStore(tmp_path / 'archive')
+    path = tmp_path / 'report.csv'
+    ids = [_revision_fixture(store, path, name) for name in ('same', 'different', 'missing')]
+
+    def opened(request, timeout):
+        url = request.full_url
+        if url.endswith('/missing'):
+            raise HTTPError(url, 404, 'missing', {}, None)
+        response = Response(b'frozen input' if url.endswith('/same') else b'different bytes')
+        response.url = url
+        return response
+
+    def opener(handler):
+        assert isinstance(handler, NoRedirect)
+        return SimpleNamespace(open=opened)
+
+    monkeypatch.setattr('teadata.scripts.refresh_tapr.build_opener', opener)
+    options = [part for identifier in ids for part in ['--record', identifier]]
+    assert main(['check-revision', '--store', str(store.root), '--attempts', '1', *options]) == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report['source_activation'] is False
+    checks = report['checks']
+    assert [row['status'] for row in checks] == ['unchanged_bytes', 'changed_bytes_needs_review', 'http_unavailable']
+    for row, identifier in zip(checks, ids, strict=True):
+        assert row['previous']['record_id'] == identifier
+        assert store.verify_artifact(row['previous']['sha256']).read_bytes() == b'frozen input'
+    assert checks[0]['current']['sha256'] == checks[0]['previous']['sha256']
+    changed = checks[1]['current']
+    assert store.verify_artifact(changed['sha256']).read_bytes() == b'different bytes'
+    assert store.read_record(changed['record_id'])['parameters']['replayed_from'] == ids[1]
+    assert checks[2]['http_status'] == 404 and checks[2]['current'] is None
+
+
+def test_revision_report_checks_every_request_before_any_network(tmp_path):
+    store = ProvenanceStore(tmp_path / 'archive')
+    path = tmp_path / 'report.csv'
+    first = _revision_fixture(store, path, 'valid')
+    missing_controls = _revision_fixture(store, path, 'incomplete', method='POST')
+    client = AcquisitionClient(store, opener=SimpleNamespace(open=lambda *a, **k: pytest.fail('network')))
+    with pytest.raises(ValueError, match='without duplicates'):
+        check_acquisition_revisions(client, [first, first])
+    with pytest.raises(ValueError, match='explicit public form controls'):
+        check_acquisition_revisions(client, [first, missing_controls])
+    invalid_url = _revision_fixture(store, path, 'invalid path')
+    with pytest.raises(ValueError, match='percent-encoded'):
+        check_acquisition_revisions(client, [first, invalid_url])
+    if os.name != 'nt':
+        nonportable = _revision_fixture(store, tmp_path / 'back\\slash.csv', 'nonportable')
+        with pytest.raises(ValueError, match='portable filenames'):
+            check_acquisition_revisions(client, [first, nonportable])
 
 
 def test_get_replay_preserves_exact_query_and_legacy_post_requires_explicit_controls_and_type(tmp_path):

@@ -41,6 +41,31 @@ district role binding. Preserve direction, partner and total/detail dimensions;
 scalar access refuses multiple rows rather than guessing an aggregate.
 Inspect each source's roster and limitations before pooling.
 
+## Checking whether a publisher file changed
+
+Use a retained HTTP acquisition receipt to recheck the exact public request
+and keep a new receipt. The archive must contain the original receipt and
+its provenance closure. List only already reviewed public requests.
+
+```sh
+uv run --locked python -m teadata.scripts.refresh_tapr check-revision \
+  --store /path/to/provenance --record ORIGINAL_SHA256 \
+  --record ANOTHER_ORIGINAL_SHA256 > revision-check.json
+```
+
+The report lists the prior and fresh acquisition IDs, download dates, hashes
+and sizes in request order. Redirects and unsuccessful responses are reported
+without a new acquisition. Exit status 0 means every selection returned the
+same bytes. A report with changed bytes or an unavailable response returns 2.
+An invalid receipt or unverified original stops the check before requests
+are sent. The check never changes the active release.
+
+Treat different bytes as a request to compare source contents. Publisher
+pages can change markup without changing the tables. For a TAPR data file,
+use the existing `refresh_tapr compare` command with the two reviewed
+schemas and receipts before deciding whether affected fields need a new
+qualified release.
+
 ## Attendance and evaluation additions in the selected release
 
 The following attendance additions entered v0.0.154; the SPP evaluation family

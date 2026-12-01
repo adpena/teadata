@@ -17,7 +17,7 @@ import sys
 import tempfile
 from urllib.request import build_opener
 
-from teadata.acquisition import AcquisitionClient, NoRedirect, acquire_form, replay_acquisition
+from teadata.acquisition import AcquisitionClient, NoRedirect, acquire_form, check_acquisition_revisions, replay_acquisition
 from teadata.column_schema import crosswalk_dataset, parse_column_schema, table_input_sha256s
 from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset
 from teadata.provenance import ProvenanceStore, _identifier
@@ -355,7 +355,10 @@ def main(argv: list[str] | None = None) -> int:
     replay = commands.add_parser('replay', help='Repeat one retained public HTTP observation; do not infer missing controls')
     replay.add_argument('--record', required=True)
     replay.add_argument('--content-type', help='Explicit type for a legacy receipt that did not retain it')
-    for command in [acquire, replay]:
+    revision = commands.add_parser('check-revision', help='Replay selected public receipts and report byte changes')
+    revision.add_argument('--record', action='append', required=True, help='Exact original receipt ID. Repeat to check several.')
+    revision.add_argument('--content-type', help='Explicit type for legacy POST receipts that did not retain it')
+    for command in [acquire, replay, revision]:
         command.add_argument('--store', type=Path, required=True)
         command.add_argument('--timeout', type=float, default=45, help='Socket timeout per attempt, in seconds')
         command.add_argument('--attempts', type=int, default=3, help='Total transport attempts per request')
@@ -406,8 +409,13 @@ def main(argv: list[str] | None = None) -> int:
         client = AcquisitionClient(
             archive, timeout=args.timeout, attempts=args.attempts,
             max_bytes=args.max_bytes, max_retry_wait=args.max_retry_wait,
-            opener=build_opener(NoRedirect()) if getattr(args, 'no_redirects', False) else None,
+            opener=build_opener(NoRedirect()) if args.command == 'check-revision'
+            or getattr(args, 'no_redirects', False) else None,
         )
+        if args.command == 'check-revision':
+            checks = check_acquisition_revisions(client, args.record, content_type=args.content_type)
+            print(json.dumps({'schema_version': 1, 'checks': checks, 'source_activation': False}, sort_keys=True))
+            return 0 if all(check['status'] == 'unchanged_bytes' for check in checks) else 2
         if source is None:
             acquired = replay_acquisition(client, args.record, content_type=args.content_type)
         else:
