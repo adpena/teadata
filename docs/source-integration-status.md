@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.188**. This is a
+The packaged selector identifies **normal data release 0.0.190**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.188.json), generated from
-the composed 0.0.188 manifest and current source configuration on December 1,
+The [machine inventory](source-integration-status-0.0.190.json), generated from
+the composed 0.0.190 manifest and current source configuration on December 1,
 2026, records
 128 registered IDs, 321 configured editions,
-13 base inputs and 93 native attachments covering 59 dataset IDs and
-610 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 94 native attachments covering 61 dataset IDs and
+612 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e47a260f5d641ef2e275eafe677ebcd0d0fe5e1eb6429221f62543931dda1398`.
+- Manifest: `2d18df3ca417239de9380a505ee666edd2bd429d1929b184408f1fe230572a09`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -19,6 +19,17 @@ access are separate statuses.
 The compact map store retains the same edition coverage and source revisions.
 It stores each shared district boundary once. Exact historical releases remain
 available under their previous pins.
+
+## Historical district and campus attendance
+
+The 2024–25 TAPR edition reports annual attendance for 2023–24.
+Rates describe student days present divided by student days in membership.
+The district and campus tables retain the published rates and supporting
+day counts for 14 groups and distinguish blanks from suppression. Use these
+tables for annual attendance, separately from snapshot enrollment and
+membership and from average daily attendance used in school finance.
+Retained 2022–23 district and campus files and the Texas and ESC tables
+remain outside this attachment's qualification.
 
 ## Historical End-of-Course STAAR
 

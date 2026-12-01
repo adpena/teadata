@@ -23,7 +23,18 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.188
+## Current normal data release 0.0.190
+
+Adds 2023–24 annual attendance from the 2024–25 TAPR report edition for
+1,208 districts and 9,084 campuses. The attachment preserves student days
+present, student days in membership, and the publisher's attendance rate for
+each of 14 groups. It retains suppressed and missing values as distinct
+states. The entity core and earlier attachments keep their original identities.
+
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.190/release.json) ·
+[Coverage inventory](source-integration-status.md)
+
+## Prior normal data release 0.0.188
 
 TEA Data software 0.0.189 keeps the 0.0.188 default data manifest. It reads
 the optional Comptroller county roster in the geography store. The roster
