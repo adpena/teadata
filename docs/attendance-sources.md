@@ -140,6 +140,18 @@ rows. Unknown or blank source tokens fail admission. Rates use Arrow
 Current retained controls include Texas 18.0% and Region 04 17.8% chronic
 absence for 2024–25; the adjacent Texas 2023–24 row is 19.0%.
 
+The retained 2025 TAPR `DROP_ATT` files offer an earlier district and campus
+series for **2023–24**. An arithmetic audit across all 1,208 district rows
+and 9,084 campus rows checked 14 published groups. All 103,114 tuples with
+nonnegative numeric fields and a positive denominator reproduced the
+published rate to one decimal place. The audit left other tokens untouched.
+In 5,899 checked tuples, the numerator or denominator had fractional days.
+For example, the retained Austin ISD named report matches the district
+bulk codes `DA0AT24N`, `DA0AT24D` and `DA0AT24R` at 9,784,626 days present,
+10,719,604.5 membership days and 91.3%. This is an arithmetic and source
+binding check. The raw series still needs admission of the exact publisher
+masking statuses and scope-specific field contracts before Explorer use.
+
 ## SOF attendance equivalents
 
 The qualified `summary_of_finances_attendance` source projects only six selected

@@ -282,9 +282,15 @@ valid district ID can be absent. Use separate sources for school-year
 administrative assignments, campus locations, and district boundary overlaps.
 Earlier published editions require their own source validation. The
 2016–2018 reports group Potter and Randall under one appraisal district and
-do not establish the separate county relationships. The current workflow
-reads retained pages through the library. App profiles require a separately
-qualified geographic release and projection.
+do not establish the separate county relationships.
+
+Pass `county=ComptrollerCountyRosterSource(2025, index_receipt, page_receipts)`
+to `build_geography_rosters()` to add the verified county relationships to the
+indexed geography artifact. `GeographyRosters.counties()` lists its publisher
+names and codes, and `GeographyRosters.county("191")` reads the Randall roster,
+source receipts and worksheets. The optional county tables leave the earlier
+ESC and legislative reader format intact. Older artifacts have no county
+directory. County outlines require a separately qualified boundary layer.
 [Comptroller archive](https://comptroller.texas.gov/taxes/property-tax/pvs/index.php)
 · [2018 Potter–Randall report](https://comptroller.texas.gov/taxes/property-tax/pvs/2018f/188index.php)
 

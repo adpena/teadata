@@ -2,9 +2,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from teadata import comptroller_pvs
+from teadata import comptroller_pvs, geography_rosters
+from teadata.askted_directory import AskTEDDirectory, DirectoryField, DirectorySource
 from teadata.comptroller_pvs import _Edition, _county_rows, _index_counties, read_comptroller_county_roster
 from teadata.dataset_metadata import DataPeriod, DatasetMetadata, ReferenceDocument, ResolvedDataset
+from teadata.legislative_rosters import RosterSource
 from teadata.provenance import ProvenanceStore
 
 
@@ -70,6 +72,48 @@ def test_2025_final_roster_keeps_two_counties_and_local_labels_for_one_district(
         "191", "Randall", "Amarillo ISD (Randall label)")
     assert randall.worksheet_url == "https://comptroller.texas.gov" + REPORTS + "1911889011D.php"
     assert potter.county_page_receipt == randall.county_page_receipt == pages["188"]
+
+
+def test_geography_projection_retains_county_sections_and_worksheets(capture, tmp_path, monkeypatch):
+    store, index, pages, *_ = capture
+    # Only the unrelated geography sources are stubbed. Replay the retained PVS pages through the real reader.
+    directory = RosterSource(index, store.read_record(index)["artifact"]["sha256"])
+    archive = AskTEDDirectory(DirectorySource(2026, "spring", "2026-03-31", index, index, directory.sha256), {}, {})
+    monkeypatch.setattr(geography_rosters, "read_askted_directory", lambda *args, **kwargs: archive)
+    monkeypatch.setattr(geography_rosters, "read_legislative_school_rosters", lambda *args, **kwargs: ())
+    artifact = tmp_path / "rosters.sqlite3"
+    build_args = {"directory": directory, "year": 2026, "season": "spring",
+                  "district_locator": directory, "workbooks": {}, "output": artifact}
+    with pytest.raises(ValueError, match="all 253"):
+        geography_rosters.build_geography_rosters(
+            store, **build_args, county=geography_rosters.ComptrollerCountyRosterSource(2025, index, {"151": pages["151"]}),
+        )
+    assert not artifact.exists()
+    pin = geography_rosters.build_geography_rosters(
+        store, **build_args, county=geography_rosters.ComptrollerCountyRosterSource(2025, index, pages),
+    )
+    with geography_rosters.open_geography_rosters(artifact, expected_sha256=pin) as reader:
+        assert reader.counties() == (
+            geography_rosters.CountyGeography("151", "Loving"),
+            geography_rosters.CountyGeography("188", "Potter"),
+            geography_rosters.CountyGeography("191", "Randall"),
+        )
+        assert reader.get(DirectoryField.ESC_REGION_SERVED, 1).geography_number == "01"
+        potter, randall = reader.county("188"), reader.county("191")
+        assert (potter.county_code, potter.county_name) == ("188", "Potter")
+        assert (randall.county_code, randall.county_name) == ("191", "Randall")
+        assert potter.citation == randall.citation
+        assert randall.citation.period == DataPeriod("calendar_year", year=2025)
+        assert [source["receipt"] for source in randall.citation.acquisitions] == [index, pages["188"]]
+        assert randall.citation.acquisitions[1]["url"].endswith("/188index.php")
+        assert potter.members == (geography_rosters.CountyGeographyRosterMember(
+            "188901", "Amarillo ISD (split district)", "https://comptroller.texas.gov" + REPORTS + "1881889011D.php"),)
+        assert randall.members == (geography_rosters.CountyGeographyRosterMember(
+            "188901", "Amarillo ISD (Randall label)", "https://comptroller.texas.gov" + REPORTS + "1911889011D.php"),)
+        with pytest.raises(KeyError, match="unavailable"):
+            reader.county("001")
+        with pytest.raises(ValueError, match="Comptroller county code"):
+            reader.county("０９１")
 
 
 @pytest.mark.parametrize("malformed", [

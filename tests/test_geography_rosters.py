@@ -44,6 +44,9 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
               "district_locator": locator, "workbooks": {house: workbook}, "output": artifact}
     digest = rosters.build_geography_rosters(store, **kwargs)
     with rosters.open_geography_rosters(artifact, expected_sha256=digest) as reader:
+        assert reader.counties() == ()
+        with pytest.raises(KeyError, match="unavailable"):
+            reader.county("001")
         result = reader.get(served, 1)
         assert result.geography_number == "01"
         assert result.citation.period == DataPeriod("as_of", as_of="2026-03-31")
