@@ -1,8 +1,9 @@
 # PEIMS student reports
 
-The library registers PEIMS enrollment by ethnicity for 2018–19 through
-2025–26 and program counts for 2022–23 through 2025–26, with independent
-state, district and campus scopes. Each scope has its own
+The normal release includes PEIMS enrollment by ethnicity for 2018–19 through
+2025–26 and Student Programs and Special Populations for 2014–15 through
+2025–26. The Programs reports include the published total enrollment for each
+year. Both families have independent state, district and campus scopes. Each scope has its own
 exact source acquisition, publisher header crosswalk, and native Parquet leaf.
 These are October PEIMS Enrollment observations. TPRS Membership is a separate
 population.
@@ -24,8 +25,9 @@ preserves its request method, controls, filename, and download time. A replay
 receipt links to the earlier observation when available.
 
 The ethnicity report contains one row per published ethnicity and geography.
-For 2022–23 through 2025–26, use `total_enrollment_count` from the matching
-program table for a direct total.
+Use `total_enrollment_count` from the Programs report for the same school year
+and reporting geography for a direct total. Compare the reported populations
+before deriving shares. The qualified ethnicity series starts in 2018–19.
 For 2018–19 through 2021–22 the enrollment profiles link the independent
 TEA annual report, whose Table 1 gives the direct Texas total. The four
 historical statewide ethnicity CSVs have seven observed categories. The
@@ -33,8 +35,8 @@ matching district and campus CSVs retain their original FERPA range tokens
 and exact headers, including the changed column order in 2019–20.
 One Austin ISD and one A+ Academy Elementary report per year checked 49
 individual cells. The 28 direct Texas ethnicity counts separately matched
-the annual reports. Earlier statewide CSVs and the older program reports
-have unresolved source discrepancies and remain outside these profiles.
+the annual reports. Earlier statewide ethnicity CSVs remain outside the
+qualified ethnicity series.
 Program counts can overlap. The native leaves retain literal six-digit district
 and nine-digit campus IDs, including leading zeros. Count fields carry their
 publisher token, normalized value, status, and source record locator. The
@@ -51,6 +53,8 @@ v0.0.143 published manifest. Its reviewed native gate replays all 217,122 rows
 against the retained CSVs, 49 local HTML category cells and 28 annual-report
 Table 1 controls. The composed parent passed eight-year access and export
 acceptance; source publication and application activation remain separate.
+The [v0.0.184 Programs backfill](data-releases.md#prior-normal-data-release-00184)
+adds 2014–15 through 2021–22 at Texas, district and campus scope.
 
 Use the same catalog-bound namespace and observation/series planner as other
 attached sources. This opens selected artifacts lazily; it does not put another
@@ -93,10 +97,10 @@ scope. An unavailable explicit year fails with available choices. Ethnicity has
 multiple rows: select/filter the source's ethnicity dimension before scalar access.
 Older individual campus reports may omit a total, and the selected A+ Academy
 reports list five categories rather than seven; absent categories are not zeros.
-Use the separate program total where that source is available. For 2018–19
-through 2021–22, the annual reports provide contextual Texas totals; the native
-ethnicity tables contain only category rows. Their enrollment-only HTML checks
-do not invent a programs total or reconstruct masked counts. The annual-report
+The native ethnicity tables contain only category rows. The earlier annual
+reports provide an independent Texas total for 2018–19 through 2021–22. The
+matching Programs edition supplies the published denominator. Keep missing
+categories and masked counts distinct. The annual-report
 controls preserve the literal CSV category labels, including truncated labels,
 through an explicit reviewed label map; the source rows remain unchanged.
 All source dates, masks and denominator limits
