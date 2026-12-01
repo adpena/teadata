@@ -1,20 +1,29 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.186**. This is a
+The packaged selector identifies **normal data release 0.0.187**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.186.json), generated from
-the composed 0.0.186 manifest and current source configuration on November 23,
+The [machine inventory](source-integration-status-0.0.187.json), generated from
+the composed 0.0.187 manifest and current source configuration on December 1,
 2026, records
 128 registered IDs, 321 configured editions,
-13 base inputs and 88 native attachments covering 59 dataset IDs and
-590 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 93 native attachments covering 59 dataset IDs and
+610 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e82f01bc23ef7b812a76d02963f36d5148ed1336967d68e645697407b3fbdca5`.
+- Manifest: `e21a700f624557c6387e7b921729a9a8595cc6454c064211bb5f88f9ea2856f7`.
 - Entity core manifest: `2a19e22760af8da443af29a38d01d7d9c13f65095fd739e78bb7a0a1dc345f1b`.
 - Build: `31038e45f324b824e1d7f27dee4e1c6e001d5d770013bd710c1e9eda7ca0d368`.
 - Processing record: `270ef47f9e8f3a2d7ce5057ae7c8c73061c4db88123cb64f47b2522cb7cb43bc`.
+
+## Historical End-of-Course STAAR
+
+Version 0.0.187 adds 20 qualified combinations across five school years
+(2012–13 through 2016–17) and four scopes (Texas, ESC, district and campus).
+Publisher checks matched 1,012 cells in named reports, including masking
+asterisks and dashes. Eligible fields and performance thresholds depend on
+the edition. The 2012–13 English measures remain outside qualification.
+[Edition details](source-coverage.md#accountability-assessment-readiness-and-special-education)
 
 ## Direct Texas CCMR
 

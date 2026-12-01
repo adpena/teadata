@@ -7,7 +7,17 @@ A build records the files it actually reads. The runtime catalog is embedded in 
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.186
+## Current normal data release 0.0.187
+
+Historical TAPR STAAR End-of-Course rates cover 2012–13 through 2016–17 at
+Texas, ESC, district and campus scope. The selected fields use each year's
+published performance threshold. The 2012–13 English measures remain
+outside qualification. The entity core and earlier attachments retain their
+identities.
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.187/release.json) ·
+[Coverage and methods](source-coverage.md#accountability-assessment-readiness-and-special-education)
+
+## Prior normal data release 0.0.186
 
 The direct Texas CCMR report covers accountability editions 2018, 2019, and
 2021–26. Select the graduation school year ending in 2017, 2018, or 2020–25.
