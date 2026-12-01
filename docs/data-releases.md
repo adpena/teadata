@@ -23,7 +23,16 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.187
+## Current normal data release 0.0.188
+
+Shares district boundaries within the campus map store. The rebuilt store is
+159 MiB, about 62% smaller than the 420 MiB prior store. Campus and district
+closure payloads retain their values and source receipts, with a new build
+identifier. Edition and scope coverage is unchanged.
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.188/release.json) ·
+[Coverage inventory](source-integration-status.md)
+
+## Prior normal data release 0.0.187
 
 Historical TAPR STAAR End-of-Course rates cover 2012–13 through 2016–17 at
 Texas, ESC, district and campus scope. The selected fields use each year's

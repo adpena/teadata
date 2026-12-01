@@ -163,7 +163,7 @@ Library publication and downstream application adoption remain separate gates.
 
 ### Accountability, assessment, readiness and special education
 
-The following gaps are relative to the packaged normal data release 0.0.187.
+The following gaps are relative to the packaged normal data release 0.0.188.
 Publisher routes and availability were checked November 23, 2026. Accountability
 editions refer to rating years. STAAR, annual graduate, and PEIMS snapshots use
 the measurement period of the selected report and field.

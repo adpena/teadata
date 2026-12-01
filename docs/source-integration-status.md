@@ -1,20 +1,24 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.187**. This is a
+The packaged selector identifies **normal data release 0.0.188**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.187.json), generated from
-the composed 0.0.187 manifest and current source configuration on December 1,
+The [machine inventory](source-integration-status-0.0.188.json), generated from
+the composed 0.0.188 manifest and current source configuration on December 1,
 2026, records
 128 registered IDs, 321 configured editions,
 13 base inputs and 93 native attachments covering 59 dataset IDs and
 610 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e21a700f624557c6387e7b921729a9a8595cc6454c064211bb5f88f9ea2856f7`.
-- Entity core manifest: `2a19e22760af8da443af29a38d01d7d9c13f65095fd739e78bb7a0a1dc345f1b`.
-- Build: `31038e45f324b824e1d7f27dee4e1c6e001d5d770013bd710c1e9eda7ca0d368`.
-- Processing record: `270ef47f9e8f3a2d7ce5057ae7c8c73061c4db88123cb64f47b2522cb7cb43bc`.
+- Manifest: `e47a260f5d641ef2e275eafe677ebcd0d0fe5e1eb6429221f62543931dda1398`.
+- Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
+- Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
+- Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+The compact map store retains the same edition coverage and source revisions.
+It stores each shared district boundary once. Exact historical releases remain
+available under their previous pins.
 
 ## Historical End-of-Course STAAR
 
