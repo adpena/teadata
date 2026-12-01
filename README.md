@@ -298,6 +298,7 @@ Subcommands:
 ```bash
 scripts/check
 scripts/check --verify-latest
+scripts/check --reuse-latest
 ```
 
 Local checks are the primary verification path. They run Ruff, ty, deptry, and
@@ -310,6 +311,8 @@ Focused checks supplied programmatically retain their own receipts without
 replacing the full-policy pointer used by `--verify-latest` and the push guard.
 Each Python runtime and selected release has a separate pointer. An earlier
 receipt from the same check scope still needs to match the current inputs.
+Use `--reuse-latest` to reuse a complete verified receipt and run checks on
+a miss. Use `--verify-latest` when the operation requires existing evidence.
 Release receipts keep the full starting evidence inventory and the digest of
 the inventory checked at the end. If a receipt exceeds the verifier's size
 limit, the runner keeps it and its logs without advancing the latest pointer.

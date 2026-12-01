@@ -518,6 +518,27 @@ def verify_receipt(
     return document
 
 
+def _verify_latest_receipt(
+    root: Path, *, kind: str, paired_library: Path | None, release: str | None, native_evidence: Path | None,
+) -> dict[str, Any]:
+    checks_root = root / ".local/checks"
+    pointer_path = _latest_pointer(checks_root, kind, paired=paired_library is not None,
+                                   version=_controller_python_version(), release=release,
+                                   native_evidence=native_evidence)
+    pointer = json.loads(pointer_path.read_text())
+    if (not isinstance(pointer, dict) or not isinstance(pointer.get("receipt"), str)
+            or not isinstance(pointer.get("record_id"), str)):
+        raise ReceiptError("Invalid latest receipt pointer")
+    relative = Path(pointer["receipt"])
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ReceiptError("Invalid latest receipt path")
+    document = verify_receipt(checks_root / relative, root, kind=kind, paired_library=paired_library,
+                              release=release, native_evidence=native_evidence)
+    if pointer["record_id"] != document["record_id"]:
+        raise ReceiptError("Latest receipt pointer does not match the verified record")
+    return document
+
+
 def install_pre_push_hook(root: Path, *, kind: str, paired: bool = False) -> Path:
     """Install only over no hook, this exact hook, or Git LFS's generated hook.
 
@@ -1426,6 +1447,8 @@ def main() -> None:
                         help="JSON map from a release's remote child pins to retained local manifests")
     parser.add_argument("--verify", type=Path, help="Verify an existing receipt instead of executing checks")
     parser.add_argument("--verify-latest", action="store_true")
+    parser.add_argument("--reuse-latest", action="store_true",
+                        help="Reuse a complete verified local receipt when its inputs match; run checks on a miss.")
     parser.add_argument("--install-hook", action="store_true", help="Install an optional pre-push code-check hook, preserving Git LFS")
     parser.add_argument("--timeout", type=float, help="Maximum seconds for each check "
                         f"(default: library {DEFAULT_CHECK_TIMEOUTS['library']:g}; app {DEFAULT_CHECK_TIMEOUTS['app']:g})")
@@ -1449,8 +1472,10 @@ def main() -> None:
         parser.error(str(error))
     if args.paired_library and args.kind != "app":
         parser.error("Paired mode applies to the app")
-    if args.verify and args.verify_latest:
-        parser.error("Choose --verify or --verify-latest")
+    if sum((args.verify is not None, args.verify_latest, args.reuse_latest)) > 1:
+        parser.error("Choose --verify, --verify-latest, or --reuse-latest")
+    if args.validate_release and (args.verify or args.verify_latest or args.reuse_latest):
+        parser.error("Receipt modes run separately from internal release validation")
     if args.native_evidence is not None:
         if not (args.release or args.validate_release):
             parser.error("--native-evidence requires --release")
@@ -1464,11 +1489,11 @@ def main() -> None:
         parser.error("Course controls require --native-release and run separately from source parity")
     if args.verify_export and args.source_parity is None:
         parser.error("Export comparison requires --source-parity")
-    if args.install_hook and (args.verify or args.verify_latest or args.release):
+    if args.install_hook and (args.verify or args.verify_latest or args.reuse_latest or args.release):
         parser.error("Install the hook separately from verification or release checks")
     if args.source_parity or args.native_release:
         if (args.source_store is None or args.validate_release or args.release or args.verify
-                or args.verify_latest or args.install_hook or args.paired_library):
+                or args.verify_latest or args.reuse_latest or args.install_hook or args.paired_library):
             parser.error("Source and native checks require --source-store and run separately from other modes")
         if args.source_parity and (not args.source_edition or args.native_release or args.native_pin):
             parser.error("Source parity requires explicit --source-edition; run separately from native qualification")
@@ -1517,32 +1542,27 @@ def main() -> None:
             path = install_pre_push_hook(args.root, kind=args.kind, paired=args.paired_library is not None)
             print(f"Installed local check hook: {path}")
             return
-        pointer_record_id = None
-        if args.verify_latest:
-            checks_root = args.root / ".local/checks"
-            pointer_path = _latest_pointer(checks_root, args.kind, paired=args.paired_library is not None,
-                                           version=_controller_python_version(), release=args.release,
-                                           native_evidence=args.native_evidence)
-            pointer = json.loads(pointer_path.read_text())
-            if (not isinstance(pointer, dict) or not isinstance(pointer.get("receipt"), str)
-                    or not isinstance(pointer.get("record_id"), str)):
-                raise ReceiptError("Invalid latest receipt pointer")
-            relative = Path(pointer["receipt"])
-            if relative.is_absolute() or ".." in relative.parts:
-                raise ReceiptError("Invalid latest receipt path")
-            pointer_record_id = pointer["record_id"]
-            args.verify = checks_root / relative
+        if args.verify_latest or args.reuse_latest:
+            try:
+                document = _verify_latest_receipt(args.root, kind=args.kind, paired_library=args.paired_library,
+                                                  release=args.release, native_evidence=args.native_evidence)
+            except (ReceiptError, OSError, ValueError, subprocess.CalledProcessError):
+                if args.verify_latest:
+                    raise
+                print("No matching verified receipt; running the selected checks.", flush=True)
+            else:
+                action = "Reused" if args.reuse_latest else "Verified"
+                print(f"{action} local checks for {document['inputs']['project']['head']}")
+                return
         if args.verify:
             document = verify_receipt(args.verify, args.root, kind=args.kind, paired_library=args.paired_library,
                                       release=args.release, native_evidence=args.native_evidence)
-            if pointer_record_id is not None and pointer_record_id != document["record_id"]:
-                raise ReceiptError("Latest receipt pointer does not match the verified record")
             print(f"Verified local checks for {document['inputs']['project']['head']}")
-        else:
-            path = run_checks(args.root, kind=args.kind, paired_library=args.paired_library, release=args.release,
-                              native_evidence=args.native_evidence, timeout=args.timeout)
-            if json.loads(path.read_text())["status"] != "passed":
-                raise SystemExit(1)
+            return
+        path = run_checks(args.root, kind=args.kind, paired_library=args.paired_library, release=args.release,
+                          native_evidence=args.native_evidence, timeout=args.timeout)
+        if json.loads(path.read_text())["status"] != "passed":
+            raise SystemExit(1)
     except (ReceiptError, OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Local verification failed: {error}\n")
 

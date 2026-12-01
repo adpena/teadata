@@ -861,3 +861,52 @@ def test_push_hook_rejects_hidden_worktree_fixes_without_changing_index_flags(pr
     assert "Hidden index flags" in result.stderr
     assert "checked source" not in result.stdout
     assert subprocess.check_output(["git", "ls-files", "-v"], cwd=project) == before
+
+
+def test_reuse_latest_runs_only_when_the_complete_receipt_matches(project, monkeypatch, capsys):
+    monkeypatch.setattr("teadata.verification.default_checks", lambda *args, **kwargs: passing())
+    monkeypatch.setattr(sys, "argv", ["verification", "--kind", "library", "--root", str(project), "--reuse-latest"])
+    main()
+    assert "[example] running" in capsys.readouterr().out
+    main()
+    output = capsys.readouterr().out
+    assert "Reused local checks" in output
+    assert "[example] running" not in output
+    (project / "example.py").write_text("VALUE = 2\n")
+    main()
+    assert "[example] running" in capsys.readouterr().out
+    logs = sorted((project / ".local/checks").glob("*/00-example.log"))
+    assert len(logs) == 2
+    for log in logs:
+        log.write_text("changed log\n")
+    main()
+    assert "[example] running" in capsys.readouterr().out
+
+
+def test_reuse_latest_invalidates_a_changed_release_artifact(project, monkeypatch, capsys):
+    monkeypatch.setattr("teadata.verification.default_checks", lambda *args, **kwargs: passing())
+    manifest = project / ".local/retained/release.json"
+    manifest.parent.mkdir(parents=True)
+    artifact = manifest.with_name("data.bin")
+    artifact.write_bytes(b"first revision")
+    manifest.write_text(json.dumps({"artifacts": {"data": {"filename": artifact.name}}}))
+    monkeypatch.setattr(sys, "argv",
+        ["verification", "--kind", "library", "--root", str(project), "--reuse-latest", "--release", str(manifest)])
+    main()
+    capsys.readouterr()
+    main()
+    assert "Reused local checks" in capsys.readouterr().out
+    artifact.write_bytes(b"other revision")
+    main()
+    output = capsys.readouterr().out
+    assert "No matching verified receipt" in output and "[example] running" in output
+
+
+def test_reuse_latest_rejects_internal_release_validator(project, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv",
+                        ["verification", "--kind", "library", "--root", str(project), "--reuse-latest",
+                         "--validate-release", "manifest.json"])
+    with pytest.raises(SystemExit) as result:
+        main()
+    assert result.value.code == 2
+    assert "Receipt modes run separately from internal release validation" in capsys.readouterr().err
