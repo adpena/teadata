@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import subprocess
 import sys
@@ -14,7 +15,7 @@ from teadata.entities import District
 from teadata.load_data import _add_reporting_entities
 from teadata.manifest import ContractError, DatasetCatalog, FieldMeasurementError, canonical_json
 from teadata.metric_bindings import parse_bindings
-from teadata.values import ValueStatus, measure
+from teadata.values import Measurement, ValueStatus, measure
 
 
 def revised(catalog, change):
@@ -53,6 +54,28 @@ def entity(catalog, value, *, metric="enrollment", bound=False):
     if bound:
         result.source_build_id = catalog.build_id
     return result
+
+
+def test_origin_attachment_preserves_all_measurement_fields(catalog):
+    @dataclass(frozen=True)
+    class ExtendedMeasurement(Measurement):
+        annotation: str = "retained"
+
+        def _with_source_json(self, source_json):
+            pytest.fail("Catalog called the base-copy optimization on a subclass")
+
+    dataset, field = catalog.source_for_metric("enrollment", "campus")
+    protected = Measurement(
+        None, ValueStatus.SUPPRESSED, raw="-1", reason="protected cell",
+        policy_id="fixture", lower=1, upper=4, unit="count",
+    )
+    for raw in (protected, ExtendedMeasurement(**vars(protected), annotation="reviewed")):
+        sourced = catalog._with_origin(raw, dataset, field, None)
+        assert sourced.source["dataset"] == dataset
+        assert sourced.source["field"] == field
+        assert sourced is not raw and raw.source is None
+        assert type(sourced) is type(raw)
+        assert sourced == replace(raw, _source_json=sourced._source_json)
 
 
 def test_v1_catalog_cannot_be_reinterpreted_by_v2_runtime(catalog):

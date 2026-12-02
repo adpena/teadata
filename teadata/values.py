@@ -162,6 +162,20 @@ class Measurement:
     unit: str | None = None
     _source_json: str | None = None
 
+    def _with_source_json(self, source_json: str) -> Measurement:
+        """Copy a base measurement without generic dataclass reflection."""
+        return Measurement(
+            self.value,
+            self.status,
+            raw=self.raw,
+            reason=self.reason,
+            policy_id=self.policy_id,
+            lower=self.lower,
+            upper=self.upper,
+            unit=self.unit,
+            _source_json=source_json,
+        )
+
     @property
     def source(self) -> dict | None:
         """A defensive copy of the release-bound field provenance, when known."""

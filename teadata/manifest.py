@@ -1573,7 +1573,10 @@ class DatasetCatalog:
                 "build_id": self.build_id, "provenance_ids": list(metadata.provenance_ids),
                 "input_binding": input_binding,
             })
-        return replace(value, _source_json=self._origin_cache[identity])
+        source_json = self._origin_cache[identity]
+        if type(value) is Measurement:
+            return value._with_source_json(source_json)
+        return replace(value, _source_json=source_json)
 
     def measurement(
         self, entity: Any, metric: str, *, scope: str | None = None
