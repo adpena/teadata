@@ -186,6 +186,8 @@ def _read_series(
     import pyarrow as pa
     from sqlalchemy import select
 
+    from ..export_provenance import _export_document_schema
+
     if (not isinstance(import_id, str) or len(import_id) != 64
             or any(character not in "0123456789abcdef" for character in import_id)):
         raise ValueError("Use the 64-character import_id returned by to_sql.")
@@ -212,9 +214,12 @@ def _read_series(
         raise ContractError("SQL import destination table or column mapping differs.")
     try:
         selection = _selection_without_citations(plan["selection"])
-    except (AttributeError, KeyError, TypeError):
+        current = _selection_without_citations(series.provenance())
+        for saved, rebuilt in zip(selection["sources"], current["sources"]):
+            rebuilt["provenance"] = _export_document_schema(rebuilt["provenance"], saved["provenance"]["schema_version"])
+    except (AttributeError, KeyError, TypeError, ContractError):
         raise ContractError("SQL receipt selection is invalid.") from None
-    if canonical_json(selection) != canonical_json(_selection_without_citations(series.provenance())):
+    if canonical_json(selection) != canonical_json(current):
         raise ContractError("SQL import selection differs from the pinned series.")
 
     from sqlalchemy import Text, cast

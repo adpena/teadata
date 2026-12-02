@@ -727,10 +727,13 @@ workbook available through `provenance.to_excel()`. A publisher may
 revise historical data after marking it final. Keep the edition and
 artifact hash with the citation. The download date is when TEA Data
 obtained the source bytes. Publisher publication and revision dates
-describe the publisher's edition separately. Structured provenance
-and the workbook's edition acquisitions retain the exact UTC
-`downloaded_at` and the hash of each input. Unknown dates stay
-unrecorded, including for local historical files.
+describe the publisher's edition separately. Structured provenance and the
+workbook retain each known UTC `downloaded_at` and source hash. If a local
+edition uses unchanged publisher bytes and its processing receipt links them
+to a recorded download, the export also identifies that original download
+and its publisher edition. It records the local observation and leaf
+processing times separately. Inputs without a recorded download or that
+verified lineage keep their download dates unrecorded.
 
 CSV preserves literal publisher text, including text that spreadsheet apps
 may interpret as formulas. Use the XLSX export to open those values as text

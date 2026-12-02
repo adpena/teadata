@@ -1300,6 +1300,35 @@ class DatasetCatalog:
             raise ContractError("Invalid prepared-source download lineage") from error
         return list(downloads.values())
 
+    def _edition_forwarded_downloads(self, edition: EditionKey) -> Iterable[tuple[str, str, Mapping[str, Any]]]:
+        """Find original downloads for byte-identical inputs bound to another edition."""
+        edition_id = edition.identity
+        catalog = self._edition_view(edition_id) if getattr(self, "_v4", False) else self
+        records = catalog._records
+        for root_id in catalog._edition_entries[edition_id]["acquisition_ids"]:
+            root = records[root_id]
+            if "derived_from" not in root or root["dataset"] != edition.dataset:
+                continue
+            pending = [root_id]
+            seen: set[str] = set()
+            while pending:
+                identifier = pending.pop()
+                if identifier in seen:
+                    continue
+                seen.add(identifier)
+                record = records[identifier]
+                if (record["kind"] != "acquisition" or record["dataset"] != root["dataset"]
+                        or record["section"] != root["section"]
+                        or any(record["artifact"][key] != root["artifact"][key] for key in ("sha256", "size_bytes"))):
+                    continue
+                if record["method"] == "download" and record.get("downloaded_at"):
+                    yield root_id, identifier, record
+                elif record["method"] == "local_observation" and "derived_from" in record:
+                    # Each admitted producer emitted the observed bytes. Its
+                    # typed inputs, rather than metadata references, can attest
+                    # where the identical bytes came from.
+                    pending.extend(records[record["derived_from"]]["inputs"])
+
     def period_label(self, dataset: str, *, short: bool = False) -> str:
         period = self.metadata(dataset).period
         if period.label is None:

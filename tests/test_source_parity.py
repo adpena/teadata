@@ -16,7 +16,7 @@ import pytest
 
 from teadata.analytical import write_leaf_artifact
 from teadata.column_schema import source_schema_fingerprint, validate_source_layout
-from teadata.dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ResolvedDataset
+from teadata.dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ReferenceDocument, ResolvedDataset
 from teadata.export_provenance import ExportProvenance
 from teadata.manifest import BuildRecorder, ContractError, canonical_json, file_identity
 from teadata.provenance import ProvenanceStore
@@ -26,9 +26,32 @@ from teadata.tapr import TaprReadBudget
 from teadata.teadata_config import Config
 
 
+def _forwarded_acquisition(store, raw, source, schema):
+    report = replace(source, requested_year=2026, resolved_year=2026, metadata=DatasetMetadata(version='2025–26 report'))
+
+    def download(path, dataset, day, name):
+        return store.record_acquisition(path, dataset, downloaded_at=datetime(2025, 8, day, tzinfo=timezone.utc),
+                                        requested_url=f'https://publisher.example/{name}')
+
+    original = download(raw, report, 2, 'report.csv')
+    different_bytes = download(schema, report, 3, 'schema.json')
+    different_dataset = download(raw, replace(report, dataset='other_table'), 4, 'other.csv')
+    different_section = download(raw, replace(report, section='other_sources'), 5, 'other-section.csv')
+    reference_only = download(raw, report, 6, 'reference.csv')
+    reference = ReferenceDocument('metadata_reference', 'source_notes', url='https://publisher.example/reference.csv',
+                                  provenance_ids=(reference_only,))
+    shared = ReferenceDocument('data_and_methodology', 'methodology', url='https://publisher.example/report.csv',
+                               provenance_ids=(original,))
+    binding = store.record_processing(dataset=source.dataset, inputs=[original, different_bytes,
+                                      different_dataset, different_section], outputs={'report': raw},
+                                      processor='select_school_year', code_version='1' * 64)
+    return store.record_acquisition(raw, replace(source, metadata=replace(source.metadata, references=(reference, shared))),
+                                    derived_from=binding, recorded_at=datetime(2025, 8, 10, tzinfo=timezone.utc))
+
+
 def fixture_release(tmp_path, *, damage=None, schema_version=3, batch_bytes=1024, scope='district',
                     annotation=False, alias=False, last_enrollment='', source_headers='labels', periods=False,
-                    http_receipt=False, source_notes=None, first_membership=None):
+                    http_receipt=False, source_notes=None, first_membership=None, forwarded=False, retain_direct=False):
     store = ProvenanceStore(tmp_path / 'history')
     dataset = f'{scope}_tapr_student_profile'
     names = [f'{scope}_number', 'membership', 'enrollment']
@@ -155,12 +178,18 @@ def fixture_release(tmp_path, *, damage=None, schema_version=3, batch_bytes=1024
         catalog_acquisition = store.record_acquisition(raw, source, parameters={'observation': 'another source observation'})
         if damage == 'sibling_acquisition':
             processing_inputs.append(catalog_acquisition)
+    catalog_acquisitions = [catalog_acquisition]
+    if forwarded:
+        forwarded_id = _forwarded_acquisition(store, raw, source, schema)
+        catalog_acquisitions = [forwarded_id, *catalog_acquisitions] if retain_direct else [forwarded_id]
+        processing_inputs.append(forwarded_id)
     processing = store.record_processing(dataset=dataset, inputs=processing_inputs, outputs={'leaf': leaf},
         processor='teadata.scripts.build_tapr_profiles', code_version=recorder.processor_sha256,
+        recorded_at=datetime(2025, 8, 11, tzinfo=timezone.utc) if forwarded else None,
         parameters={'edition': '2025', 'leaf_contract_sha256': leaf_id, 'recipe': recipe, 'toolchain': toolchain})
     physical = file_identity(leaf)
     ref = ArtifactRef(key, physical['sha256'], physical['size_bytes'], leaf.name, canonical_json(contract), processing, 'leaf')
-    recorder.record_edition(key, source, artifacts=[ref], acquisition_ids=[catalog_acquisition])
+    recorder.record_edition(key, source, artifacts=[ref], acquisition_ids=catalog_acquisitions)
     catalog = recorder.catalog(schema_version=schema_version)
     manifest = publish_release(tmp_path, catalog, schema_version=schema_version)
     return DataRelease(manifest), store, key, raw
@@ -376,6 +405,60 @@ def test_publisher_data_citation_keeps_mixed_input_dates_explicit(tmp_path):
     provenance = ExportProvenance(canonical_json(document))
     assert ('Downloaded 2025-08-01 through 2025-08-06 UTC (2 observed dates). '
             'Some input download dates are unrecorded.') in provenance.publisher_data_citation
+
+
+@pytest.mark.parametrize('retain_direct', [False, True])
+def test_export_download_provenance_follows_exact_forwarded_bytes(tmp_path, monkeypatch, retain_direct):
+    from zipfile import ZipFile
+
+    from openpyxl import load_workbook
+
+    release, _, key, raw = fixture_release(tmp_path, damage='normalized', schema_version=4, forwarded=True,
+                                          retain_direct=retain_direct)
+    view = release.table(key).select('membership').query('membership == @count', params={'count': 17}, record=True)
+    with monkeypatch.context() as isolated:
+        isolated.setattr(release, 'analytical_dataset', lambda *_: pytest.fail('Provenance opened a data leaf'))
+        provenance = view.provenance()
+    document = provenance.to_dict()
+    original, = document['source_downloads']
+    acquisition, = [row for row in document['edition_acquisitions'] if row['record_id'] in original['edition_acquisition_ids']]
+    assert acquisition['method'] == 'local_observation'
+    assert acquisition['downloaded_at'] is None
+    assert acquisition['recorded_at'] == '2025-08-10T00:00:00+00:00'
+    assert original['artifact_sha256'] == acquisition['artifact_sha256'] == file_identity(raw)['sha256']
+    assert original['requested_url'] == 'https://publisher.example/report.csv'
+    assert original['source_edition'] == '2025–26 report'
+    assert original['downloaded_at'] == '2025-08-02T00:00:00+00:00'
+    recorded_at = '2025-08-11T00:00:00+00:00'
+    assert document['artifact']['processing_recorded_at'] == recorded_at
+    summary = 'Downloaded 2025-08-02 UTC.'
+    if retain_direct:
+        summary += ' Some input download dates are unrecorded.'
+    assert summary in provenance.publisher_data_citation
+
+    bundle = BytesIO()
+    view.to_csv_bundle(bundle)
+    with ZipFile(bundle) as archive:
+        assert json.loads(archive.read('provenance.json')) == document
+    workbook = BytesIO()
+    view.to_excel(workbook)
+    assert read_provenance_workbook(workbook)[1] == document
+    with_book = load_workbook(workbook, read_only=True)
+    try:
+        rows = list(with_book['Provenance'].values)
+        assert any(row[:2] == ('Processing recorded at', recorded_at) for row in rows)
+        assert any(row[:2] == ('Input download dates', summary) for row in rows)
+    finally:
+        with_book.close()
+
+    legacy = dict(document, schema_version=1)
+    legacy['artifact'] = {name: value for name, value in document['artifact'].items() if name != 'processing_recorded_at'}
+    del legacy['source_downloads'], legacy['description_sha256']
+    legacy['description_sha256'] = sha256(canonical_json({key: value for key, value in legacy.items()
+                                                         if key != 'citation'}).encode()).hexdigest()
+    loaded = ExportProvenance.from_dict(legacy)
+    assert 'Download date unrecorded.' in loaded.publisher_data_citation
+    assert loaded.replay_table(release).to_arrow()['membership'].to_pylist() == [17]
 
 
 @pytest.mark.parametrize('notes', [None, '', '=Retrospective release; older dictionary has edition gaps.'])

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from base64 import b64encode
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -41,6 +42,18 @@ def _public_url(value: str | None) -> str | None:
     except ValueError:
         return None
     return value
+
+
+def _acquisition_projection(identifier: str, record: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "record_id": identifier,
+        "method": record["method"],
+        "downloaded_at": record.get("downloaded_at") if record["method"] == "download" else None,
+        "recorded_at": record.get("recorded_at"),
+        "requested_url": _public_url(record.get("requested_url")),
+        "resolved_url": _public_url(record.get("resolved_url")),
+        "artifact_sha256": record["artifact"]["sha256"],
+    }
 
 
 def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[str, ...],
@@ -109,15 +122,16 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
         for index, (name, field) in enumerate(zip(columns, logical, strict=True))
     ]
     acquisitions = sorted(catalog.acquisitions(edition.dataset, edition=edition), key=lambda record: record["record_id"])
-    receipts = [{
-        "record_id": record["record_id"],
-        "method": record["method"],
-        "downloaded_at": record.get("downloaded_at") if record["method"] == "download" else None,
-        "recorded_at": record.get("recorded_at"),
-        "requested_url": _public_url(record.get("requested_url")),
-        "resolved_url": _public_url(record.get("resolved_url")),
-        "artifact_sha256": record["artifact"]["sha256"],
-    } for record in acquisitions]
+    receipts = [_acquisition_projection(record["record_id"], record) for record in acquisitions]
+    downloads: dict[str, dict[str, Any]] = {}
+    for root_id, identifier, record in catalog._edition_forwarded_downloads(edition):
+        if identifier not in downloads:
+            downloads[identifier] = {**_acquisition_projection(identifier, record),
+                                     "source_edition": record["source_metadata"].get("version"),
+                                     "edition_acquisition_ids": []}
+        downloads[identifier]["edition_acquisition_ids"].append(root_id)
+    for download in downloads.values():
+        download["edition_acquisition_ids"].sort()
     references = []
     for reference in sorted(source.references, key=lambda reference: (reference.role, reference.reference_id)):
         item = reference.to_dict()
@@ -125,10 +139,11 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
         item["url"] = _public_url(reference.url)
         references.append(item)
     document = {
-        "schema_version": 1,
+        "schema_version": 2,
         "release": {"build_id": release.build_id, "manifest_sha256": release.manifest_sha256},
         "edition": edition.to_dict(),
-        "artifact": {"id": artifact_id, "sha256": artifact.sha256, "processing_receipt": artifact.processing_id},
+        "artifact": {"id": artifact_id, "sha256": artifact.sha256, "processing_receipt": artifact.processing_id,
+                     "processing_recorded_at": catalog._processing_record(artifact).get("recorded_at")},
         "selector": {
             "measurement_period": period.to_dict() if period is not None else None,
             "entity_ids": sorted(set(entity_ids)) if entity_ids is not None else None,
@@ -146,6 +161,7 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
         },
         "columns": projection,
         "edition_acquisitions": receipts,
+        "source_downloads": [downloads[identifier] for identifier in sorted(downloads)],
     }
     if source.notes:
         document["source"]["notes"] = source.notes
@@ -153,13 +169,33 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
         document["selector"]["entity_binding"] = artifact.entity_binding.to_dict()
     if query_replay is not None:
         document["selector"]["query_replay"] = query_replay
-    description_sha256 = sha256(canonical_json(document).encode()).hexdigest()
-    return ExportProvenance(canonical_json({**document, "description_sha256": description_sha256,
+    return ExportProvenance(canonical_json({**document, "description_sha256": _description_digest(document),
                                             "citation": citation(release).text}))
 
 
-def _download_summary(acquisitions: list[dict[str, Any]]) -> str:
-    days = sorted({row["downloaded_at"][:10] for row in acquisitions
+def _description_digest(document: dict[str, Any]) -> str:
+    body = {key: value for key, value in document.items() if key not in {"citation", "description_sha256"}}
+    return sha256(canonical_json(body).encode()).hexdigest()
+
+
+def _export_document_schema(document: dict[str, Any], version: int) -> dict[str, Any]:
+    """Project a freshly built description into the schema used by a saved receipt."""
+    if type(version) is not int or version not in (1, 2):
+        raise ContractError("Export provenance version differs")
+    if version == 2:
+        return document
+    legacy = {key: value for key, value in document.items() if key != "source_downloads"}
+    legacy["artifact"] = {key: value for key, value in document["artifact"].items() if key != "processing_recorded_at"}
+    legacy["schema_version"] = 1
+    legacy["description_sha256"] = _description_digest(legacy)
+    return legacy
+
+
+def _download_summary(document: dict[str, Any]) -> str:
+    acquisitions = document["edition_acquisitions"]
+    downloads = document.get("source_downloads", [])
+    covered = {identifier for row in downloads for identifier in row["edition_acquisition_ids"]}
+    days = sorted({row["downloaded_at"][:10] for row in (*acquisitions, *downloads)
                    if row["method"] == "download" and row["downloaded_at"]})
     if not days:
         return "Download date unrecorded."
@@ -167,7 +203,8 @@ def _download_summary(acquisitions: list[dict[str, Any]]) -> str:
         summary = f"Downloaded {days[0]} UTC."
     else:
         summary = f"Downloaded {days[0]} through {days[-1]} UTC ({len(days)} observed dates)."
-    if any(row["method"] != "download" or not row["downloaded_at"] for row in acquisitions):
+    if any((row["method"] != "download" or not row["downloaded_at"]) and row["record_id"] not in covered
+           for row in acquisitions):
         summary += " Some input download dates are unrecorded."
     return summary
 
@@ -197,9 +234,8 @@ class ExportProvenance:
         """Read a detached provenance record and check its description digest."""
         if not isinstance(document, dict):
             raise ContractError("Export provenance must be a record")
-        body = {key: value for key, value in document.items() if key not in {"citation", "description_sha256"}}
-        if (type(body.get("schema_version")) is not int or body["schema_version"] != 1
-                or sha256(canonical_json(body).encode()).hexdigest() != document.get("description_sha256")):
+        if (type(document.get("schema_version")) is not int or document["schema_version"] not in (1, 2)
+                or _description_digest(document) != document.get("description_sha256")):
             raise ContractError("Export provenance version or description digest differs")
         return cls(canonical_json(document))
 
@@ -256,7 +292,7 @@ class ExportProvenance:
             rebuilt = table.provenance(restore_original_headers=recipe["restore_original_headers"]).to_dict()
         except (KeyError, TypeError, ValueError) as error:
             raise ContractError("Invalid recorded source selection") from error
-        if rebuilt["description_sha256"] != document["description_sha256"]:
+        if _export_document_schema(rebuilt, document["schema_version"])["description_sha256"] != document["description_sha256"]:
             raise ContractError("Recorded source selection differs from the pinned release")
         # Bind the filters against the admitted schema without opening the data.
         from pyarrow import ArrowException
@@ -275,7 +311,7 @@ class ExportProvenance:
     def publisher_data_citation(self) -> str:
         """Cite the publisher edition, exact artifact and known UTC download dates."""
         document = self.to_dict()
-        return _publisher_data_citation(document, _download_summary(document["edition_acquisitions"]))
+        return _publisher_data_citation(document, _download_summary(document))
 
     def to_excel(self, path_or_buf: str | Path | BinaryIO) -> None:
         """Write the same Provenance worksheet as a standalone companion workbook."""
@@ -329,13 +365,15 @@ class ExportProvenance:
         append(("Manifest SHA-256", document["release"]["manifest_sha256"]))
         append(("Artifact SHA-256", document["artifact"]["sha256"]))
         append(("Processing receipt", document["artifact"]["processing_receipt"]))
+        if recorded_at := document["artifact"].get("processing_recorded_at"):
+            append(("Processing recorded at", recorded_at))
         append(("Description SHA-256", document["description_sha256"]))
         if rows is not None:
             append(("Rows exported", rows))
         if binding := document["selector"].get("entity_binding"):
             append(("Entity row selection", binding["role"], binding["column"]))
         append(("Citation", document["citation"]))
-        download_summary = _download_summary(document["edition_acquisitions"])
+        download_summary = _download_summary(document)
         append(("Publisher data citation", _publisher_data_citation(document, download_summary)))
         append(("Input download dates", download_summary))
         if source["publisher_citation"]:
@@ -377,6 +415,12 @@ class ExportProvenance:
         for row in document["edition_acquisitions"]:
             append(("", row["record_id"], row["method"], row["downloaded_at"], row["recorded_at"],
                     row["requested_url"], row["resolved_url"], row["artifact_sha256"]))
+        if downloads := document.get("source_downloads"):
+            append(("Publisher downloads linked to local inputs", "Receipt", "Source edition", "Downloaded at",
+                    "Recorded at", "Requested URL", "Resolved URL", "Artifact SHA-256"), heading=True)
+            for row in downloads:
+                append(("", row["record_id"], row["source_edition"], row["downloaded_at"], row["recorded_at"],
+                        row["requested_url"], row["resolved_url"], row["artifact_sha256"]))
         append(("References", "Title", "Role", "Review status", "", "Source URL"), heading=True)
         for row in source["references"]:
             append((row["reference_id"], row.get("title"), row["role"], row["status"], None, row["url"]))

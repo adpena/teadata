@@ -145,3 +145,38 @@ def test_official_peims_sql_golden():
             }
     finally:
         engine.dispose()
+
+
+def test_sql_reads_receipts_with_legacy_export_descriptions(tmp_path, monkeypatch):
+    children = releases(tmp_path)
+    parent = children[2023]
+    use_children(parent, children, monkeypatch)
+    series = parent.series("campus_student", "amount", scope="campus", years=[23, 24], ids=[4]).query(
+        "amount > 0", record=True)
+    metadata = MetaData()
+    receipts = Table("imports", metadata, Column("id", String(64), primary_key=True), Column("receipt", JSON))
+    facts = Table("facts", metadata, Column("import_id", String(64), nullable=False))
+    for field in series.schema:
+        facts.append_column(Column(field.name, Integer if pa.types.is_integer(field.type) else Text))
+    engine = create_engine("sqlite://")
+    try:
+        metadata.create_all(engine)
+        with engine.begin() as connection:
+            original = series.to_sql(connection, facts, receipts=receipts)
+            plan = connection.scalar(select(receipts.c.receipt).where(receipts.c.id == original.import_id))
+            materialization = plan.pop("materialization")
+            for source in plan["selection"]["sources"]:
+                provenance = source["provenance"]
+                provenance["schema_version"] = 1
+                del provenance["source_downloads"], provenance["artifact"]["processing_recorded_at"]
+                body = {key: value for key, value in provenance.items() if key not in {"description_sha256", "citation"}}
+                provenance["description_sha256"] = sha256(canonical_json(body).encode()).hexdigest()
+            legacy_id = sha256(canonical_json(plan).encode()).hexdigest()
+            connection.execute(receipts.insert().values(id=legacy_id, receipt={
+                **plan, "materialization": dict(materialization, import_id=legacy_id)}))
+            connection.execute(facts.update().where(facts.c.import_id == original.import_id).values(import_id=legacy_id))
+        with engine.connect() as connection:
+            batches = list(series.iter_sql_batches(connection, facts, receipts=receipts, import_id=legacy_id))
+            assert sorted(row['amount'] for batch in batches for row in batch.to_pylist()) == [6, 7]
+    finally:
+        engine.dispose()
