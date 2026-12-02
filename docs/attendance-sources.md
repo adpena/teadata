@@ -204,6 +204,38 @@ builder verifies the physical GRAD layout and the reviewed publisher
 request. The independent named reports checked 88 rates in all.
 Other fields in the legacy GRAD download remain source only.
 
+### 2018–19 and 2019–20 legacy TAPR attendance
+
+The 2020–21 TAPR edition reports attendance for both measurement years.
+Each year has one Texas row, 20 ESC rows, 1,204 district and charter
+district rows and 8,840 campus rows. The 2018–19 rate covers the full
+school year. The 2019–20 rate covers attendance through the fourth six-week
+period because of COVID-19. These period-specific source notes are included
+in the Arrow, pandas, CSV bundle and Excel provenance. [2020–21 TAPR glossary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/glossary.pdf#page=6)
+
+The original code-only GRAD files carry 14 populations with 42 attendance
+fields per scope and year. The source files preserve `-1` for suppression
+when membership is positive and below 900 days. These GRAD files represent
+zero membership with uniform dot triples, corresponding to the masking
+guide's no-students case. The selected observations keep both raw spellings
+distinct from missing values. [2020–21 TAPR masking rules](https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/masking.html)
+
+Rebuild a four-scope child with `--tapr-archive-year 2019` or
+`--tapr-archive-year 2020` and the retained source and witness stores.
+For a composed candidate that includes both children, select the
+measurement ending years explicitly. The packaged 0.0.192 selector
+covers later years.
+
+```python
+series = release.series(
+    "state_tapr_dropout_attendance",
+    "attendance_all_students_percent",
+    scope="state",
+    years=(2019, 2020),
+)
+series.to_csv_bundle("texas-tapr-attendance-2019-2020.zip")
+```
+
 ## SOF attendance equivalents
 
 The qualified `summary_of_finances_attendance` source projects only six selected

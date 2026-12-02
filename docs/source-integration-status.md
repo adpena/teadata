@@ -22,6 +22,16 @@ available under their previous pins.
 
 ## Annual attendance for Texas, ESCs, districts and campuses
 
+The 2020–21 TAPR GRAD edition is registered for all four scopes. Its two
+measurement years, 2018–19 and 2019–20, have two independently checked
+native children. Replay compared 845,460 original attendance cells and
+88 named report rates. The 2019–20 reporting window ends at the fourth
+six-week period. An unpublished normal candidate with manifest SHA-256
+`13830a46ca9aede78a8397c36fabf85d8b4aeeddd7dd7bcafa88ce449d5ca5bf`
+attaches both children. Its December 2 comparison records 329 configured
+editions, 99 native attachments and 634 edition/scope keys. A researcher
+must select that composed manifest explicitly. [Source definitions and researcher access](attendance-sources.md#201819-and-201920-legacy-tapr-attendance)
+
 The 2022–23 TAPR edition adds 2020–21 and 2021–22 attendance through eight
 qualified edition, scope and measurement period combinations. The 20,548
 observations preserve original membership days, days present, rates and

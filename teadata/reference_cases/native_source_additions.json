@@ -1,6 +1,14 @@
 {
   "schema_version": 1,
   "releases": {
+    "a919785587c106b7d72a315310d7b645a10551a2f65b436b5ce4a9957d8c0957": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "bcc0774fd08d4f5662df854074b44fd61646a6fbb73bfd6087a936a83850dd3d": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
     "d209fb601d8a51721ff681f65dc9cc05e1f8cd37e81587d3985b2023b48d8de6": {
       "family": "tapr_attendance",
       "references": {}

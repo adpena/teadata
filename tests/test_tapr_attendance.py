@@ -2,12 +2,14 @@
 
 from decimal import Decimal, localcontext
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from teadata.dataset_metadata import EditionKey
+from teadata.dataset_metadata import ArtifactRef, EditionKey
 from teadata.manifest import ContractError
 from teadata.native_tapr_attendance import _projected_header, _support, archive_export_contract
+from teadata.release import DataRelease
 from teadata.tapr_attendance import _attendance_fields, _parse, _reviewed_request, attendance_table_name
 
 
@@ -56,22 +58,29 @@ def test_attendance_will_not_substitute_a_different_geography_or_edition(tmp_pat
         _reviewed_request(tmp_path, "state", edition=2026)
 
 
-@pytest.mark.parametrize(("scope", "raw_width", "rows"), [
-    ("state", 940, 1), ("region", 941, 20), ("district", 942, 1209), ("campus", 944, 9044),
+@pytest.mark.parametrize(("edition", "years", "scope", "raw_width", "rows"), [
+    (2021, (2019, 2020), "state", 940, 1),
+    (2021, (2019, 2020), "region", 941, 20),
+    (2021, (2019, 2020), "district", 942, 1204),
+    (2021, (2019, 2020), "campus", 944, 8840),
+    (2023, (2021, 2022), "state", 940, 1),
+    (2023, (2021, 2022), "region", 941, 20),
+    (2023, (2021, 2022), "district", 942, 1209),
+    (2023, (2021, 2022), "campus", 944, 9044),
 ])
-def test_legacy_grad_requires_exact_measurement_year_and_code_only_layout(tmp_path, scope, raw_width, rows):
-    request = _reviewed_request(tmp_path, scope, edition=2023)
+def test_legacy_grad_requires_exact_measurement_year_and_code_only_layout(tmp_path, edition, years, scope, raw_width, rows):
+    request = _reviewed_request(tmp_path, scope, edition=edition)
     assert len(request.mapping["fields"]) == raw_width
     assert request.mapping["layout"] == {"code_record": 1, "label_record": None, "first_data_record": 2,
         "last_data_record": rows + 1, "annotations": [], "code_only_export": True}
-    for year in (2021, 2022):
+    for year in years:
         fields = _attendance_fields(request, scope=scope, measurement_year=year)
         assert len(fields) == 42
         assert fields[0]["code"] == f"{scope[0].upper()}A0AT{year % 100}N" == fields[0]["label"]
     with pytest.raises(ContractError, match="requires attendance measurement year"):
         _attendance_fields(request, scope=scope)
     with pytest.raises(ContractError, match="requires attendance measurement year"):
-        _attendance_fields(request, scope=scope, measurement_year=2023)
+        _attendance_fields(request, scope=scope, measurement_year=years[-1] + 1)
 
 
 def test_legacy_grad_normalizes_only_its_retained_esc_key_spelling():
@@ -81,21 +90,25 @@ def test_legacy_grad_normalizes_only_its_retained_esc_key_spelling():
 
     values = pa.array(["'01", "'20"])
     dataset = "region_tapr_dropout_attendance"
+    assert tapr_source_identifiers(values, key_field="region_number", dataset=dataset, edition="2021").to_pylist() == ["01", "20"]
     assert tapr_source_identifiers(values, key_field="region_number", dataset=dataset, edition="2023").to_pylist() == ["01", "20"]
     with pytest.raises(ValueError, match="Invalid education service center code"):
         tapr_source_identifiers(values, key_field="region_number", dataset=dataset, edition="2024")
 
 
-def test_legacy_export_binds_raw_columns_to_physical_positions_and_layout(tmp_path):
-    request = _reviewed_request(tmp_path, "district", edition=2023)
-    fields = _attendance_fields(request, scope="district", measurement_year=2021)
-    ordered, projected = _projected_header(request, fields, edition=2023, year=2021)
-    key = EditionKey(request.dataset, "2023", EditionKey.source_revision((request.mapping["input_sha256"],)),
-                     "district", attendance_table_name(2023, 2021), "one original publisher row per district_number")
-    artifact = SimpleNamespace(edition=key, public_columns=tuple(field["field"] for field in ordered),
-                              contract={"key_columns": ["district_number"], "column_support": _support(fields, "district_number")})
+@pytest.mark.parametrize(("edition", "year"), [(2021, 2019), (2023, 2021)])
+def test_legacy_export_binds_raw_columns_to_physical_positions_and_layout(tmp_path, edition, year):
+    request = _reviewed_request(tmp_path, "district", edition=edition)
+    fields = _attendance_fields(request, scope="district", measurement_year=year)
+    ordered, projected = _projected_header(request, fields, edition=edition, year=year)
+    key = EditionKey(request.dataset, str(edition), EditionKey.source_revision((request.mapping["input_sha256"],)),
+                     "district", attendance_table_name(edition, year), "one original publisher row per district_number")
+    artifact = cast(ArtifactRef, SimpleNamespace(
+        edition=key, public_columns=tuple(field["field"] for field in ordered),
+        contract={"key_columns": ["district_number"], "column_support": _support(fields, "district_number")},
+    ))
     catalog = SimpleNamespace(_source_header_table=lambda _: projected)
-    release = SimpleNamespace(catalog=catalog)
+    release = cast(DataRelease, SimpleNamespace(catalog=catalog))
     positions, aliases = archive_export_contract(release, artifact)
     assert positions["district_number"] == 1
     assert positions["attendance_all_students_days_present"] == 44

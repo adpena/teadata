@@ -8267,6 +8267,77 @@ data_sources:
               tables:
                 reference: data/tapr/raw/2024-d-REF.csv
   campus_tapr_dropout_attendance:
+    2021:
+      path: data/tapr/raw/2021-C-GRAD.csv
+      metadata:
+        title: 2020–21 TAPR legacy Attendance and Graduation download
+        version: '2021'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 0d25e12f716ef69f31a045f3e2266e0a67d72096abebdec2252f8a6155a0e877
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original GRAD header, data and publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 0d25e12f716ef69f31a045f3e2266e0a67d72096abebdec2252f8a6155a0e877
+          reviewed_sha256: 41a2fe613d5503cd665050476cedbc7d13b92b0053e230c6ecb49e0def7c1fdf
+        - reference_id: glossary
+          role: glossary
+          title: 2020–21 TAPR glossary, attendance p. 6
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/glossary.pdf
+          provenance_ids:
+          - e2e81d64410aff6848b49a413d0493b569219b429f03cd38d3999cf245671523
+          reviewed_sha256: babb674e009bb26f12ac419eae5bd2a10b6274861395fac7835bc2043dc79adb
+        - reference_id: masking
+          role: masking_methodology
+          title: 2020–21 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/masking.html
+          provenance_ids:
+          - 2827d9a75298184f4f8cf7a10eec2fcdecfae0f6af79570bf078d92ddba2d208
+          reviewed_sha256: ff6cf06323356b26be04a432c39ba0b4d89e3b6112b56f54b852cabe8e210de5
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2020–21 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/taprref.html
+          provenance_ids:
+          - 56c44f29b4ee98c797f0f75fcd3c745d8613a0d7bf58809005895acae9a26616
+          reviewed_sha256: 4e6aef53e2175c3faa0cb42d93ba411f4c61d37ad2ee47a47a77bf03a68a7708
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2020–21 attendance field dictionary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/cdrop_att.html
+          provenance_ids:
+          - 96ce3d81815303c52bc92da33648e9c5ba814543e6b685e9cb1a3d4e61e6f9c2
+          reviewed_sha256: 6910b3bd1f4d8172f1f5cf4e25cc4de53f236efe065ae4691312e194b58958c5
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2021--legacy-grad-crosswalk.json
+          reviewed_sha256: 90d4560b021ce03c0991867ccf66a1b2de21f233f2e23912ef458610bdc6e1f6
+          provenance_ids:
+          - b7decc94e150920fbd38877f9475a2db398d7aebd1c529735fa14eb2dae0cdd8
+        notes: The 2018–19 attendance measure covers the full school year. TEA calculated the 2019–20 rate through the fourth
+          six-week reporting period due to COVID-19. The original GRAD fields are not typed by this source-only contract.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2021--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                legacy_grad: data/tapr/raw/2021-C-GRAD.csv
     2023:
       path: data/tapr/raw/2023-C-GRAD.csv
       metadata:
@@ -8514,6 +8585,77 @@ data_sources:
               tables:
                 dropout_attendance: data/tapr/raw/2025-C-DROP_ATT.csv
   district_tapr_dropout_attendance:
+    2021:
+      path: data/tapr/raw/2021-D-GRAD.csv
+      metadata:
+        title: 2020–21 TAPR legacy Attendance and Graduation download
+        version: '2021'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 41b9deb9d7f05745b45ce4ea3d915773c4204ab66847bf66883d582933cc0797
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original GRAD header, data and publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 41b9deb9d7f05745b45ce4ea3d915773c4204ab66847bf66883d582933cc0797
+          reviewed_sha256: ace1bb5067a9f7b61a8697ce1472e1e96f812559f443727b1198c6837159fb32
+        - reference_id: glossary
+          role: glossary
+          title: 2020–21 TAPR glossary, attendance p. 6
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/glossary.pdf
+          provenance_ids:
+          - e2e81d64410aff6848b49a413d0493b569219b429f03cd38d3999cf245671523
+          reviewed_sha256: babb674e009bb26f12ac419eae5bd2a10b6274861395fac7835bc2043dc79adb
+        - reference_id: masking
+          role: masking_methodology
+          title: 2020–21 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/masking.html
+          provenance_ids:
+          - 2827d9a75298184f4f8cf7a10eec2fcdecfae0f6af79570bf078d92ddba2d208
+          reviewed_sha256: ff6cf06323356b26be04a432c39ba0b4d89e3b6112b56f54b852cabe8e210de5
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2020–21 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/taprref.html
+          provenance_ids:
+          - 56c44f29b4ee98c797f0f75fcd3c745d8613a0d7bf58809005895acae9a26616
+          reviewed_sha256: 4e6aef53e2175c3faa0cb42d93ba411f4c61d37ad2ee47a47a77bf03a68a7708
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2020–21 attendance field dictionary
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/ddrop_att.html
+          provenance_ids:
+          - 51743db484b84c389a1f43734a9e060d91920ffff8a5f2e0447212f0b9a00e5d
+          reviewed_sha256: 2ec21cd053fb956ebf81f50809fd3655e56ebe3b77d0f795c4b21def19876266
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2021--legacy-grad-crosswalk.json
+          reviewed_sha256: 90d4560b021ce03c0991867ccf66a1b2de21f233f2e23912ef458610bdc6e1f6
+          provenance_ids:
+          - b7decc94e150920fbd38877f9475a2db398d7aebd1c529735fa14eb2dae0cdd8
+        notes: The 2018–19 attendance measure covers the full school year. TEA calculated the 2019–20 rate through the fourth
+          six-week reporting period due to COVID-19. The original GRAD fields are not typed by this source-only contract.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2021--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                legacy_grad: data/tapr/raw/2021-D-GRAD.csv
     2023:
       path: data/tapr/raw/2023-D-GRAD.csv
       metadata:
@@ -15094,6 +15236,77 @@ data_sources:
               tables:
                 staar_all_grades: *tapr_2026_staar_all_grades_region_csv
   state_tapr_dropout_attendance:
+    2021:
+      path: data/tapr/raw/2021-S-GRAD.csv
+      metadata:
+        title: 2020–21 TAPR legacy Attendance and Graduation download
+        version: '2021'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 5a65665235e63fcda3495cfd94d87be7811d30aaa867544fb963d4ac59b5e0bd
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original GRAD header, data and publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 5a65665235e63fcda3495cfd94d87be7811d30aaa867544fb963d4ac59b5e0bd
+          reviewed_sha256: 856242f60df9ee559c74dbc37a920fce0112de41c05ed9d3bccc324f3a4a1a52
+        - reference_id: glossary
+          role: glossary
+          title: 2020–21 TAPR glossary, attendance p. 6
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/glossary.pdf
+          provenance_ids:
+          - e2e81d64410aff6848b49a413d0493b569219b429f03cd38d3999cf245671523
+          reviewed_sha256: babb674e009bb26f12ac419eae5bd2a10b6274861395fac7835bc2043dc79adb
+        - reference_id: masking
+          role: masking_methodology
+          title: 2020–21 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/masking.html
+          provenance_ids:
+          - 2827d9a75298184f4f8cf7a10eec2fcdecfae0f6af79570bf078d92ddba2d208
+          reviewed_sha256: ff6cf06323356b26be04a432c39ba0b4d89e3b6112b56f54b852cabe8e210de5
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2020–21 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/taprref.html
+          provenance_ids:
+          - 56c44f29b4ee98c797f0f75fcd3c745d8613a0d7bf58809005895acae9a26616
+          reviewed_sha256: 4e6aef53e2175c3faa0cb42d93ba411f4c61d37ad2ee47a47a77bf03a68a7708
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2020–21 attendance field dictionary using the master reference prefix rule
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/ddrop_att.html
+          provenance_ids:
+          - 51743db484b84c389a1f43734a9e060d91920ffff8a5f2e0447212f0b9a00e5d
+          reviewed_sha256: 2ec21cd053fb956ebf81f50809fd3655e56ebe3b77d0f795c4b21def19876266
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2021--legacy-grad-crosswalk.json
+          reviewed_sha256: 90d4560b021ce03c0991867ccf66a1b2de21f233f2e23912ef458610bdc6e1f6
+          provenance_ids:
+          - b7decc94e150920fbd38877f9475a2db398d7aebd1c529735fa14eb2dae0cdd8
+        notes: The 2018–19 attendance measure covers the full school year. TEA calculated the 2019–20 rate through the fourth
+          six-week reporting period due to COVID-19. The original GRAD fields are not typed by this source-only contract.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2021--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                legacy_grad: data/tapr/raw/2021-S-GRAD.csv
     2023:
       path: data/tapr/raw/2023-S-GRAD.csv
       metadata:
@@ -15313,6 +15526,77 @@ data_sources:
                 dropout_attendance: data/tapr/raw/2025-S-DROP_ATT.csv
             column_schema: schemas/tapr--2025--state-region-dropout-attendance-crosswalk.json
   region_tapr_dropout_attendance:
+    2021:
+      path: data/tapr/raw/2021-R-GRAD.csv
+      metadata:
+        title: 2020–21 TAPR legacy Attendance and Graduation download
+        version: '2021'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 1aa9eb701cadcda95dcc1195b56c0fdc082def456db1d3ffc233030c93a8e333
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          title: Original GRAD header, data and publisher request
+          status: available
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 1aa9eb701cadcda95dcc1195b56c0fdc082def456db1d3ffc233030c93a8e333
+          reviewed_sha256: 9943b86b5e8c9a715a9c1c0c88a95b7302fcc7d703d1e07f0813c83e37fefeb8
+        - reference_id: glossary
+          role: glossary
+          title: 2020–21 TAPR glossary, attendance p. 6
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/glossary.pdf
+          provenance_ids:
+          - e2e81d64410aff6848b49a413d0493b569219b429f03cd38d3999cf245671523
+          reviewed_sha256: babb674e009bb26f12ac419eae5bd2a10b6274861395fac7835bc2043dc79adb
+        - reference_id: masking
+          role: masking_methodology
+          title: 2020–21 TAPR masking rules
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/masking.html
+          provenance_ids:
+          - 2827d9a75298184f4f8cf7a10eec2fcdecfae0f6af79570bf078d92ddba2d208
+          reviewed_sha256: ff6cf06323356b26be04a432c39ba0b4d89e3b6112b56f54b852cabe8e210de5
+        - reference_id: master_reference
+          role: data_dictionary
+          title: 2020–21 TAPR Master Reference
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/taprref.html
+          provenance_ids:
+          - 56c44f29b4ee98c797f0f75fcd3c745d8613a0d7bf58809005895acae9a26616
+          reviewed_sha256: 4e6aef53e2175c3faa0cb42d93ba411f4c61d37ad2ee47a47a77bf03a68a7708
+        - reference_id: dictionary
+          role: data_dictionary
+          title: 2020–21 attendance field dictionary using the master reference prefix rule
+          status: available
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/ddrop_att.html
+          provenance_ids:
+          - 51743db484b84c389a1f43734a9e060d91920ffff8a5f2e0447212f0b9a00e5d
+          reviewed_sha256: 2ec21cd053fb956ebf81f50809fd3655e56ebe3b77d0f795c4b21def19876266
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2021--legacy-grad-crosswalk.json
+          reviewed_sha256: 90d4560b021ce03c0991867ccf66a1b2de21f233f2e23912ef458610bdc6e1f6
+          provenance_ids:
+          - b7decc94e150920fbd38877f9475a2db398d7aebd1c529735fa14eb2dae0cdd8
+        notes: The 2018–19 attendance measure covers the full school year. TEA calculated the 2019–20 rate through the fourth
+          six-week reporting period due to COVID-19. The original GRAD fields are not typed by this source-only contract.
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2021--legacy-grad-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                legacy_grad: data/tapr/raw/2021-R-GRAD.csv
     2023:
       path: data/tapr/raw/2023-R-GRAD.csv
       metadata:

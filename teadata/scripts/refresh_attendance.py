@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -20,8 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     coverage = parser.add_mutually_exclusive_group()
     coverage.add_argument("--expand-tapr-coverage", action="store_true",
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
-    coverage.add_argument("--tapr-archive-year", type=int, choices=(2021, 2022),
-                          help="Select a measurement school year ending in 2021 or 2022 from publisher edition 2023.")
+    coverage.add_argument("--tapr-archive-year", type=int, choices=tuple(ARCHIVE_EDITION_BY_YEAR),
+                          help="Select a reviewed attendance measurement school year from a legacy TAPR GRAD file.")
     args = parser.parse_args(argv)
     if (args.expand_tapr_coverage or args.tapr_archive_year is not None) and args.family != "tapr":
         parser.error("TAPR coverage options apply only to TAPR")

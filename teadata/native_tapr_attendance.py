@@ -21,7 +21,7 @@ from .native_witnesses import _Rows
 from .provenance import ProvenanceStore
 from .release import DataRelease, _install_candidate, publish_release
 from .tapr import TAPR_SOURCE_KEYS
-from .tapr_attendance import (ARCHIVE_EDITION, ARCHIVE_MEASUREMENT_YEARS, _attendance_fields,
+from .tapr_attendance import (ARCHIVE_EDITION_BY_YEAR, ARCHIVE_EDITIONS, _attendance_fields,
                               _measurement_year, _reviewed_request, attendance_batches,
                               attendance_table_name, is_archive_attendance)
 from .teadata_config import load_config, load_config_bytes
@@ -46,6 +46,10 @@ _GEOGRAPHY = {
     "campus": ("227901002", "Austin H S", ("District", "Campus")),
 }
 _WITNESSES = {
+    (2021, "state"): "7962e62ceae0dbb16c3a115aff7adf8ff4d7b220ad41072e070749b8b2e4ab30",
+    (2021, "region"): "a8bf1714e530561decd86eb67633d29d0759122ce5d2e99f7eedf6f02319f6ac",
+    (2021, "district"): "93f3909887653ea08fd425b3dbebf48a28609be75db5c24db3e5d220f1cee48e",
+    (2021, "campus"): "a290d5f4d89783cdb59f033528abaa880541f550e9c6aeeabf4594aeec97653b",
     (2023, "state"): "aedc4aa2803eae46a3b166b31d36856217ae54ef1af42e79cc61df4b5a6555ea",
     (2023, "region"): "f27eb1cc13bf0416da7ff7d5c55df202033d66699e7a00916cd780f7e52ec932",
     (2023, "district"): "950276eacae3364c65d76ef74059adf373c3739ec9a0665ab30ec0569f6c691f",
@@ -60,8 +64,11 @@ _WITNESSES = {
     (2025, "campus"): "430eeb7690c90130c73eea9c49f296a578abad5ac0be0ebdd7ac665efe8bfd17",
 }
 _LOCAL = ((2025, "district"), (2025, "campus"))
-_ARCHIVE = tuple((ARCHIVE_EDITION, scope) for scope in TAPR_SOURCE_KEYS)
-_EXPANSION = tuple(pair for pair in _WITNESSES if pair not in _LOCAL and pair not in _ARCHIVE)
+_EXPANSION = tuple(pair for pair in _WITNESSES if pair not in _LOCAL and pair[0] not in ARCHIVE_EDITIONS)
+
+
+def _archive_cohort(edition: int) -> tuple[tuple[int, str], ...]:
+    return tuple((edition, scope) for scope in TAPR_SOURCE_KEYS)
 
 
 def _school_year_label(end: int) -> str:
@@ -74,6 +81,21 @@ def _archive_policy() -> dict[str, Any]:
         "": {"status": "missing", "reason": "publisher_blank"},
         ".": {"status": "not_applicable", "reason": "publisher_no_membership_days"},
     }}
+
+
+def _scope_notes(edition: int, year: int) -> str:
+    notes = ("Grades 1–12. Original published rates and day operands. Uniform -1 triples are "
+             "suppressed and blank triples are missing.")
+    if edition not in ARCHIVE_EDITIONS:
+        return notes + " Each denominator retains its literal Days Membership heading, including fields omitted from the publisher dictionary."
+    notes += " Uniform dot triples mean no membership days. The original legacy export has a single code header."
+    if year == 2021:
+        return notes + " The 2020–21 reporting rules included remote synchronous and asynchronous attendance."
+    if year == 2020:
+        return notes + " TEA calculated 2019–20 attendance through the fourth six-week period due to COVID-19."
+    if year == 2019:
+        return notes + " The 2018–19 attendance measure covers the full school year."
+    return notes
 
 
 def _named_match(
@@ -164,7 +186,7 @@ def _group_match(store: ProvenanceStore, edition: int, scope: str, table: pa.Tab
 
 
 def _raw_receipt(configured, request, store: ProvenanceStore, *, edition: int, scope: str) -> str:
-    if edition == ARCHIVE_EDITION:
+    if edition in ARCHIVE_EDITIONS:
         reference, = [item for item in configured.metadata.references if item.reference_id == "csv_headers"]
         acquisition, = reference.provenance_ids
     else:
@@ -173,12 +195,12 @@ def _raw_receipt(configured, request, store: ProvenanceStore, *, edition: int, s
     raw_sha = original["artifact"]["sha256"]
     if original["method"] != "download" or raw_sha != request.mapping["input_sha256"]:
         raise ContractError("TAPR attendance input differs from the reviewed acquisition")
-    if edition == ARCHIVE_EDITION:
+    if edition in ARCHIVE_EDITIONS:
         params = original["parameters"]
         controls = params["form_controls"]
         selection = dict(controls)
-        expected = {"prgopt": "2023/tapr/tapr_download.sas", "year4": "2023",
-                    "setpick": "GRAD", "sumlev": scope[0].upper()}
+        expected = {"prgopt": f"{edition}/tapr/tapr_download.sas", "year4": str(edition),
+                    "year2": f"{edition % 100:02d}", "setpick": "GRAD", "sumlev": scope[0].upper()}
         if (original["requested_url"] != "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
                 or params["http_method"] != "POST" or len(selection) != len(controls)
                 or any(selection.get(key) != value for key, value in expected.items())):
@@ -200,7 +222,7 @@ def _projected_header(request, fields, *, edition: int, year: int) -> tuple[tupl
              "input_sha256": request.mapping["input_sha256"],
              "source_schema_sha256": source_schema_fingerprint(
                  [field["label"] for field in projected], [field["code"] for field in projected])}
-    if edition == ARCHIVE_EDITION:
+    if edition in ARCHIVE_EDITIONS:
         table["layout"] = request.mapping["layout"]
     return ordered, table
 
@@ -209,11 +231,12 @@ def archive_export_contract(release: DataRelease, artifact: ArtifactRef) -> tupl
     """Bind a reviewed archive projection to its exact raw aliases and CSV positions."""
     key = artifact.edition
     if not is_archive_attendance(key):
-        raise ContractError("Original attendance headers require the reviewed 2022–23 TAPR projection")
+        raise ContractError("Original attendance headers require a reviewed TAPR archive projection")
+    edition = int(key.edition)
     year = int(key.table.rsplit("_", 1)[1])
-    request = _reviewed_request(Path("."), key.scope, edition=ARCHIVE_EDITION)
+    request = _reviewed_request(Path("."), key.scope, edition=edition)
     fields = _attendance_fields(request, scope=key.scope, measurement_year=year)
-    ordered, expected = _projected_header(request, fields, edition=ARCHIVE_EDITION, year=year)
+    ordered, expected = _projected_header(request, fields, edition=edition, year=year)
     keys = [request.key_field] if request.key_field else []
     if (release.catalog._source_header_table(key) != expected
             or artifact.contract.get("column_support") != _support(fields, request.key_field)
@@ -255,7 +278,7 @@ def _scope_config(stage, target, store, witness_store, configured, request, scop
         method.append(("attendance_masking", "masking_methodology", "TAPR masking rules", _LEGACY_MASKING))
     if group:
         method.append(("attendance_group_witness", "source_notes", "independent TAPR attendance group download", group))
-    if edition == ARCHIVE_EDITION and year == 2021:
+    if year == 2021:
         method.append(("remote_attendance_guidance", "methodology", "Texas remote attendance guidance", _REMOTE_GUIDANCE))
     for reference_id, role, title, record_id in method:
         record = witness_store.read_record(record_id)
@@ -281,16 +304,8 @@ def _scope_config(stage, target, store, witness_store, configured, request, scop
                        "provenance_ids": [schema_ref]})
     roots.add(schema_ref)
     metadata = configured.metadata.to_dict()
-    notes = ("Grades 1–12. Original published rates and day operands. Uniform -1 triples are "
-             "suppressed and blank triples are missing.")
-    if edition == ARCHIVE_EDITION:
-        notes += " Uniform dot triples mean no membership days. The original legacy export has a single code header."
-        if year == 2021:
-            notes += " The 2020–21 reporting rules included remote synchronous and asynchronous attendance."
-    else:
-        notes += " Each denominator retains its literal Days Membership heading, including fields omitted from the publisher dictionary."
     metadata.update(period=table["metric_period"], title=f"{edition} TAPR published {_school_year_label(year)} attendance by {scope}",
-                    notes=notes,
+                    notes=_scope_notes(edition, year),
                     identifiers=[request.key_field] if request.key_field else [], references=references,
                     value_policy=f"tapr_attendance_{edition}",
                     metrics={field["field"]: {"field": field["field"],
@@ -317,7 +332,8 @@ def materialize_tapr_attendance(store: ProvenanceStore, *, witness_store: Proven
     from .analytical import write_leaf_artifact
 
     if archive_year is not None:
-        _measurement_year(ARCHIVE_EDITION, archive_year)
+        if type(archive_year) is not int or archive_year not in ARCHIVE_EDITION_BY_YEAR:
+            raise ContractError("Select a reviewed archival TAPR attendance measurement year")
         if expand_coverage:
             raise ContractError("Select either an archival measurement year or expanded TAPR coverage")
     if output.exists() or output.is_symlink():
@@ -329,7 +345,8 @@ def materialize_tapr_attendance(store: ProvenanceStore, *, witness_store: Proven
         stage.mkdir()
         target = ProvenanceStore(stage / "provenance")
         stages = {}
-        cohort = _ARCHIVE if archive_year is not None else _EXPANSION if expand_coverage else _LOCAL
+        cohort = (_archive_cohort(ARCHIVE_EDITION_BY_YEAR[archive_year]) if archive_year is not None
+                  else _EXPANSION if expand_coverage else _LOCAL)
         authority = load_config()
         for edition, scope in cohort:
             request = _reviewed_request(scratch, scope, edition=edition)
@@ -351,7 +368,7 @@ def materialize_tapr_attendance(store: ProvenanceStore, *, witness_store: Proven
             "": {"status": "missing", "reason": "publisher_blank"},
         }
         configuration = {"data_sources": configured_sources,
-            "value_policies": {f"tapr_attendance_{edition}": _archive_policy() if edition == ARCHIVE_EDITION else {
+            "value_policies": {f"tapr_attendance_{edition}": _archive_policy() if edition in ARCHIVE_EDITIONS else {
                 "reference_id": "masking" if expand_coverage else "attendance_masking",
                 "tokens": tokens,
             } for edition in sorted({edition for edition, _ in cohort})}}
@@ -427,11 +444,12 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
     cohort = {(ref.edition.edition, ref.edition.scope) for ref in refs}
     expanded = cohort == {(str(edition), scope) for edition, scope in _EXPANSION}
     local = cohort == {(str(edition), scope) for edition, scope in _LOCAL}
-    archive_year = None
-    if cohort == {(str(edition), scope) for edition, scope in _ARCHIVE}:
-        names = {ref.edition.table for ref in refs}
-        archive_year = next((year for year in ARCHIVE_MEASUREMENT_YEARS
-                             if names == {attendance_table_name(ARCHIVE_EDITION, year)}), None)
+    names = {ref.edition.table for ref in refs}
+    archive_year = next((
+        year for year, edition in ARCHIVE_EDITION_BY_YEAR.items()
+        if cohort == {(str(report), scope) for report, scope in _archive_cohort(edition)}
+        and names == {attendance_table_name(edition, year)}
+    ), None)
     if len(cohort) != len(refs) or not (expanded or local or archive_year is not None):
         raise ContractError("Historical TAPR attendance requires one complete reviewed edition and scope cohort")
     release.verify()
@@ -467,7 +485,7 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                 recipe = processing["parameters"]["recipe"]
                 context = {reference.reference_id: reference for reference in metadata.references}
                 expected_refs = {reference.reference_id: reference for reference in configured.metadata.references}
-                policy = ValuePolicy.from_dict({"policy_id": "tapr_attendance_2023", **_archive_policy()})
+                policy = ValuePolicy.from_dict({"policy_id": f"tapr_attendance_{edition}", **_archive_policy()})
                 witness = context.get("attendance_witness")
                 witness_receipt = _WITNESSES[edition, scope]
                 archive_export_contract(release, ref)
@@ -480,6 +498,7 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                                or context[ref_id].role != ("source_notes" if reference.role == "schema" else reference.role)
                                for ref_id, reference in expected_refs.items())
                         or witness is None or witness.role != "source_notes" or witness.provenance_ids != (witness_receipt,)
+                        or (edition == 2021 and metadata.notes != _scope_notes(edition, year))
                         or (year == 2021) != ("remote_attendance_guidance" in context)
                         or (year == 2021 and (context["remote_attendance_guidance"].provenance_ids != (_REMOTE_GUIDANCE,)
                                              or context["remote_attendance_guidance"].role != "methodology"))

@@ -52,7 +52,7 @@ SOURCES = [
 ]
 NEW_DATASETS = {scope + '_tapr_' + family for scope, family, *_ in SOURCES}
 HISTORICAL_FAMILY_YEARS = {
-    'dropout_attendance': [2023, 2024, 2025],
+    'dropout_attendance': [2021, 2023, 2024, 2025],
     'four_year_longitudinal_rate': [2024, 2025],
     'staar_school_progress': [2024, 2025, 2026],
 }
@@ -693,6 +693,7 @@ def test_latest_source_opt_ins_preserve_unaffected_preexisting_config():
         assert current['schema']['data_sources'].pop(statewide) == ['csv']
     for scope in ('state', 'region', 'campus', 'district'):
         dataset = scope + '_tapr_dropout_attendance'
+        assert current['data_sources'][dataset].pop(2021)['reader']['profiles']['source']['tapr_source']['scope'] == scope
         assert current['data_sources'][dataset].pop(2023)['reader']['profiles']['source']['tapr_source']['scope'] == scope
         assert load_config().is_source_only(dataset, 2023)
     for scope in ('state', 'region'):

@@ -67,7 +67,7 @@ def tapr_source_identifiers(values: Any, *, key_field: str,
         archival_keys = (
             (dataset in {"region_tapr_student_staff_profile", "region_tapr_staar_all_grades"}
              and edition in {"2021", "2022", "2023"})
-            or (dataset, edition) == ("region_tapr_dropout_attendance", "2023")
+            or (dataset == "region_tapr_dropout_attendance" and edition in {"2021", "2023"})
         )
         identifiers = pc.replace_substring_regex(values, "^'", "") if archival_keys else values
         valid = pc.fill_null(pc.match_substring_regex(identifiers, r"^(0[1-9]|1[0-9]|20)\z"), False)
