@@ -376,3 +376,20 @@ Frozen prior inventories remain available for
 [0.0.185](source-integration-status-0.0.185.json).
 The previous narrative is preserved in Git history; those historical counts
 must not be reused as the current selected release.
+
+### Statewide enrollment by school sector
+
+The reviewed native source for TEA’s June 2026 *Enrollment in Texas Public
+Schools, 2025–26* covers all public enrollment from 1987–88, state-authorized
+charter enrollment from 1996–97 and district-authorized charter campus
+enrollment from 2002–03. Each series runs through 2025–26. TEA counts students
+in early education through grade 12 enrolled on the last Friday of October
+and excludes state-administered school districts. The statewide total already
+includes the two charter populations. Earlier sector years have no row.
+
+Native release qualification replays the 93 count cells against the exact
+publisher PDF in tables 2, 25 and 30 (PDF pages 18, 70 and 80), including the
+original tokens, statuses and measurement years. Poppler is required for this
+producer check. The selected parent release’s inventory determines whether a
+normal library query can use the qualified source.
+[TEA report](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf)
