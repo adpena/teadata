@@ -222,9 +222,8 @@ distinct from missing values. [2020–21 TAPR masking rules](https://rptsvr1.tea
 
 Rebuild a four-scope child with `--tapr-archive-year 2019` or
 `--tapr-archive-year 2020` and the retained source and witness stores.
-For a composed candidate that includes both children, select the
-measurement ending years explicitly. The packaged 0.0.192 selector
-covers later years.
+The packaged 0.0.193 selector includes both children. Select the
+measurement ending years explicitly.
 
 ```python
 series = release.series(

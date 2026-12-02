@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.192**. This is a
+The packaged selector identifies **normal data release 0.0.193**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.192.json), generated from
-the composed 0.0.192 manifest and current source configuration on December 1,
+The [machine inventory](source-integration-status-0.0.193.json), generated from
+the composed 0.0.193 manifest and current source configuration on December 2,
 2026, records
-128 registered IDs, 325 configured editions,
-13 base inputs and 97 native attachments covering 63 dataset IDs and
-626 edition/scope keys. Registration, acquisition, qualification and query
+128 registered IDs, 329 configured editions,
+13 base inputs and 99 native attachments covering 63 dataset IDs and
+634 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `49cedda7a3cf013c07b0a94dba86906828c40b25d7a1bf3ad1b89d5b4ea33608`.
+- Manifest: `13830a46ca9aede78a8397c36fabf85d8b4aeeddd7dd7bcafa88ce449d5ca5bf`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -22,15 +22,14 @@ available under their previous pins.
 
 ## Annual attendance for Texas, ESCs, districts and campuses
 
-The 2020–21 TAPR GRAD edition is registered for all four scopes. Its two
-measurement years, 2018–19 and 2019–20, have two independently checked
-native children. Replay compared 845,460 original attendance cells and
-88 named report rates. The 2019–20 reporting window ends at the fourth
-six-week period. An unpublished normal candidate with manifest SHA-256
-`13830a46ca9aede78a8397c36fabf85d8b4aeeddd7dd7bcafa88ce449d5ca5bf`
-attaches both children. Its December 2 comparison records 329 configured
-editions, 99 native attachments and 634 edition/scope keys. A researcher
-must select that composed manifest explicitly. [Source definitions and researcher access](attendance-sources.md#201819-and-201920-legacy-tapr-attendance)
+The 2020–21 TAPR GRAD edition adds 2018–19 and 2019–20 attendance for Texas,
+all 20 ESCs, 1,204 districts and 8,840 campuses. Replay compared 845,460
+original attendance cells and 88 named report rates. The 2019–20
+reporting window ends at the fourth six-week period because of COVID-19.
+The 2018–19 rate covers the full school year. The two native attachments
+retain their qualification producer identity at source revision
+`0241c813ca79002c1d8cda2539dd238ed885ce95`.
+[Source definitions and researcher access](attendance-sources.md#201819-and-201920-legacy-tapr-attendance)
 
 The 2022–23 TAPR edition adds 2020–21 and 2021–22 attendance through eight
 qualified edition, scope and measurement period combinations. The 20,548
