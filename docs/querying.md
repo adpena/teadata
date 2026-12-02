@@ -311,6 +311,34 @@ Use [`series.to_sql()`](enrichment.md#materialize-selected-observations-into-you
 to stream the same projected records and provenance into caller-defined
 SQL tables. For ad hoc DuckDB queries, register the series' Arrow batches.
 
+### Compare district special education enrollment with Texas
+
+From a checkout, run the [district program enrollment example](../examples/district_program_enrollment.py)
+to export October PEIMS program counts for a fixed cohort alongside the publisher's
+statewide series. This example pins the v0.0.192 manifest and its SHA-256 so
+another researcher can repeat the selection after a new release.
+
+```sh
+uv run python examples/district_program_enrollment.py comparison \
+    --name "A+ Academy" --name "Austin ISD" --year 2019 --year 2026
+```
+
+The command prints each group's special education program count, its total
+enrollment and the share calculated from those counts. The year is the school
+year ending in the specified calendar year. A missing publisher row is shown
+for the requested district and year. A masked input or zero denominator
+leaves the share undefined. The Texas denominator comes from the separate
+state report. These are enrollment snapshots. Use the TAPR or TPRS series
+for membership, and consult each edition's definitions before interpreting a trend.
+
+The new output directory contains separate district and state CSV bundles with
+publisher values, status columns and provenance. Use `--format excel` for
+workbooks or `uv run --extra database python examples/district_program_enrollment.py`
+with `--format sqlite` for two observation tables linked to their import receipts.
+The displayed percentages are derived at read time. Repeat `--district` in
+place of `--name` for stable identifiers, including historical entities.
+Use `--cache PATH --offline` to reproduce the selection from verified cached artifacts.
+
 ### Filter a multidimensional series
 
 Starting with 0.0.179, `ObservationSeries.query()` applies the same source
