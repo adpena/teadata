@@ -41,6 +41,32 @@ district role binding. Preserve direction, partner and total/detail dimensions;
 scalar access refuses multiple rows rather than guessing an aggregate.
 Inspect each source's roster and limitations before pooling.
 
+## Reading early TAPR student profiles
+
+In the 2012–13 and 2013–14 TAPR student profiles, **Total Students** is
+membership from early education through grade 12 on the fall snapshot date.
+TEA excluded students served fewer than two hours per day. The same profiles
+report counts of members served in special education and members classified as
+economically disadvantaged. The latter includes students eligible for free or
+reduced-price lunch or other public assistance. The two groups can overlap.
+[2012–13 TAPR glossary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/glossary.pdf) ·
+[2013–14 TAPR glossary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/glossary.pdf)
+
+| Texas snapshot | TAPR total membership | Members in special education | Economically disadvantaged members | Statewide public school enrollment in TEA’s historical series |
+| --- | ---: | ---: | ---: | ---: |
+| October 26, 2012 | 5,058,939 | 431,041 | 3,054,741 | 5,075,840 |
+| October 25, 2013 | 5,135,880 | 434,825 | 3,092,125 | 5,151,925 |
+
+For a subgroup’s share of TAPR membership, use the TAPR total in the same row.
+For a statewide enrollment trend, use TEA’s published enrollment series.
+The membership fields were checked in the statewide district, campus, ESC,
+and Texas bulk files against named reports for both years. Release 0.0.194
+includes the statewide enrollment series. The early TAPR membership counts
+are a separate source under preparation.
+[2012–13 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/download/DownloadData.html) ·
+[2013–14 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html) ·
+[TEA statewide enrollment, Table 2](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf#page=18)
+
 ## Checking whether a publisher file changed
 
 Use a retained HTTP acquisition receipt to recheck the exact public request
