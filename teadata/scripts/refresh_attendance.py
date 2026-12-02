@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     coverage.add_argument("--expand-tapr-coverage", action="store_true",
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
     coverage.add_argument("--tapr-archive-year", type=int, choices=tuple(ARCHIVE_EDITION_BY_YEAR),
-                          help="Select a reviewed attendance measurement school year from a legacy TAPR GRAD file.")
+                          help="Select a reviewed attendance measurement school year from a legacy TAPR download.")
     args = parser.parse_args(argv)
     if (args.expand_tapr_coverage or args.tapr_archive_year is not None) and args.family != "tapr":
         parser.error("TAPR coverage options apply only to TAPR")

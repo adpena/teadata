@@ -8267,6 +8267,165 @@ data_sources:
               tables:
                 reference: data/tapr/raw/2024-d-REF.csv
   campus_tapr_dropout_attendance:
+    2015:
+      path: data/tapr/raw/2015-C-PERF.csv
+      metadata:
+        title: 2015 TAPR Advanced Data Download for historical attendance
+        version: '2015'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - a417ce8cc66992ee9d010ae4e8f44fff1e51f0a8d5e5275306334057c3b76391
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - a417ce8cc66992ee9d010ae4e8f44fff1e51f0a8d5e5275306334057c3b76391
+          reviewed_sha256: d6a285fdd25e2a96f5e103f853bd006a9be822677ff3938eebf34bc6537102d1
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/taprref.html
+          provenance_ids:
+          - 40e56b9661f928a92d3a22c271baaee5cd7013ee83c9076713f8ff0637dc9a4c
+          reviewed_sha256: a0affb39b6b9002dcb7fa515326145c5734056a4a2d1c0cb4fdaed9b3eced012
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/cothr.html
+          provenance_ids:
+          - ca5ca97ee2bb028e030352c165cf56289206fdf46c07e32a405760cedbdb5a27
+          reviewed_sha256: 7d27ba2ab5e6e1e57937a264b57c52fc0848aef398c22e474877c6ca3b5a1cf0
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 2147ce7a6320e673d28405312f91f929b50585cd09245503cb10fdccc4202fc7
+          provenance_ids:
+          - 84f827f005fdfd4ea6f6a524629f3a22070cbf49f642a7aceb31dea4a79ccdb9
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                legacy_attendance_source: data/tapr/raw/2015-C-PERF.csv
+    2017:
+      path: data/tapr/raw/2017-C-PERF.csv
+      metadata:
+        title: 2017 TAPR Advanced Data Download for historical attendance
+        version: '2017'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 5a6a97183e137da1c2f261f11e636cce861e1e946c481e6e88d1b7d6d3a1ff05
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 5a6a97183e137da1c2f261f11e636cce861e1e946c481e6e88d1b7d6d3a1ff05
+          reviewed_sha256: 77081124793d041b03e240c4b65c8cac36dac161eb45dc7def4c3d6b03368ae7
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/taprref.html
+          provenance_ids:
+          - 4da38f295366ef6247546ecc632a8f9de7d20e7b095b6728e166157d5ba67a02
+          reviewed_sha256: f4163564f6d93e43124876a9238230e311a070e0adc0ddd7ccaac41c6da7ae76
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/cothr.html
+          provenance_ids:
+          - 1515f17d2bfb9cbeb9836ec3fa7b23a75794303044d1b04d1de140902ba2ae29
+          reviewed_sha256: b5646f5172269af99f0be9f0ed88cea3a5a217c189ec6bac6b5281b2beefd11c
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 9d0bd70ea6d3ce3e13c47b4a61a1c13780bcafd0639187bebdaa45dca89cb329
+          provenance_ids:
+          - e8aeb4bfb533e06d5e7f5aab5bdf359ff37df1dcb6ea5ef4a8910bf9587331cc
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                legacy_attendance_source: data/tapr/raw/2017-C-PERF.csv
+    2019:
+      path: data/tapr/raw/2019-C-GRAD.csv
+      metadata:
+        title: 2019 TAPR Advanced Data Download for historical attendance
+        version: '2019'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 1fe341f6bcb603078b96e5e9ceb0360de30b0a3d08149a68964a50e9cc876f02
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original GRAD header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 1fe341f6bcb603078b96e5e9ceb0360de30b0a3d08149a68964a50e9cc876f02
+          reviewed_sha256: ab8ad5fbabf88b8f13cf90473d5f2d668fe230b5ee004f3df5947d94be9e3c47
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/taprref.html
+          provenance_ids:
+          - 75e6f963f5aad84d99355c202abfb3a14645db6990e7c15fe2bfdab57655c80a
+          reviewed_sha256: 3b6dab0a0283f4b611473b39feba91c710b04c45252dd3a3ea967ad58d87cb9e
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/cdrop_att.html
+          provenance_ids:
+          - 2a73f12c3dbb915f92794a1f4d994029cdfb844be30e8f326b3cb9184b532c9e
+          reviewed_sha256: c56ffb3df30d2e464963923df5fe59dc8a4b3ab43b993640c711d18e946001e3
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 02d578d1951278e0dc1f47f94fabb05fc78539a434d75681bcd6b6070ffe1651
+          provenance_ids:
+          - 691ecab51a60d72fdb9536ce8e1e9b1f7b7530ef19fbdd58c3ea94aef212a1ac
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                legacy_attendance_source: data/tapr/raw/2019-C-GRAD.csv
     2021:
       path: data/tapr/raw/2021-C-GRAD.csv
       metadata:
@@ -8585,6 +8744,165 @@ data_sources:
               tables:
                 dropout_attendance: data/tapr/raw/2025-C-DROP_ATT.csv
   district_tapr_dropout_attendance:
+    2015:
+      path: data/tapr/raw/2015-D-PERF.csv
+      metadata:
+        title: 2015 TAPR Advanced Data Download for historical attendance
+        version: '2015'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 5b300fd28068e7c27f3dd089103bb739e4bbc77990631d978e051933ca1a969f
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 5b300fd28068e7c27f3dd089103bb739e4bbc77990631d978e051933ca1a969f
+          reviewed_sha256: b4073b937e448545cc2b93e656a52e13867004794726947a9439fc3271d64018
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/taprref.html
+          provenance_ids:
+          - 40e56b9661f928a92d3a22c271baaee5cd7013ee83c9076713f8ff0637dc9a4c
+          reviewed_sha256: a0affb39b6b9002dcb7fa515326145c5734056a4a2d1c0cb4fdaed9b3eced012
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/dothr.html
+          provenance_ids:
+          - b5cb6377286b2bd9b4d502a071daec5a78b452455ed49aa51600f103380ec14b
+          reviewed_sha256: ff22ffe67d85f4a2684962df768a1324225e8242cc91997fe651ba18190af68e
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 2147ce7a6320e673d28405312f91f929b50585cd09245503cb10fdccc4202fc7
+          provenance_ids:
+          - 84f827f005fdfd4ea6f6a524629f3a22070cbf49f642a7aceb31dea4a79ccdb9
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                legacy_attendance_source: data/tapr/raw/2015-D-PERF.csv
+    2017:
+      path: data/tapr/raw/2017-D-PERF.csv
+      metadata:
+        title: 2017 TAPR Advanced Data Download for historical attendance
+        version: '2017'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 49b0364cecf0bca4aefea6d1c49cfb23bba31575716680feb44b21d7b0b272de
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 49b0364cecf0bca4aefea6d1c49cfb23bba31575716680feb44b21d7b0b272de
+          reviewed_sha256: a380aec8b0d7365773f9f456a7e113b82854c81b03ac83cfa624a45b57f4627d
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/taprref.html
+          provenance_ids:
+          - 4da38f295366ef6247546ecc632a8f9de7d20e7b095b6728e166157d5ba67a02
+          reviewed_sha256: f4163564f6d93e43124876a9238230e311a070e0adc0ddd7ccaac41c6da7ae76
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/dothr.html
+          provenance_ids:
+          - 2b6bfb6a5354cb2e1ae7b420cf4a89f47210ca0554547255c58f4b47e9bfc515
+          reviewed_sha256: bebad08ef48338eb130050a71110e65c8852f2c3bfdd19f01f925649d6baee89
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 9d0bd70ea6d3ce3e13c47b4a61a1c13780bcafd0639187bebdaa45dca89cb329
+          provenance_ids:
+          - e8aeb4bfb533e06d5e7f5aab5bdf359ff37df1dcb6ea5ef4a8910bf9587331cc
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                legacy_attendance_source: data/tapr/raw/2017-D-PERF.csv
+    2019:
+      path: data/tapr/raw/2019-D-GRAD.csv
+      metadata:
+        title: 2019 TAPR Advanced Data Download for historical attendance
+        version: '2019'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 46883acdeefbb3fba7d6d6ced3661334eafb6e2ec4b6fe679982a19ad29fade7
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original GRAD header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 46883acdeefbb3fba7d6d6ced3661334eafb6e2ec4b6fe679982a19ad29fade7
+          reviewed_sha256: 0fc8ddbe8eba5ccd9df010b686bf35c00a487161fc5f77e0f5641fdbeb799b35
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/taprref.html
+          provenance_ids:
+          - 75e6f963f5aad84d99355c202abfb3a14645db6990e7c15fe2bfdab57655c80a
+          reviewed_sha256: 3b6dab0a0283f4b611473b39feba91c710b04c45252dd3a3ea967ad58d87cb9e
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/ddrop_att.html
+          provenance_ids:
+          - 08e744cef29400b988eca0a6600f015b660a3e6a79077ca1e6c3e60ec69ba562
+          reviewed_sha256: 330991d58e95f2ed173136e9f5434913c8c506bbc293be6a04b07cf192bd4bf3
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 02d578d1951278e0dc1f47f94fabb05fc78539a434d75681bcd6b6070ffe1651
+          provenance_ids:
+          - 691ecab51a60d72fdb9536ce8e1e9b1f7b7530ef19fbdd58c3ea94aef212a1ac
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                legacy_attendance_source: data/tapr/raw/2019-D-GRAD.csv
     2021:
       path: data/tapr/raw/2021-D-GRAD.csv
       metadata:
@@ -15236,6 +15554,165 @@ data_sources:
               tables:
                 staar_all_grades: *tapr_2026_staar_all_grades_region_csv
   state_tapr_dropout_attendance:
+    2015:
+      path: data/tapr/raw/2015-S-PERF.csv
+      metadata:
+        title: 2015 TAPR Advanced Data Download for historical attendance
+        version: '2015'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - d5438c58117b657569b9fe62abc93df52fbb561f14cbc0a9cb6783297e11017b
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - d5438c58117b657569b9fe62abc93df52fbb561f14cbc0a9cb6783297e11017b
+          reviewed_sha256: 0698ab2c6d85f0a47a64adf209bb5613c49dbfba6b3ec91e3d6b8d1db2e1aca3
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/taprref.html
+          provenance_ids:
+          - 40e56b9661f928a92d3a22c271baaee5cd7013ee83c9076713f8ff0637dc9a4c
+          reviewed_sha256: a0affb39b6b9002dcb7fa515326145c5734056a4a2d1c0cb4fdaed9b3eced012
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/dothr.html
+          provenance_ids:
+          - b5cb6377286b2bd9b4d502a071daec5a78b452455ed49aa51600f103380ec14b
+          reviewed_sha256: ff22ffe67d85f4a2684962df768a1324225e8242cc91997fe651ba18190af68e
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 2147ce7a6320e673d28405312f91f929b50585cd09245503cb10fdccc4202fc7
+          provenance_ids:
+          - 84f827f005fdfd4ea6f6a524629f3a22070cbf49f642a7aceb31dea4a79ccdb9
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                legacy_attendance_source: data/tapr/raw/2015-S-PERF.csv
+    2017:
+      path: data/tapr/raw/2017-S-PERF.csv
+      metadata:
+        title: 2017 TAPR Advanced Data Download for historical attendance
+        version: '2017'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 8043bed86f9d32a24733095af243fbd34c22b645b01ff00960633a2df616580e
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 8043bed86f9d32a24733095af243fbd34c22b645b01ff00960633a2df616580e
+          reviewed_sha256: 74b6c782ba995480a8ab10a0a37a342eff5d854785052a95651ed9fdb7afdb19
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/taprref.html
+          provenance_ids:
+          - 4da38f295366ef6247546ecc632a8f9de7d20e7b095b6728e166157d5ba67a02
+          reviewed_sha256: f4163564f6d93e43124876a9238230e311a070e0adc0ddd7ccaac41c6da7ae76
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/dothr.html
+          provenance_ids:
+          - 2b6bfb6a5354cb2e1ae7b420cf4a89f47210ca0554547255c58f4b47e9bfc515
+          reviewed_sha256: bebad08ef48338eb130050a71110e65c8852f2c3bfdd19f01f925649d6baee89
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 9d0bd70ea6d3ce3e13c47b4a61a1c13780bcafd0639187bebdaa45dca89cb329
+          provenance_ids:
+          - e8aeb4bfb533e06d5e7f5aab5bdf359ff37df1dcb6ea5ef4a8910bf9587331cc
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                legacy_attendance_source: data/tapr/raw/2017-S-PERF.csv
+    2019:
+      path: data/tapr/raw/2019-S-GRAD.csv
+      metadata:
+        title: 2019 TAPR Advanced Data Download for historical attendance
+        version: '2019'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 40ebe3d4069abb191c7cc46e62528a21fd72ade78eb4f3c4700eb377b3fa9c4c
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original GRAD header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 40ebe3d4069abb191c7cc46e62528a21fd72ade78eb4f3c4700eb377b3fa9c4c
+          reviewed_sha256: 4a12505a0d4b9ac5b88eb3e590fdd9a1a3d1f03e8d72e2a401b130497b7bf0f9
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/taprref.html
+          provenance_ids:
+          - 75e6f963f5aad84d99355c202abfb3a14645db6990e7c15fe2bfdab57655c80a
+          reviewed_sha256: 3b6dab0a0283f4b611473b39feba91c710b04c45252dd3a3ea967ad58d87cb9e
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/ddrop_att.html
+          provenance_ids:
+          - 08e744cef29400b988eca0a6600f015b660a3e6a79077ca1e6c3e60ec69ba562
+          reviewed_sha256: 330991d58e95f2ed173136e9f5434913c8c506bbc293be6a04b07cf192bd4bf3
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 02d578d1951278e0dc1f47f94fabb05fc78539a434d75681bcd6b6070ffe1651
+          provenance_ids:
+          - 691ecab51a60d72fdb9536ce8e1e9b1f7b7530ef19fbdd58c3ea94aef212a1ac
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                legacy_attendance_source: data/tapr/raw/2019-S-GRAD.csv
     2021:
       path: data/tapr/raw/2021-S-GRAD.csv
       metadata:
@@ -15526,6 +16003,165 @@ data_sources:
                 dropout_attendance: data/tapr/raw/2025-S-DROP_ATT.csv
             column_schema: schemas/tapr--2025--state-region-dropout-attendance-crosswalk.json
   region_tapr_dropout_attendance:
+    2015:
+      path: data/tapr/raw/2015-R-PERF.csv
+      metadata:
+        title: 2015 TAPR Advanced Data Download for historical attendance
+        version: '2015'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - cafeb5b45e85434b5d19305a29bddb241ecdc43122047728fcce22eda8ca3315
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - cafeb5b45e85434b5d19305a29bddb241ecdc43122047728fcce22eda8ca3315
+          reviewed_sha256: fe5a6cb1637a9c84e03f42975c7a925d701a6534bb5c2feaaa39369007b74b67
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/taprref.html
+          provenance_ids:
+          - 40e56b9661f928a92d3a22c271baaee5cd7013ee83c9076713f8ff0637dc9a4c
+          reviewed_sha256: a0affb39b6b9002dcb7fa515326145c5734056a4a2d1c0cb4fdaed9b3eced012
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/download/dothr.html
+          provenance_ids:
+          - b5cb6377286b2bd9b4d502a071daec5a78b452455ed49aa51600f103380ec14b
+          reviewed_sha256: ff22ffe67d85f4a2684962df768a1324225e8242cc91997fe651ba18190af68e
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 2147ce7a6320e673d28405312f91f929b50585cd09245503cb10fdccc4202fc7
+          provenance_ids:
+          - 84f827f005fdfd4ea6f6a524629f3a22070cbf49f642a7aceb31dea4a79ccdb9
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2015--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                legacy_attendance_source: data/tapr/raw/2015-R-PERF.csv
+    2017:
+      path: data/tapr/raw/2017-R-PERF.csv
+      metadata:
+        title: 2017 TAPR Advanced Data Download for historical attendance
+        version: '2017'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 91ce3a11ac7fd811ff86efc1d0d314f89fa7f70ab566d3671a27b9ef131b2da1
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original PERF header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 91ce3a11ac7fd811ff86efc1d0d314f89fa7f70ab566d3671a27b9ef131b2da1
+          reviewed_sha256: 0e3b3f24e486a6e70818be653ea76a24359280cfe19337252a42767637abced5
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/taprref.html
+          provenance_ids:
+          - 4da38f295366ef6247546ecc632a8f9de7d20e7b095b6728e166157d5ba67a02
+          reviewed_sha256: f4163564f6d93e43124876a9238230e311a070e0adc0ddd7ccaac41c6da7ae76
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/download/dothr.html
+          provenance_ids:
+          - 2b6bfb6a5354cb2e1ae7b420cf4a89f47210ca0554547255c58f4b47e9bfc515
+          reviewed_sha256: bebad08ef48338eb130050a71110e65c8852f2c3bfdd19f01f925649d6baee89
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only PERF code header and record layout
+          path: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 9d0bd70ea6d3ce3e13c47b4a61a1c13780bcafd0639187bebdaa45dca89cb329
+          provenance_ids:
+          - e8aeb4bfb533e06d5e7f5aab5bdf359ff37df1dcb6ea5ef4a8910bf9587331cc
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2017--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                legacy_attendance_source: data/tapr/raw/2017-R-PERF.csv
+    2019:
+      path: data/tapr/raw/2019-R-GRAD.csv
+      metadata:
+        title: 2019 TAPR Advanced Data Download for historical attendance
+        version: '2019'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/DownloadData.html
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+        period:
+          kind: unknown
+        provenance_ids:
+        - 2464e42d584297d9b3f3ea9bf015f1e3dab150acba4ff62e01d6af12f8a0b064
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: Original GRAD header, data and publisher request
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker
+          provenance_ids:
+          - 2464e42d584297d9b3f3ea9bf015f1e3dab150acba4ff62e01d6af12f8a0b064
+          reviewed_sha256: e1fc2ed7ca708d596c853e717255d286d816c8d56d6b4a30845a41b007467841
+        - reference_id: master_reference
+          role: data_dictionary
+          status: available
+          title: TAPR Master Reference
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/taprref.html
+          provenance_ids:
+          - 75e6f963f5aad84d99355c202abfb3a14645db6990e7c15fe2bfdab57655c80a
+          reviewed_sha256: 3b6dab0a0283f4b611473b39feba91c710b04c45252dd3a3ea967ad58d87cb9e
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TAPR attendance field dictionary using the master reference prefix rule
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/download/ddrop_att.html
+          provenance_ids:
+          - 08e744cef29400b988eca0a6600f015b660a3e6a79077ca1e6c3e60ec69ba562
+          reviewed_sha256: 330991d58e95f2ed173136e9f5434913c8c506bbc293be6a04b07cf192bd4bf3
+        - reference_id: columns_source
+          role: schema
+          status: available
+          title: Complete source-only GRAD code header and record layout
+          path: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+          reviewed_sha256: 02d578d1951278e0dc1f47f94fabb05fc78539a434d75681bcd6b6070ffe1651
+          provenance_ids:
+          - 691ecab51a60d72fdb9536ce8e1e9b1f7b7530ef19fbdd58c3ea94aef212a1ac
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2019--legacy-attendance-source-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                legacy_attendance_source: data/tapr/raw/2019-R-GRAD.csv
     2021:
       path: data/tapr/raw/2021-R-GRAD.csv
       metadata:

@@ -263,15 +263,22 @@ def test_series_pins_ambiguous_edition_and_round_trips_literal_year(tmp_path, mo
 
     children["revision"] = candidate("revision", 2024, 99)
     children["literal"] = candidate("literal", 25, 9)
+    children["latest_revision"] = candidate("latest_revision", 2025, 88)
     use_children(parent, children, monkeypatch)
     args = {"scope": "campus", "years": [23, 24]}
+    assert parent.observation_years("campus_student", "amount", scope="campus") == {
+        "amount": (25, 2023, 2024, 2025),
+    }
+    with pytest.raises(ContractError, match="Multiple editions match school year 2025"):
+        parent.observations("campus_student", "amount", scope="campus")
     with pytest.raises(ContractError, match="Multiple editions match school year 2024"):
         parent.series("campus_student", "amount", **args)
     key = children["revision"].observations("campus_student", "amount", school_year=24, scope="campus").edition
     assert parent.series("campus_student", "amount", **args, editions={24: key}).for_year(24).edition == key
     with pytest.raises(ContractError, match="Fields are unavailable together.*2023"):
         parent.series("campus_student", "amount", **args, editions={23: key})
-    literal = parent.series("campus_student", "amount", scope="campus", years=["0025", 25])
+    latest = children[2025].observations("campus_student", "amount", school_year=25, scope="campus").edition
+    literal = parent.series("campus_student", "amount", scope="campus", years=["0025", 25], editions={25: latest})
     assert literal.years == (25, 2025)
     assert literal.for_year(f"{literal.years[0]:04d}").release is children["literal"]
     assert literal.for_year(25).release is children[2025]

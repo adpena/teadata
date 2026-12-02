@@ -1,0 +1,168 @@
+{
+  "witnesses": {
+    "2015": {
+      "campus": "07790435332ab0e255f6d1def5c52ab7457252e5af0f81ad3f2f82b35a848ce9",
+      "district": "fec24740b1a2c17dcdc2dd1476ee1eedd0f209d285374072e668f38ef7ec0134",
+      "region": "3dfe3e16457602db51aa0e0eb0490cdd7b8815515a038463a28a71a8d59c5d19",
+      "state": "7fd7d0e9670119cc96edb12dab8f6f5f3c3df3c198c8ad0036025d4e44449c7e"
+    },
+    "2017": {
+      "campus": "928a4957a96130edc5ec0bad56266a5a8f639137166517ab0d4566071c4771ea",
+      "district": "9434d16dc78f84d3208b253878f5565eb420024f2302d171b10ec30e8c8cc924",
+      "region": "ebf1b7ce0addb7048a21bf2919dd03c309d553f745919c89f4f0091a96cf359b",
+      "state": "634fa1a2fb566b458c59d2306da296e1a60282b1974d0e9984f6f25e34b8feae"
+    },
+    "2019": {
+      "campus": "799d6ddff35a9506ef83ab356580638fb36f1e62a7186e7f4f8956fcb2b059f6",
+      "district": "c054a731b9857ae3a9aa692de50ff658e4792573a6936571fe7c6a5a70375188",
+      "region": "d721c23df9f8e220907945c26cf1337700ba180b620055a3b39852e637f5a5af",
+      "state": "79c8bf34b1fb3a5b1a31a92277638b7bee6791a37bff7591a3ed7ab8b27eda40"
+    }
+  },
+  "periods": {
+    "2013": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2014 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/glossary.pdf",
+        "provenance_ids": [
+          "3456f20c93bef20a4d6d336db495321a43f77c5e3d0cd9edf4a641be83b5c9fa"
+        ],
+        "reviewed_sha256": "3fead4cbe336e046ae9291f6f97936dc549417984e01acb79e168b41befbd1da"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2014 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/masking.html",
+        "provenance_ids": [
+          "0e8ad207d440e233fdfcf511745f74c231688944ced59050cb1ca76acdce086b"
+        ],
+        "reviewed_sha256": "bd7a1b11c2321f544ad65b475920c6edc92024e13e460234953c498a019c0816"
+      }
+    ],
+    "2014": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2015 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/glossary.pdf",
+        "provenance_ids": [
+          "ffe2ddb620e1b99843a9e14f91c3b8daab0d16f6c45ee4529451d85793c49d62"
+        ],
+        "reviewed_sha256": "4262eb2aa64051d2638a0af830b26d7a78ecbc8a74fe749809fdbca84094a896"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2015 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/masking.html",
+        "provenance_ids": [
+          "936da8e2f49f76ae81a7cff3d31aaaacfb85a23bdb59ad710e09cf4fedf7e10b"
+        ],
+        "reviewed_sha256": "8ad3a1f015595fbef8216d4a747b7b9f119bbf28dc33dd467ccff9084c263b4d"
+      }
+    ],
+    "2015": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2016 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2016/glossary.pdf",
+        "provenance_ids": [
+          "58059b176c53d2bae5d85efb4486413a161956c79c9bab31ff9b09163a390aa5"
+        ],
+        "reviewed_sha256": "3dddd3a9ea1a4f4a68a870aec1eb5a1e920022105fae6804d63fe7fcd31ad7ed"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2016 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2016/masking.html",
+        "provenance_ids": [
+          "d99bf0ad4e796dee4272cc2c11558e92e2aa9e5938844e9e78234bef7d7610f5"
+        ],
+        "reviewed_sha256": "d083b2321c8147dfd12647806fbd0339a4bd756031afa95ec3ccb3ef5b29521c"
+      }
+    ],
+    "2016": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2017 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/glossary.pdf",
+        "provenance_ids": [
+          "363e40499a9dc9300c7c5690ad7836908f95efe36cb16a67a70074a12ecc5dea"
+        ],
+        "reviewed_sha256": "ba172e60505760dbd80e51a08d609ead9e63063b1769952d2efeb8fee8098f1b"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2017 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/masking.html",
+        "provenance_ids": [
+          "8fa77c1f97e0e3e8060ef58a548a3723d6f44faf5eed5982b43a2a6e350e1cd1"
+        ],
+        "reviewed_sha256": "8f299986d64562d16deeb5e5184ac66a224f96880a7a51f3e8bb3a0701857cc2"
+      }
+    ],
+    "2017": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2018 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2018/glossary.pdf",
+        "provenance_ids": [
+          "1865e0d809120b765bc5cb7dec927a4ce5440eaeb21129a97d3f51fbe748d4ce"
+        ],
+        "reviewed_sha256": "3d27754a75a75a7775acc5ce02b1c6ab2715321c1e2bb28291156753a8b15e59"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2018 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2018/masking.html",
+        "provenance_ids": [
+          "742b4fb51a9e81c20e985e801971fc5227ee24e546763152b4bda891f580893e"
+        ],
+        "reviewed_sha256": "e4c8ca198125358943f9a4f922e3560badce1553df8960b59b4e6a8d4084c682"
+      }
+    ],
+    "2018": [
+      {
+        "reference_id": "glossary",
+        "role": "glossary",
+        "status": "available",
+        "title": "2019 TAPR attendance glossary",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/glossary.pdf",
+        "provenance_ids": [
+          "b28731bfc1d3aa78d5cf6a36ac7798187db1ab02a14f172a8d35ee3cc4e16363"
+        ],
+        "reviewed_sha256": "27231f85311f7222de6a7adf863b12d54150082c45b93b3d6b15cd49303b8356"
+      },
+      {
+        "reference_id": "masking",
+        "role": "masking_methodology",
+        "status": "available",
+        "title": "2019 TAPR attendance masking rules",
+        "url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/masking.html",
+        "provenance_ids": [
+          "127ebe1046f6eebdfed99313301d81cbaa011fd7ab7bef772b30212db879da68"
+        ],
+        "reviewed_sha256": "11dd3d147f1400c3062fdc43d878b87ec7f7ee1403d741f40da8e45f535957db"
+      }
+    ]
+  }
+}

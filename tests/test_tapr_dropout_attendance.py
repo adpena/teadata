@@ -33,7 +33,7 @@ def test_drop_att_source_only_exact_publisher_contract(year, scope, level, row_c
     assert source.metadata.version == str(year) and source.metadata.period.kind == 'unknown'
     assert source.metadata.value_policy is None and not source.metadata.metrics
     assert config.is_source_only(dataset, year) and config.column_schema(dataset, year) is None
-    assert config.availability_report()['data_sources'][dataset]['years'] == [2021, 2023, 2024, 2025]
+    assert config.availability_report()['data_sources'][dataset]['years'] == [2015, 2017, 2019, 2021, 2023, 2024, 2025]
 
     references = {ref.reference_id: ref for ref in source.metadata.references}
     roots = [receipt, *(rid for ref in references.values() for rid in ref.provenance_ids)]

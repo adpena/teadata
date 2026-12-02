@@ -235,6 +235,28 @@ series = release.series(
 series.to_csv_bundle("texas-tapr-attendance-2019-2020.zip")
 ```
 
+### 2012–13 through 2017–18 TAPR attendance
+
+Build a four-scope child for each measurement school year with
+`--tapr-archive-year` and an ending year from 2013 through 2018. The
+2014–15 and 2016–17 TAPR editions use the Advanced Data Download
+`PERF` selection. The 2018–19 edition uses `GRAD`. Each supplies two
+measurement years. The projection verifies the complete code-only
+header before reading the 42 attendance fields for the selected year.
+The published statewide rates are 95.8% in 2012–13 and 95.4% in
+2017–18. [2014–15 Texas state TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/state.pdf) ·
+[2018–19 TAPR attendance glossary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/glossary.pdf)
+
+These observations cover grades 1–12 and the full school year.
+`attendance_lep_percent`, `attendance_lep_days_present` and
+`attendance_lep_days_membership` preserve the historical `L0` subgroup
+identified as `LEP` in the field dictionaries. TEA labeled it `ELL` in
+the 2014–15 and 2016–17 named reports and `EL` in the 2018–19 report.
+The typed fields use the measurement-year definitions and have no
+`attendance_eb_el_*` aliases. Uniform `-1` triples are suppressed and
+uniform dot triples indicate zero membership days. The source exports
+preserve the original tokens, column positions and record numbers.
+
 ## SOF attendance equivalents
 
 The qualified `summary_of_finances_attendance` source projects only six selected

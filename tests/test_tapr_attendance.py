@@ -8,9 +8,13 @@ import pytest
 
 from teadata.dataset_metadata import ArtifactRef, EditionKey
 from teadata.manifest import ContractError
-from teadata.native_tapr_attendance import _projected_header, _support, archive_export_contract
+from teadata.native_tapr_attendance import (
+    _history_evidence, _historical_named_label, _historical_request, _projected_header, _support, archive_export_contract,
+)
 from teadata.release import DataRelease
-from teadata.tapr_attendance import _attendance_fields, _parse, _reviewed_request, attendance_table_name
+from teadata.tapr_attendance import (
+    _attendance_fields, _parse, _reviewed_request, archival_download_selection, attendance_table_name,
+)
 
 
 def test_attendance_exact_rounding_and_distinct_nonobserved_states():
@@ -94,6 +98,48 @@ def test_legacy_grad_normalizes_only_its_retained_esc_key_spelling():
     assert tapr_source_identifiers(values, key_field="region_number", dataset=dataset, edition="2023").to_pylist() == ["01", "20"]
     with pytest.raises(ValueError, match="Invalid education service center code"):
         tapr_source_identifiers(values, key_field="region_number", dataset=dataset, edition="2024")
+
+
+@pytest.mark.parametrize(("edition", "years", "selector", "label", "width", "rows"), [
+    (2015, (2013, 2014), "PERF", "ELL", 2301, 8646),
+    (2017, (2015, 2016), "PERF", "ELL", 3519, 8757),
+    (2019, (2017, 2018), "GRAD", "EL", 869, 8838),
+])
+def test_earliest_archives_bind_literal_lep_and_two_distinct_periods(tmp_path, edition, years, selector, label, width, rows):
+    request = _reviewed_request(tmp_path, "campus", edition=edition)
+    assert len(request.mapping["fields"]) == width
+    assert request.mapping["layout"]["last_data_record"] == rows + 1
+    assert archival_download_selection(edition) == selector
+    assert _historical_named_label(edition) == label
+    for year in years:
+        fields = _attendance_fields(request, scope="campus", measurement_year=year)
+        _, header = _projected_header(request, fields, edition=edition, year=year)
+        assert header["table"] == f"historical_attendance_rate_{year}"
+        assert header["metric_period"] == {"kind": "school_year", "start_year": year - 1, "end_year": year}
+        assert not any("_eb_el_" in field["field"] for field in fields)
+        rate, = [field for field in fields if field["field"] == "attendance_lep_percent"]
+        assert rate["code"] == f"CL0AT{year % 100:02d}R"
+        assert rate["publisher_description"] == f"Campus {year} Attendance: LEP Rate"
+        assert [item["url"].split("/")[-2] for item in _history_evidence()["periods"][str(year)]] == [str(year + 1)] * 2
+    with pytest.raises(ContractError, match="requires attendance measurement year"):
+        _attendance_fields(request, scope="campus", measurement_year=years[0] - 1)
+
+
+def test_historical_named_requests_bind_geography_and_period():
+    url = "https://rptsvr1.tea.texas.gov/perfreport/tapr/2017/static/region/region13.pdf"
+    _historical_request(url, edition=2017, scope="region", identifier="13")
+    with pytest.raises(ContractError, match="PDF request"):
+        _historical_request(url, edition=2015, scope="region", identifier="13")
+    with pytest.raises(ContractError, match="PDF request"):
+        _historical_request(url, edition=2017, scope="region", identifier="12")
+
+    url = (
+        "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay"
+        "&app=PUBLIC&batch=N&level=state&namenum=&prgopt=2019%2Ftapr%2Fattendgrad.sas&ptype=H&search=distnum&single=N"
+    )
+    _historical_request(url, edition=2019, scope="state", identifier="S")
+    with pytest.raises(ContractError, match="broker request"):
+        _historical_request(url.replace("namenum=", "namenum=13"), edition=2019, scope="state", identifier="S")
 
 
 @pytest.mark.parametrize(("edition", "year"), [(2021, 2019), (2023, 2021)])

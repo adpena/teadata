@@ -4,26 +4,31 @@ from __future__ import annotations
 
 from collections import Counter
 import csv
+from functools import lru_cache
 from hashlib import sha256
 from importlib.metadata import version
 from importlib.resources import files
+import json
 from pathlib import Path
 import platform
-from shutil import copyfile
+import re
+from shutil import copyfile, which
+from subprocess import SubprocessError, check_output
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
 from .column_schema import source_schema_fingerprint
-from .dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ResolvedDataset, STATEWIDE_SINGLETON_GRAIN
+from .dataset_metadata import (ArtifactRef, DatasetMetadata, EditionKey, ReferenceDocument, ResolvedDataset,
+                               STATEWIDE_SINGLETON_GRAIN)
 from .manifest import BuildRecorder, ContractError, canonical_json
 from .native_witnesses import _Rows
 from .provenance import ProvenanceStore
 from .release import DataRelease, _install_candidate, publish_release
 from .tapr import TAPR_SOURCE_KEYS
-from .tapr_attendance import (ARCHIVE_EDITION_BY_YEAR, ARCHIVE_EDITIONS, _attendance_fields,
-                              _measurement_year, _reviewed_request, attendance_batches,
-                              attendance_table_name, is_archive_attendance)
+from .tapr_attendance import (ARCHIVE_EDITION_BY_YEAR, ARCHIVE_EDITIONS, HISTORICAL_LEP_EDITIONS,
+                              _attendance_fields, _measurement_year, _reviewed_request,
+                              archival_download_selection, attendance_batches, attendance_table_name, is_archive_attendance)
 from .teadata_config import load_config, load_config_bytes
 from .values import ValuePolicy
 
@@ -33,6 +38,8 @@ if TYPE_CHECKING:
 
 _LEGACY_MASKING = "d6e0ebd212d2ff9059be932b3d8e56d575b18608029affb2f12f24269cf6089d"
 _REMOTE_GUIDANCE = "0a48b8e0eca0e5146cae8e1178ae653ce327bb48387598b7dbfb060aebf442c6"
+_TEA_REPORTS = "https://rptsvr1.tea.texas.gov"
+_BROKER = _TEA_REPORTS + "/cgi/sas/broker"
 _GROUP_WITNESSES = {
     (2024, "state"): "a2f3017c282715239d79f70ae99b63730e5bab6b8f9ac245472b50717d8cdd15",
     (2024, "region"): "d52128f7e33ef6506e92fa0a7b7c5f096e04e88d4e429b8d0fa03992c8971d06",
@@ -44,6 +51,12 @@ _GEOGRAPHY = {
     "region": ("13", "Region 13", ("Region 13",)),
     "district": ("227901", "Austin Isd", ("Region 13", "District")),
     "campus": ("227901002", "Austin H S", ("District", "Campus")),
+}
+_NAMED_SUBGROUPS = {
+    "AfricanAmerican": "african_american", "Hispanic": "hispanic", "White": "white",
+    "AmericanIndian": "american_indian", "Asian": "asian", "PacificIslander": "pacific_islander",
+    "TwoorMoreRaces": "two_or_more_races", "SpecialEd": "special_education",
+    "EconDisadv": "economically_disadvantaged",
 }
 _WITNESSES = {
     (2021, "state"): "7962e62ceae0dbb16c3a115aff7adf8ff4d7b220ad41072e070749b8b2e4ab30",
@@ -75,6 +88,21 @@ def _school_year_label(end: int) -> str:
     return f"{end - 1}-{end % 100:02d}"
 
 
+@lru_cache(maxsize=1)
+def _history_evidence() -> dict[str, Any]:
+    return json.loads(files("teadata").joinpath("reference_cases/tapr_attendance_history.json").read_bytes())
+
+
+def _witness_id(edition: int, scope: str) -> str:
+    if edition in HISTORICAL_LEP_EDITIONS:
+        return _history_evidence()["witnesses"][str(edition)][scope]
+    return _WITNESSES[edition, scope]
+
+
+def _historical_named_label(edition: int) -> str:
+    return "EL" if edition == 2019 else "ELL"
+
+
 def _archive_policy() -> dict[str, Any]:
     return {"reference_id": "masking", "tokens": {
         "-1": {"status": "suppressed", "reason": "publisher_small_membership_days"},
@@ -89,6 +117,11 @@ def _scope_notes(edition: int, year: int) -> str:
     if edition not in ARCHIVE_EDITIONS:
         return notes + " Each denominator retains its literal Days Membership heading, including fields omitted from the publisher dictionary."
     notes += " Uniform dot triples mean no membership days. The original legacy export has a single code header."
+    if edition in HISTORICAL_LEP_EDITIONS:
+        return notes + (
+            f" The {_school_year_label(year)} measure covers the full school year. The historical L0 subgroup is"
+            f" labeled LEP in TEA's field dictionary and {_historical_named_label(edition)} in its named report."
+        )
     if year == 2021:
         return notes + " The 2020–21 reporting rules included remote synchronous and asynchronous attendance."
     if year == 2020:
@@ -98,43 +131,112 @@ def _scope_notes(edition: int, year: int) -> str:
     return notes
 
 
+def _pdf_text(path: Path) -> str:
+    tool = which("pdftotext")
+    if tool is None:
+        raise ContractError("Historical TAPR attendance qualification requires Poppler pdftotext")
+    try:
+        return check_output([tool, "-layout", "-enc", "UTF-8", str(path), "-"], encoding="utf-8", timeout=30)
+    except (OSError, SubprocessError, UnicodeError) as error:
+        raise ContractError("Historical TAPR attendance PDF could not be read") from error
+
+
+def _historical_request(url: str, *, edition: int, scope: str, identifier: str) -> None:
+    parsed = urlsplit(url)
+    pdf = archival_download_selection(edition) == "PERF"
+    if pdf and scope in {"state", "region"}:
+        path = "state.pdf" if scope == "state" else f"static/region/region{identifier}.pdf"
+        if url != f"{_TEA_REPORTS}/perfreport/tapr/{edition}/{path}":
+            raise ContractError(f"Unexpected historical TAPR attendance PDF request for {scope}")
+        return
+    expected = {"_debug": "0", "_program": "perfrept.perfmast.sas", "_service": "marykay",
+                "level": scope, "namenum": "" if scope == "state" else identifier, "single": "N"}
+    search = "campnum" if scope == "campus" else "distnum"
+    if pdf:
+        expected.update(prgopt=f"{edition}/tapr/tapr.sas", ptype="P", search=search, year4=str(edition),
+                        year2=f"{edition % 100:02d}", title=f"{edition} Texas Academic Performance Reports")
+    else:
+        expected.update(prgopt=f"{edition}/tapr/attendgrad.sas", ptype="H", app="PUBLIC", batch="N")
+        expected.update({"region": identifier} if scope == "region" else {"search": search})
+    if (parsed._replace(query="").geturl() != _BROKER
+            or parse_qs(parsed.query, keep_blank_values=True) != {key: [value] for key, value in expected.items()}):
+        raise ContractError(f"Unexpected historical TAPR attendance broker request for {scope}")
+
+
+def _historical_named_rows(
+    path: Path, *, edition: int, scope: str, identifier: str, benchmarks: tuple[str, ...],
+) -> list[list[str]]:
+    report_year = _school_year_label(edition)
+    heading_name = f"{report_year} {scope.title()} Attendance"
+    geography = {
+        "campus": f"Campus Number: {identifier}",
+        "district": f"District Number: {identifier}",
+        "region": f"REGION {identifier}: AUSTIN",
+        "state": "Texas Academic Performance Report",
+    }[scope]
+    label = _historical_named_label(edition)
+    if archival_download_selection(edition) == "PERF":
+        pages = _pdf_text(path).split("\f")
+        sections = [(page, i) for page in pages for i, line in enumerate(page.splitlines())
+                    if line.strip() == "Attendance Rate"]
+        if len(sections) != 1:
+            raise ContractError("Historical TAPR named PDF needs one Attendance Rate section")
+        page, section = sections[0]
+        lines = page.splitlines()
+        text = " ".join(page.split())
+        header = [line.split() for line in lines[:section] if line.strip()][-2:]
+        expected_upper = "African American Pacific Two or Special Econ".split()
+        expected_lower = (
+            " ".join(("State", *benchmarks))
+            + f" American Hispanic White Indian Asian Islander More Races Ed Disadv {label}"
+        ).split()
+        if (f"{heading_name} and Postsecondary Readiness" not in text or geography not in text
+                or header != [expected_upper, expected_lower]):
+            raise ContractError(f"Historical TAPR named PDF geography or subgroup grid differs for {scope}")
+        return [line.split() for line in lines[section + 1:section + 3]]
+
+    rows = [row for row in _Rows(path.read_text(encoding="latin-1")).rows if row]
+    sections = [i for i, row in enumerate(rows) if row == ["Attendance Rate"]]
+    if len(sections) != 1 or sections[0] < 5:
+        raise ContractError("Historical TAPR named HTML needs one Attendance Rate section")
+    section = sections[0]
+    prefix = ("Region",) if scope == "region" else benchmarks
+    heading = ["", "State", *(value.replace(" ", "") for value in prefix), *_NAMED_SUBGROUPS, label]
+    titles = {value for row in rows[:section - 1] for value in row}
+    if (f"{heading_name}, Graduation, and Dropout Rates" not in titles or geography not in titles
+            or [value.replace(" ", "") for value in rows[section - 1]] != heading):
+        raise ContractError(f"Historical TAPR named HTML geography or subgroup grid differs for {scope}")
+    return rows[section + 1:section + 3]
+
+
 def _named_match(
     store: ProvenanceStore, scope: str, table: pa.Table, *, edition: int, measurement_year: int,
 ) -> tuple[str, str, str, int]:
     import pyarrow.compute as pc
 
     identifier, name, benchmarks = _GEOGRAPHY[scope]
-    receipt = _WITNESSES[edition, scope]
+    receipt = _witness_id(edition, scope)
     record = store.read_record(receipt)
-    url = urlsplit(record["requested_url"])
-    query = parse_qs(url.query)
-    expected = {"ccyy": [str(edition)], "id": [identifier], "lev": [scope[0].upper()],
-                "prgopt": ["reports/tapr/attendgrad.sas"]}
-    if (record["method"] != "download" or record["downloaded_at"] is None
-            or url._replace(query="").geturl() != "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
-            or any(query.get(key) != value for key, value in expected.items())):
+    if record["method"] != "download" or record["downloaded_at"] is None:
         raise ContractError(f"Unexpected TAPR named attendance witness for {scope}")
-    raw = store.verify_artifact(record["artifact"]["sha256"]).read_text(encoding="latin-1")
-    rows = [row for row in _Rows(raw).rows if row]
-    if ([f"{_school_year_label(edition)} Attendance, Graduation, and Dropout Rates"] not in rows
-            or not any(len(row) == 1 and row[0].casefold().startswith(name.casefold()) for row in rows)):
-        raise ContractError(f"TAPR named report heading or geography differs for {scope}")
-    headings = {
-        "AfricanAmerican": "african_american", "Hispanic": "hispanic", "White": "white",
-        "AmericanIndian": "american_indian", "Asian": "asian", "PacificIslander": "pacific_islander",
-        "TwoorMoreRaces": "two_or_more_races", "SpecialEd": "special_education",
-        "EconDisadv": "economically_disadvantaged", "EB/EL": "eb_el",
-    }
-    section = rows.index(["Attendance Rate"])
-    heading = rows[section - 1]
-    expected_prefix = ["", "State", *benchmarks]
-    offset = len(expected_prefix) - 1
-    if (heading[:offset + 1] != expected_prefix
-            or tuple(value.replace(" ", "") for value in heading[offset + 1:]) != tuple(headings)):
-        raise ContractError(f"TAPR named report subgroup grid differs for {scope}")
-    rate_row, = [row for row in rows[section + 1:section + 3] if row[0] == _school_year_label(measurement_year)]
+    raw = store.verify_artifact(record["artifact"]["sha256"])
+    offset = 1 + len(benchmarks)
+    headings = {**_NAMED_SUBGROUPS, "EB/EL": "eb_el"}
+    if edition in HISTORICAL_LEP_EDITIONS:
+        _historical_request(record["requested_url"], edition=edition, scope=scope, identifier=identifier)
+        rows = _historical_named_rows(raw, edition=edition, scope=scope, identifier=identifier, benchmarks=benchmarks)
+        headings = {**_NAMED_SUBGROUPS, _historical_named_label(edition): "lep"}
+    else:
+        rows = _current_named_rows(raw, record["requested_url"], edition=edition, scope=scope,
+                                  identifier=identifier, name=name, benchmarks=benchmarks, headings=headings)
+    years = ([year for year, report in ARCHIVE_EDITION_BY_YEAR.items() if report == edition]
+             if edition in ARCHIVE_EDITIONS else [edition - 1, edition - 2])
+    if (len(rows) != 2 or {row[0] for row in rows if row} != {_school_year_label(year) for year in years}
+            or any(len(row) != offset + 1 + len(headings) for row in rows)):
+        raise ContractError(f"TAPR named report period or width differs for {scope}")
+    rate_row, = [row for row in rows if row[0] == _school_year_label(measurement_year)]
     selected = table if scope == "state" else table.filter(pc.call_function("equal", [table[f"{scope}_number"], identifier]))
-    if selected.num_rows != 1 or len(rate_row) != len(heading):
+    if selected.num_rows != 1:
         raise ContractError(f"TAPR named report rate row differs for {scope} {identifier}")
     for population, display in zip(("all_students", *headings.values()), rate_row[offset:], strict=True):
         status = selected[f"attendance_status_attendance_{population}_percent"][0].as_py()
@@ -145,6 +247,29 @@ def _named_match(
         if display != expected_rate:
             raise ContractError(f"Published attendance rate differs for {scope} {identifier} {population}")
     return receipt, identifier, rate_row[offset], 1 + len(headings)
+
+
+def _current_named_rows(raw: Path, requested_url: str, *, edition: int, scope: str, identifier: str,
+                        name: str, benchmarks: tuple[str, ...], headings: dict[str, str]) -> list[list[str]]:
+    url = urlsplit(requested_url)
+    query = parse_qs(url.query)
+    expected = {"ccyy": [str(edition)], "id": [identifier], "lev": [scope[0].upper()],
+                "prgopt": ["reports/tapr/attendgrad.sas"]}
+    if (url._replace(query="").geturl() != _BROKER
+            or any(query.get(key) != value for key, value in expected.items())):
+        raise ContractError(f"Unexpected TAPR named attendance witness for {scope}")
+    rows = [row for row in _Rows(raw.read_text(encoding="latin-1")).rows if row]
+    if ([f"{_school_year_label(edition)} Attendance, Graduation, and Dropout Rates"] not in rows
+            or not any(len(row) == 1 and row[0].casefold().startswith(name.casefold()) for row in rows)):
+        raise ContractError(f"TAPR named report heading or geography differs for {scope}")
+    section = rows.index(["Attendance Rate"])
+    heading = rows[section - 1]
+    expected_prefix = ["", "State", *benchmarks]
+    offset = len(expected_prefix) - 1
+    if (heading[:offset + 1] != expected_prefix
+            or tuple(value.replace(" ", "") for value in heading[offset + 1:]) != tuple(headings)):
+        raise ContractError(f"TAPR named report subgroup grid differs for {scope}")
+    return rows[section + 1:section + 3]
 
 
 def _group_match(store: ProvenanceStore, edition: int, scope: str, table: pa.Table,
@@ -193,19 +318,72 @@ def _raw_receipt(configured, request, store: ProvenanceStore, *, edition: int, s
         acquisition, = configured.metadata.provenance_ids
     original = store.read_record(acquisition)
     raw_sha = original["artifact"]["sha256"]
-    if original["method"] != "download" or raw_sha != request.mapping["input_sha256"]:
+    if original["method"] != "download" or original["downloaded_at"] is None or raw_sha != request.mapping["input_sha256"]:
         raise ContractError("TAPR attendance input differs from the reviewed acquisition")
     if edition in ARCHIVE_EDITIONS:
         params = original["parameters"]
         controls = params["form_controls"]
         selection = dict(controls)
+        selector = archival_download_selection(edition)
         expected = {"prgopt": f"{edition}/tapr/tapr_download.sas", "year4": str(edition),
-                    "year2": f"{edition % 100:02d}", "setpick": "GRAD", "sumlev": scope[0].upper()}
-        if (original["requested_url"] != "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
+                    "year2": f"{edition % 100:02d}", "setpick": selector, "sumlev": scope[0].upper()}
+        if edition in HISTORICAL_LEP_EDITIONS:
+            expected.update(_service="marykay", topic="acct", _debug="0", title="Data Download",
+                            _program="perfrept.perfmast.sas")
+        if (original["requested_url"] != _BROKER
                 or params["http_method"] != "POST" or len(selection) != len(controls)
+                or (edition in HISTORICAL_LEP_EDITIONS and selection != expected)
                 or any(selection.get(key) != value for key, value in expected.items())):
-            raise ContractError("Legacy TAPR attendance requires the exact reviewed GRAD publisher request")
+            raise ContractError(f"Legacy TAPR attendance requires the exact reviewed {selector} publisher request")
     return acquisition
+
+
+def _reference_path(store: ProvenanceStore, reference: ReferenceDocument) -> Path:
+    receipt, = reference.provenance_ids
+    record = store.read_record(receipt)
+    if (record["method"] != "download" or record["downloaded_at"] is None
+            or record["requested_url"] != reference.url or record["artifact"]["sha256"] != reference.reviewed_sha256):
+        raise ContractError(f"Historical TAPR attendance source reference differs for {reference.reference_id}")
+    return store.verify_artifact(record["artifact"]["sha256"])
+
+
+def _historical_context(store: ProvenanceStore, configured: ResolvedDataset, fields: tuple[dict, ...],
+                        *, scope: str, year: int) -> tuple[ReferenceDocument, ...]:
+    glossary, masking = tuple(ReferenceDocument.from_dict(item) for item in _history_evidence()["periods"][str(year)])
+    glossary_text = _pdf_text(_reference_path(store, glossary)).replace("–", "-").replace("—", "-")
+    attendance = list(re.finditer(r"^\s*Attendance Rate\s*:", glossary_text, flags=re.M))
+    if len(attendance) != 1:
+        raise ContractError("Historical TAPR glossary needs one Attendance Rate definition")
+    definition = " ".join(glossary_text[attendance[0].end():].splitlines()[:6])
+    definition = " ".join(definition.split())
+    if (not all(term in definition for term in ("entire school year", _school_year_label(year),
+                                               "present", "membership"))
+            or not re.search(r"grades? 1\s*-\s*12", definition)):
+        raise ContractError("Historical TAPR attendance glossary disagrees with the measurement year or population")
+    masking_rows = _Rows(_reference_path(store, masking).read_text(encoding="latin-1")).rows
+    threshold = [i for i, row in enumerate(masking_rows)
+                 if row[-1:] == ["Denominator (days membership) is less than 900 (excluding 0)."]]
+    if (len(threshold) != 1 or masking_rows[threshold[0]][-3:-1] != ["*", "-1"]
+            or masking_rows[threshold[0] + 3][-3:] != ["–", "•", "Denominator is 0."]):
+        raise ContractError("Historical TAPR attendance masking guide differs for the measurement year")
+
+    references = {item.reference_id: item for item in configured.metadata.references}
+    dictionary = _reference_path(store, references["dictionary"]).read_text(encoding="latin-1")
+    master = _reference_path(store, references["master_reference"]).read_text(encoding="latin-1")
+    letter = scope[0].upper()
+    if scope in {"region", "state"} and not re.search(
+            r"Replace the (?:first|1st) letter of the element name 'D' with 'R' for region and 'S' for state", master):
+        raise ContractError("Historical TAPR master reference lacks the state and region dictionary prefix rule")
+    by_code: dict[str, list[tuple[str, ...]]] = {}
+    for row in _Rows(dictionary).rows:
+        if len(row) == 4 and row[0]:
+            by_code.setdefault(row[0], []).append(tuple(row[1:]))
+    for field in fields:
+        code = ("D" if scope in {"region", "state"} else letter) + field["code"][1:]
+        definition = (field["publisher_type"], field["publisher_length"], field["publisher_description"])
+        if by_code.get(code) != [definition]:
+            raise ContractError(f"Historical TAPR dictionary differs for {field['code']}")
+    return glossary, masking
 
 
 def _projected_header(request, fields, *, edition: int, year: int) -> tuple[tuple[dict, ...], dict]:
@@ -249,10 +427,13 @@ def archive_export_contract(release: DataRelease, artifact: ArtifactRef) -> tupl
 
 def _scope_config(stage, target, store, witness_store, configured, request, scope, fields, *, edition, year):
     acquisition = _raw_receipt(configured, request, store, edition=edition, scope=scope)
-    receipt = _WITNESSES[edition, scope]
+    receipt = _witness_id(edition, scope)
     named = witness_store.read_record(receipt)
     references = []
-    for item in configured.metadata.references:
+    source_references = configured.metadata.references
+    if edition in HISTORICAL_LEP_EDITIONS:
+        source_references += _historical_context(store, configured, fields, scope=scope, year=year)
+    for item in source_references:
         reference = item.to_dict()
         if item.path:
             raw = files("teadata").joinpath(item.path).read_bytes()
@@ -264,8 +445,11 @@ def _scope_config(stage, target, store, witness_store, configured, request, scop
         if reference["role"] == "schema":
             reference["role"] = "source_notes"
         references.append(reference)
+    witness_title = "Independent TEA named attendance report"
+    if edition in HISTORICAL_LEP_EDITIONS:
+        witness_title += f" ({_historical_named_label(edition)} subgroup)"
     references.append({"reference_id": "attendance_witness", "role": "source_notes", "status": "available",
-                       "title": "Independent TEA named attendance report", "url": named["requested_url"],
+                       "title": witness_title, "url": named["requested_url"],
                        "reviewed_sha256": named["artifact"]["sha256"], "provenance_ids": [receipt]})
     roots = {acquisition, *(r for item in references[:-1] for r in item["provenance_ids"])}
     for record in roots:
@@ -484,10 +668,13 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                 acquired = release.catalog.acquisitions(source.dataset, edition=key)
                 recipe = processing["parameters"]["recipe"]
                 context = {reference.reference_id: reference for reference in metadata.references}
-                expected_refs = {reference.reference_id: reference for reference in configured.metadata.references}
+                source_references = configured.metadata.references
+                if edition in HISTORICAL_LEP_EDITIONS:
+                    source_references += _historical_context(store, configured, fields, scope=scope, year=year)
+                expected_refs = {reference.reference_id: reference for reference in source_references}
                 policy = ValuePolicy.from_dict({"policy_id": f"tapr_attendance_{edition}", **_archive_policy()})
                 witness = context.get("attendance_witness")
-                witness_receipt = _WITNESSES[edition, scope]
+                witness_receipt = _witness_id(edition, scope)
                 archive_export_contract(release, ref)
                 if ([item["record_id"] for item in acquired] != [original] or original not in records
                         or recipe.get("measurement_school_year") != year
@@ -498,7 +685,7 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                                or context[ref_id].role != ("source_notes" if reference.role == "schema" else reference.role)
                                for ref_id, reference in expected_refs.items())
                         or witness is None or witness.role != "source_notes" or witness.provenance_ids != (witness_receipt,)
-                        or (edition == 2021 and metadata.notes != _scope_notes(edition, year))
+                        or (edition in {2021, *HISTORICAL_LEP_EDITIONS} and metadata.notes != _scope_notes(edition, year))
                         or (year == 2021) != ("remote_attendance_guidance" in context)
                         or (year == 2021 and (context["remote_attendance_guidance"].provenance_ids != (_REMOTE_GUIDANCE,)
                                              or context["remote_attendance_guidance"].role != "methodology"))

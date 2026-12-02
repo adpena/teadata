@@ -1,6 +1,30 @@
 {
   "schema_version": 1,
   "releases": {
+    "ae910153d7575a9e8ee1a55cb7549ea26fa6a37b350390d806ddb03a8cfa2c79": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "f0cdcec37a98f385ddff7966ef402a1bd91abdbcef7e4154b3a758ab44b4f314": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "e1d6f03d87ab60171c20442af635fa0e1dc07e535fd276dede7c4319891d2bda": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "70ed97450c0002b60c9a6a14f802b3ad170300b8b677597b6feb74fed1d46ee9": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "c53847e3b18205ed81c057cb17d1d07bce92bc47fe6c3a7cadc186d7bf8797b4": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "317bb819d85ee7b4efc14f02186d3b939aba87025db69764df21e6614bc5fb42": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
     "a919785587c106b7d72a315310d7b645a10551a2f65b436b5ce4a9957d8c0957": {
       "family": "tapr_attendance",
       "references": {}
