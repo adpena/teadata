@@ -9,8 +9,10 @@ import pytest
 from teadata.dataset_metadata import ArtifactRef, EditionKey
 from teadata.manifest import ContractError
 from teadata.native_tapr_attendance import (
-    _history_evidence, _historical_named_label, _historical_request, _projected_header, _support, archive_export_contract,
+    _history_evidence, _historical_named_label, _historical_request, _named_match, _projected_header, _support,
+    archive_export_contract,
 )
+from teadata.provenance import ProvenanceStore
 from teadata.release import DataRelease
 from teadata.tapr_attendance import (
     _attendance_fields, _parse, _reviewed_request, archival_download_selection, attendance_table_name,
@@ -140,6 +142,28 @@ def test_historical_named_requests_bind_geography_and_period():
     _historical_request(url, edition=2019, scope="state", identifier="S")
     with pytest.raises(ContractError, match="broker request"):
         _historical_request(url.replace("namenum=", "namenum=13"), edition=2019, scope="state", identifier="S")
+
+
+def test_modern_named_report_selects_the_matching_measurement_period(tmp_path):
+    import pyarrow as pa
+
+    columns = ["State", "AfricanAmerican", "Hispanic", "White", "AmericanIndian", "Asian",
+               "PacificIslander", "TwoorMoreRaces", "SpecialEd", "EconDisadv", "EB/EL"]
+    rows = [["2024-25 Attendance, Graduation, and Dropout Rates"], ["State"], ["", *columns],
+            ["Attendance Rate"], ["2024-25", *(["94.9%"] * 11)], ["2023-24", *(["93.6%"] * 11)]]
+    source = tmp_path / "named.html"
+    source.write_text("<table>" + "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows
+    ) + "</table>")
+    url = "https://rptsvr1.tea.texas.gov/cgi/sas/broker?ccyy=2025&id=S&lev=S&prgopt=reports/tapr/attendgrad.sas"
+    record = {"requested_url": url, "method": "download", "downloaded_at": "2026-10-01", "artifact": {"sha256": "witness"}}
+    store = cast(ProvenanceStore, SimpleNamespace(read_record=lambda _: record, verify_artifact=lambda _: source))
+    populations = ("all_students", "african_american", "hispanic", "white", "american_indian", "asian",
+                   "pacific_islander", "two_or_more_races", "special_education", "economically_disadvantaged", "eb_el")
+    values = {f"attendance_{population}_percent": [Decimal("93.6")] for population in populations}
+    statuses = {f"attendance_status_{field}": ["observed"] for field in values}
+    table = pa.Table.from_pydict(values | statuses)
+    assert _named_match(store, "state", table, edition=2025, measurement_year=2024)[1:] == ("S", "93.6%", 11)
 
 
 @pytest.mark.parametrize(("edition", "year"), [(2021, 2019), (2023, 2021)])

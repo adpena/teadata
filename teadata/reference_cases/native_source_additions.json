@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "releases": {
-    "ae910153d7575a9e8ee1a55cb7549ea26fa6a37b350390d806ddb03a8cfa2c79": {
+    "48eaf9b66b9c878d2aa5892404961161d3e6857a732aa522a7d8facd3de63853": {
       "family": "tapr_attendance",
       "references": {}
     },
-    "f0cdcec37a98f385ddff7966ef402a1bd91abdbcef7e4154b3a758ab44b4f314": {
+    "d3aeaedb9198207fa913ec5ecbb1e6ad5de933f94c8846e9f980eb949695dc91": {
       "family": "tapr_attendance",
       "references": {}
     },
-    "e1d6f03d87ab60171c20442af635fa0e1dc07e535fd276dede7c4319891d2bda": {
+    "6d806eb80ba921ef1af5e9d0864d744544fea798add9b7e9f7dbd42fb331a089": {
       "family": "tapr_attendance",
       "references": {}
     },
-    "70ed97450c0002b60c9a6a14f802b3ad170300b8b677597b6feb74fed1d46ee9": {
+    "cf8fe6ad476d4a84b67ed2af6a7f1e2bb102f72392bb04900464c61e157f691b": {
       "family": "tapr_attendance",
       "references": {}
     },
-    "c53847e3b18205ed81c057cb17d1d07bce92bc47fe6c3a7cadc186d7bf8797b4": {
+    "4c5afc0df34ed7105914f50fa9b4546be420f5bf57a4f1eed9a02a255cca59fa": {
       "family": "tapr_attendance",
       "references": {}
     },
-    "317bb819d85ee7b4efc14f02186d3b939aba87025db69764df21e6614bc5fb42": {
+    "5c712b802bff8e89c5562bdac7a7391d082ad11c64199d259943cf6f10cb4443": {
       "family": "tapr_attendance",
       "references": {}
     },

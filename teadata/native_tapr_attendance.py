@@ -226,15 +226,16 @@ def _named_match(
         _historical_request(record["requested_url"], edition=edition, scope=scope, identifier=identifier)
         rows = _historical_named_rows(raw, edition=edition, scope=scope, identifier=identifier, benchmarks=benchmarks)
         headings = {**_NAMED_SUBGROUPS, _historical_named_label(edition): "lep"}
+        periods = {_school_year_label(year) for year, report in ARCHIVE_EDITION_BY_YEAR.items() if report == edition}
+        if len(rows) != 2 or {row[0] for row in rows if row} != periods:
+            raise ContractError(f"Historical TAPR named report periods differ for {scope}")
     else:
         rows = _current_named_rows(raw, record["requested_url"], edition=edition, scope=scope,
                                   identifier=identifier, name=name, benchmarks=benchmarks, headings=headings)
-    years = ([year for year, report in ARCHIVE_EDITION_BY_YEAR.items() if report == edition]
-             if edition in ARCHIVE_EDITIONS else [edition - 1, edition - 2])
-    if (len(rows) != 2 or {row[0] for row in rows if row} != {_school_year_label(year) for year in years}
-            or any(len(row) != offset + 1 + len(headings) for row in rows)):
-        raise ContractError(f"TAPR named report period or width differs for {scope}")
-    rate_row, = [row for row in rows if row[0] == _school_year_label(measurement_year)]
+    selected_period = [row for row in rows if row and row[0] == _school_year_label(measurement_year)]
+    if len(selected_period) != 1 or len(selected_period[0]) != offset + 1 + len(headings):
+        raise ContractError(f"TAPR named report measurement period or width differs for {scope}")
+    rate_row, = selected_period
     selected = table if scope == "state" else table.filter(pc.call_function("equal", [table[f"{scope}_number"], identifier]))
     if selected.num_rows != 1:
         raise ContractError(f"TAPR named report rate row differs for {scope} {identifier}")
