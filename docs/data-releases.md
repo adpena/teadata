@@ -23,7 +23,20 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.193
+## Current normal data release 0.0.194
+
+Adds 93 published counts across three statewide October enrollment series.
+Texas public school enrollment begins in 1987–88, state-authorized charter
+school enrollment in 1996–97, and district-authorized charter campus
+enrollment in 2002–03. All three extend through 2025–26. The statewide
+total includes both charter populations. Exports retain the publisher's
+verified original download date alongside the source and processing identities.
+
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.194/release.json) ·
+[Coverage inventory](source-integration-status-0.0.194.json) ·
+[Enrollment definitions and query](source-integration-status.md#statewide-enrollment-by-school-sector)
+
+## Prior normal data release 0.0.193
 
 Adds 2018–19 and 2019–20 TAPR attendance for Texas, all 20 education service
 centers, 1,204 districts and 8,840 campuses. TEA calculated the 2019–20 rate
@@ -33,7 +46,7 @@ values, rates, suppression tokens and no-membership tokens. The immutable
 entity core and all 97 earlier attachments keep their identities.
 
 [Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.193/release.json) ·
-[Coverage inventory](source-integration-status.md) ·
+[Coverage inventory](source-integration-status-0.0.193.json) ·
 [Attendance methods](attendance-sources.md#201819-and-201920-legacy-tapr-attendance)
 
 ## Prior normal data release 0.0.192

@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.193**. This is a
+The packaged selector identifies **normal data release 0.0.194**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.193.json), generated from
-the composed 0.0.193 manifest and current source configuration on December 2,
+The [machine inventory](source-integration-status-0.0.194.json), generated from
+the composed 0.0.194 manifest and current source configuration on December 2,
 2026, records
 128 registered IDs, 329 configured editions,
-13 base inputs and 99 native attachments covering 63 dataset IDs and
-634 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 100 native attachments covering 64 dataset IDs and
+673 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `13830a46ca9aede78a8397c36fabf85d8b4aeeddd7dd7bcafa88ce449d5ca5bf`.
+- Manifest: `c43f55e4f1e372792ef4cb14efe2d70314ee2f7f18938093b3a6f92fd2e7fde9`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -379,9 +379,9 @@ must not be reused as the current selected release.
 
 ### Statewide enrollment by school sector
 
-The reviewed native source for TEA’s June 2026 *Enrollment in Texas Public
-Schools, 2025–26* covers all public enrollment from 1987–88, state-authorized
-charter enrollment from 1996–97 and district-authorized charter campus
+Release 0.0.194 includes the reviewed native source for TEA’s June 2026
+*Enrollment in Texas Public Schools, 2025–26*. It covers all public school
+enrollment from 1987–88, state-authorized charter school enrollment from 1996–97 and district-authorized charter campus
 enrollment from 2002–03. Each series runs through 2025–26. TEA counts students
 in early education through grade 12 enrolled on the last Friday of October
 and excludes state-administered school districts. The statewide total already
@@ -390,6 +390,26 @@ includes the two charter populations. Earlier sector years have no row.
 Native release qualification replays the 93 count cells against the exact
 publisher PDF in tables 2, 25 and 30 (PDF pages 18, 70 and 80), including the
 original tokens, statuses and measurement years. Poppler is required for this
-producer check. The selected parent release’s inventory determines whether a
-normal library query can use the qualified source.
+producer check. The CSV bundle and Excel provenance retain the verified
+publisher download date and citation.
+
+District PEIMS totals for districts flagged as open-enrollment charter match
+TEA Table 25 for 2016–17 through 2020–21 and 2022–23 through 2025–26. The
+2025–26 check covers 446,633 students in 182 districts. A masked 2021–22
+district total prevents a complete sum. The 2014–15 and 2015–16 district
+files omit the charter flag, which identifies only the state-authorized
+sector in the reporting district file.
+
+```python
+from teadata.release import current_release
+
+enrollment = current_release().series(
+    "tea_statewide_public_school_enrollment",
+    "state_authorized_charter_enrollment_count",
+    scope="state",
+    years=[1997, 2026],
+)
+enrollment.to_excel("texas-charter-enrollment.xlsx")
+```
+
 [TEA report](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf)
