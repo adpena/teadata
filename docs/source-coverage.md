@@ -60,9 +60,9 @@ reduced-price lunch or other public assistance. The two groups can overlap.
 For a subgroup’s share of TAPR membership, use the TAPR total in the same row.
 For a statewide enrollment trend, use TEA’s published enrollment series.
 The membership fields were checked in the statewide district, campus, ESC,
-and Texas bulk files against named reports for both years. Release 0.0.194
-includes the statewide enrollment series. The early TAPR membership counts
-are a separate source under preparation.
+and Texas bulk files against named reports for both years. Release 0.0.195
+includes those early TAPR membership counts and retains the statewide
+enrollment series introduced in 0.0.194.
 [2012–13 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/download/DownloadData.html) ·
 [2013–14 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html) ·
 [TEA statewide enrollment, Table 2](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf#page=18)

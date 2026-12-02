@@ -42,6 +42,9 @@ The package includes one immutable normal-release URL and SHA-256 for
 access and export path, with source-specific years, populations and holds.
 The wheel contains the selector and contracts; data files remain demand-loaded.
 See the [exact coverage and release identity](docs/source-integration-status.md).
+Release 0.0.195 adds historical TAPR attendance and student membership. The
+[historical release notes](docs/data-releases.md#current-normal-data-release-00195)
+identify the school years and reporting levels.
 Explicit local/remote selections and `using_release` retain precedence.
 `TEADATA_RELEASE_OFFLINE=1` forbids network access and requires the matching
 manifest and requested files already in the cache. Online first use may fetch

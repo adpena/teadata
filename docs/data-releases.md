@@ -23,7 +23,20 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.194
+## Current normal data release 0.0.195
+
+Adds TAPR attendance for 2012–13 through 2017–18 and TAPR student
+membership for 2012–13 and 2013–14 at Texas, education service center,
+district and campus scope. Attendance retains the published days present,
+days in membership and reported rates. The membership sources cover total,
+economically disadvantaged and special education student counts. The release
+retains the existing entity core and 100 earlier native attachments.
+
+[Pinned release](https://github.com/adpena/teadata/releases/download/v0.0.195/release.json) ·
+[Coverage inventory](source-integration-status-0.0.195.json) ·
+[Historical attendance methods](attendance-sources.md#201213-through-201718-tapr-attendance)
+
+## Prior normal data release 0.0.194
 
 Adds 93 published counts across three statewide October enrollment series.
 Texas public school enrollment begins in 1987–88, state-authorized charter

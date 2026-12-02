@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.194**. This is a
+The packaged selector identifies **normal data release 0.0.195**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.194.json), generated from
-the composed 0.0.194 manifest and current source configuration on December 2,
+The [machine inventory](source-integration-status-0.0.195.json), generated from
+the composed 0.0.195 manifest and current source configuration on December 2,
 2026, records
-128 registered IDs, 329 configured editions,
-13 base inputs and 100 native attachments covering 64 dataset IDs and
-673 edition/scope keys. Registration, acquisition, qualification and query
+128 registered IDs, 341 configured editions,
+13 base inputs and 107 native attachments covering 68 dataset IDs and
+705 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `c43f55e4f1e372792ef4cb14efe2d70314ee2f7f18938093b3a6f92fd2e7fde9`.
+- Manifest: `110948bf10fc8525ef58c5cfe8d2e4c04ecc4c748ffa9843f0dd9d0ac8aaab3f`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -21,6 +21,14 @@ It stores each shared district boundary once. Exact historical releases remain
 available under their previous pins.
 
 ## Annual attendance for Texas, ESCs, districts and campuses
+
+Release 0.0.195 includes 2012–13 through 2017–18 TAPR attendance from
+three report editions. The 2014–15 and 2016–17 editions use the Performance
+download. The 2018–19 edition uses the Graduation download. Use
+`attendance_all_students_percent` for the published all-student rate.
+The historical `attendance_lep_percent` field follows each report's
+measurement-year subgroup definition.
+[Historical attendance methods](attendance-sources.md#201213-through-201718-tapr-attendance)
 
 The 2020–21 TAPR GRAD edition adds 2018–19 and 2019–20 attendance for Texas,
 all 20 ESCs, 1,204 districts and 8,840 campuses. Replay compared 845,460
@@ -55,6 +63,26 @@ the exact retained publisher footer after the last data row.
 
 [2023–24 TAPR methods](https://rptsvr1.tea.texas.gov/perfreport/tapr/2024/index.html) ·
 [2024–25 TAPR methods](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/index.html)
+
+## Historical TAPR student membership
+
+Release 0.0.195 includes 2012–13 and 2013–14 fall membership from the
+TAPR student profiles for Texas, education service centers, districts and
+campuses. The sources report total membership, economically disadvantaged
+membership and special education membership. [Population and masking details](source-coverage.md#reading-early-tapr-student-profiles)
+
+```python
+from teadata.release import current_release
+
+release = current_release()
+membership = release.series(
+    "state_tapr_student_membership",
+    "total_membership_count",
+    scope="state",
+    years=[2013, 2014],
+)
+membership.to_excel("texas-tapr-membership.xlsx")
+```
 
 ## Historical End-of-Course STAAR
 
