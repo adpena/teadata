@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.198**. This is a
+The packaged selector identifies **normal data release 0.0.199**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.198.json), generated from
-the composed 0.0.198 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.199.json), generated from
+the composed 0.0.199 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 111 native attachments covering 70 dataset IDs and
-742 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 112 native attachments covering 70 dataset IDs and
+744 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `2dfb1a0d4780d6d937ec64cfb5a44989fa73577431325fbef7c23fb999c88321`.
+- Manifest: `9d0247d602d776ff5d24e442b9a5fb62ed059d7fb8551ea8c88e626cc2aabbf0`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -29,6 +29,13 @@ The county ACS source adds two nonoverlapping five-year windows, 2015–2019
 and 2020–2024, for all 254 Texas counties. Each edition uses Census county
 FIPS and retains the literal B14003 estimates and margins of error.
 [County coverage and replay](source-coverage.md#texas-county-participation)
+
+Release 0.0.199 adds the 2026–27 Preliminary Summary of Finances Line 1
+refined ADA input worksheets to the existing 2025–26 series. Both estimate
+bases cover the 1,229 recipients reported in bulk run 47562. The dataset
+retains the source's original decimal text, workbook coordinates, row run,
+and value status. This release adds district-scope source rows.
+[Definitions, state report reconciliation and preparation](attendance-sources.md#refined-ada-on-summary-of-finances-line-1)
 
 ## Annual attendance for Texas, ESCs, districts and campuses
 

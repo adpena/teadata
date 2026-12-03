@@ -23,7 +23,23 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.197
+## Current normal data release 0.0.199
+
+This release adds 2026–27 Preliminary Summary of Finances Line 1 refined ADA
+from the two bulk estimate worksheets in run 47562. It preserves the original
+2025–26 inputs, the entity core and all existing native attachments. The
+normal manifest SHA-256 is
+`9d0247d602d776ff5d24e442b9a5fb62ed059d7fb8551ea8c88e626cc2aabbf0`.
+[Source inventory](source-integration-status-0.0.199.json) ·
+[Definitions and reconciliation](attendance-sources.md#refined-ada-on-summary-of-finances-line-1)
+
+## Normal data release 0.0.198
+
+This release adds two Census ACS school participation periods for all 254 Texas
+counties. [Source inventory](source-integration-status-0.0.198.json) ·
+[Definitions and replay](source-coverage.md#texas-county-participation)
+
+## Normal data release 0.0.197
 
 This release adds the Texas ACS calendar-year school participation source for
 2012–2019 and 2021–2025. It preserves the earlier entity core and every existing

@@ -394,6 +394,10 @@
     "31e5cf6227a46c76c10181493eed639b08b8e43830aa3a777f2a81dbd054f9ae": {
       "family": "sof_attendance",
       "references": {}
+    },
+    "d9fdd30b52f7e07dfefd3bc777a4acc1de755fcd895192f2dbfd09de40f099f6": {
+      "family": "sof_attendance",
+      "references": {}
     }
   }
 }

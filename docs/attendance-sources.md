@@ -306,8 +306,10 @@ percentage. October enrollment and membership count students. Apply each
 measure to the question it answers. [TEA Summary of Finances](https://tea.texas.gov/about-tea/state-funding/foundation-school-program/summary-finances) ·
 [TPRS glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
 
-The separately prepared December input projections use the same field names
-and retain one worksheet per estimate basis.
+The December input projections use the same field names and retain one
+worksheet per estimate basis. The 0.0.199 normal release includes the
+original November 2025–26 inputs and the 2026–27 inputs. The revised December
+2025–26 workbook remains separately staged under its own source identity.
 
 | Revision | Publisher status | Line 1 coverage per worksheet |
 | --- | --- | --- |
@@ -361,8 +363,9 @@ through `options.native_sources`. These two sources first appeared in the
 v0.0.154 parent and remain in v0.0.157; they are absent from v0.0.153. With the
 current pinned release selected, use the same lazy `entity.dataset(name)`, dataset
 dot path, `observations()` and `series()` planner as other sources. Explicit
-unavailable years fail; current chronic-absence latest is 2024–25 while SOF and
-population sources resolve to 2025–26. Region sources use their published region
+unavailable years fail. In 0.0.199 the latest refined ADA year is 2026–27,
+chronic absence is 2024–25, and attendance population is 2025–26.
+Region sources use their published region
 keys; a district entity does not become a region observation.
 
 DataFrames retain Arrow-backed decimals. CSV keeps exact text and uses the
