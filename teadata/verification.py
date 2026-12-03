@@ -1191,10 +1191,9 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
     )
 
     if native_acs_county_participation.reviewed_county_participation(release.manifest_sha256):
-        retained = _retained_store(release.path.parent / "provenance")
         return _NativeReview("ACS Texas county school participation",
-            partial(native_acs_county_participation.qualify_county_participation, release, retained),
-            partial(_native_record_evidence, release, retained, retained,
+            partial(native_acs_county_participation.qualify_county_participation, release, store),
+            partial(_native_record_evidence, release, store, store,
                     native_acs_county_participation.county_witness_roots(release)))
 
     if native_acs_school_participation.reviewed_acs_participation(release.manifest_sha256):
