@@ -42,6 +42,7 @@ The package includes one immutable normal-release URL and SHA-256 for
 access and export path, with source-specific years, populations and holds.
 The wheel contains the selector and contracts; data files remain demand-loaded.
 See the [exact coverage and release identity](docs/source-integration-status.md).
+Release 0.0.197 adds statewide ACS public school participation for Texas residents ages 5–17.
 Release 0.0.196 extends district and statewide TAPR all-student membership through 2024–25.
 Release 0.0.195 adds historical TAPR attendance and student membership. The
 [historical release notes](docs/data-releases.md#normal-data-release-00195)

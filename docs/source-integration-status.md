@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.196**. This is a
+The packaged selector identifies **normal data release 0.0.197**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.196.json), generated from
-the composed 0.0.196 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.197.json), generated from
+the composed 0.0.197 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 108 native attachments covering 68 dataset IDs and
-727 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 109 native attachments covering 69 dataset IDs and
+740 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `35c39c7242164d387e01102ee3fec3e02a9ecef79a2c084fab7a70cb94131819`.
+- Manifest: `db074354fc8ebee9b2545207050a21540cc7c02d711d22182925e774f5c54c49`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -19,6 +19,11 @@ access are separate statuses.
 The compact map store retains the same edition coverage and source revisions.
 It stores each shared district boundary once. Exact historical releases remain
 available under their previous pins.
+
+The Census Bureau's Texas public school participation attachment adds 13
+statewide calendar years. It is a survey of resident children ages 5–17.
+The TEA administrative enrollment and membership series remain separate.
+[Coverage, definitions and replay](source-coverage.md#texas-public-school-participation)
 
 ## Annual attendance for Texas, ESCs, districts and campuses
 

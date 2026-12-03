@@ -1,0 +1,245 @@
+{
+  "manifest_sha256": "8f432d50d9e2888eca135896d26fb187accd7c7ca794cd949af3e989ad144307",
+  "sources": {
+    "2012.geo": {
+      "bytes": 71498,
+      "retrieved_utc": "2026-12-03T17:46:55.776436+00:00",
+      "sha256": "c052c64fb6b504a1fbee2a6c6b152ea1211cc130941f22684da128a8691a4c13",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2012/data/1_year_seq_by_state/Texas/g20121tx.csv"
+    },
+    "2012.lookup": {
+      "bytes": 2132644,
+      "retrieved_utc": "2026-12-03T17:46:55.011934+00:00",
+      "sha256": "ca59b70dd6cdea7497d4b37dbbb65ec896159fe44abd8acd8858359a5f2e0197",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2012/documentation/1_year/user_tools/Sequence_Number_and_Table_Number_Lookup.txt"
+    },
+    "2012.zip": {
+      "bytes": 383847,
+      "retrieved_utc": "2026-12-03T17:46:55.661421+00:00",
+      "sha256": "c6607265ad52bae1650a5defd85ff2ef9825be42db47ea40e901133ac079bb6f",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2012/data/1_year_seq_by_state/Texas/20121tx0060000.zip"
+    },
+    "2013.geo": {
+      "bytes": 71831,
+      "retrieved_utc": "2026-12-03T17:46:55.739079+00:00",
+      "sha256": "b53b8cbe7133dcee07ab5c157bd6b7515a439b69fe5b5fd0aee6d149e0a20857",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2013/data/1_year_seq_by_state/Texas/g20131tx.csv"
+    },
+    "2013.lookup": {
+      "bytes": 2068726,
+      "retrieved_utc": "2026-12-03T17:46:04.825905+00:00",
+      "sha256": "f8fbeb1dfbb4ac521938f9022bce6ce5f873e0196108151e3e448223e11bbdc1",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2013/documentation/user_tools/ACS_1yr_Seq_Table_Number_Lookup.txt"
+    },
+    "2013.zip": {
+      "bytes": 379184,
+      "retrieved_utc": "2026-12-03T17:46:45.035439+00:00",
+      "sha256": "2c09a98d83f81e44370aff127887b6094465705e402a25b16399a944f572dcdc",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2013/data/1_year_seq_by_state/Texas/20131tx0057000.zip"
+    },
+    "2014.geo": {
+      "bytes": 72406,
+      "retrieved_utc": "2026-12-03T17:46:55.905766+00:00",
+      "sha256": "8d230adedd989e6cb961ae928a1126a80acbda9085326f14f6530fc8505ec53c",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/data/1_year_seq_by_state/Texas/g20141tx.csv"
+    },
+    "2014.lookup": {
+      "bytes": 1907089,
+      "retrieved_utc": "2026-12-03T17:46:04.820586+00:00",
+      "sha256": "b66f2b10bb932de964fad4f95466f6bc85190d181ff17578ebcf95eb910085ee",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/documentation/user_tools/ACS_1yr_Seq_Table_Number_Lookup.txt"
+    },
+    "2014.zip": {
+      "bytes": 381259,
+      "retrieved_utc": "2026-12-03T17:46:45.105560+00:00",
+      "sha256": "d4d873ea72652b4fbfb1b3153b8864cb8c62438bc4950e841f7add9234b46d05",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/data/1_year_seq_by_state/Texas/20141tx0052000.zip"
+    },
+    "2015.geo": {
+      "bytes": 72952,
+      "retrieved_utc": "2026-12-03T17:46:55.905324+00:00",
+      "sha256": "30e5c4c032f474f91a4ee9fdeca7bda5c85e03fd0bf585bdd98551d47dc61328",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2015/data/1_year_seq_by_state/Texas/g20151tx.csv"
+    },
+    "2015.lookup": {
+      "bytes": 1901019,
+      "retrieved_utc": "2026-12-03T17:46:04.830733+00:00",
+      "sha256": "ec33e9fadf4febd36864e8e9439cf31339e8bece91b32bdae8cdb7da60282e34",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2015/documentation/user_tools/ACS_1yr_Seq_Table_Number_Lookup.txt"
+    },
+    "2015.zip": {
+      "bytes": 383495,
+      "retrieved_utc": "2026-12-03T17:46:45.456242+00:00",
+      "sha256": "286c70ee3733f2023ee7c9586d2ddf062e340d8eda5a89b0f46230e22ab79d54",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2015/data/1_year_seq_by_state/Texas/20151tx0052000.zip"
+    },
+    "2016.geo": {
+      "bytes": 73324,
+      "retrieved_utc": "2026-12-03T17:46:55.751477+00:00",
+      "sha256": "683a7f0b7fa796dc2ba40ed82bdfdb03c27839965b0461c1f5326f670fab6a04",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2016/data/1_year_seq_by_state/Texas/g20161tx.csv"
+    },
+    "2016.lookup": {
+      "bytes": 1907695,
+      "retrieved_utc": "2026-12-03T17:46:04.825910+00:00",
+      "sha256": "36868b37a395e306a856140e34d4b945bb4a0cb5d6a99d8c8070a6f2b0936874",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2016/documentation/user_tools/ACS_1yr_Seq_Table_Number_Lookup.txt"
+    },
+    "2016.zip": {
+      "bytes": 382735,
+      "retrieved_utc": "2026-12-03T17:46:45.342633+00:00",
+      "sha256": "213406891ad6c2a2cb0364c1fc419e9686a5641aaa427a1b3e2590b01610c546",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2016/data/1_year_seq_by_state/Texas/20161tx0052000.zip"
+    },
+    "2017.geo": {
+      "bytes": 73850,
+      "retrieved_utc": "2026-12-03T17:46:55.906361+00:00",
+      "sha256": "88270ab67138099dd64d4f1169630a9cc5e52fd7c2fadc152f0fed2171cabfa6",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2017/data/1_year_seq_by_state/Texas/g20171tx.csv"
+    },
+    "2017.lookup": {
+      "bytes": 2005809,
+      "retrieved_utc": "2026-12-03T17:46:04.822497+00:00",
+      "sha256": "d35a4facf6b39902b4df0008072b8719ef97a195279ad93619ed0b4bc98b7d5b",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2017/documentation/user_tools/ACS_1yr_Seq_Table_Number_Lookup.txt"
+    },
+    "2017.zip": {
+      "bytes": 383049,
+      "retrieved_utc": "2026-12-03T17:46:45.017162+00:00",
+      "sha256": "374f717476befa8690f6dd43b4c652361110a0a50266c6fc15f825a09f6a7aaf",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2017/data/1_year_seq_by_state/Texas/20171tx0052000.zip"
+    },
+    "2018.dat": {
+      "bytes": 2216324,
+      "retrieved_utc": "2026-12-03T17:44:25.870290+00:00",
+      "sha256": "3ee1e798085e19e3ba7616cfc9a9465e9075c6dd4666cef58c5a4435454666d2",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2018/prototype/1YRData/acsdt1y2018-c14003.dat"
+    },
+    "2018.dict.json": {
+      "bytes": 261284,
+      "retrieved_utc": "2026-12-03T17:47:05.048373+00:00",
+      "sha256": "7151dc3d8c71a6bbe1e4c403d1304bc1814598f5664a8f5eb52d91801da45e3a",
+      "url": "https://api.census.gov/data/2018/acs/acs1/groups/C14003.json"
+    },
+    "2019.dat": {
+      "bytes": 2215935,
+      "retrieved_utc": "2026-12-03T17:44:26.190398+00:00",
+      "sha256": "5e4f0fff78a8fc0da3d941ec5372408ae1ddcd0133752cfc7f65e2d55965ec47",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/1YRData/acsdt1y2019-c14003.dat"
+    },
+    "2019.dict.json": {
+      "bytes": 261250,
+      "retrieved_utc": "2026-12-03T17:47:07.467936+00:00",
+      "sha256": "50128335ee9506fec71bbfe6257c2961ea4c4aa54c94aef61f1f156fc411193e",
+      "url": "https://api.census.gov/data/2019/acs/acs1/groups/C14003.json"
+    },
+    "2021.dat": {
+      "bytes": 2223102,
+      "retrieved_utc": "2026-12-03T17:43:21.870202+00:00",
+      "sha256": "17f21a6abf04fd921f36e7c31374828228fbff332bae58503515732eb8c499f8",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2021/table-based-SF/data/1YRData/acsdt1y2021-c14003.dat"
+    },
+    "2021.dict.json": {
+      "bytes": 267990,
+      "retrieved_utc": "2026-12-03T17:47:05.048670+00:00",
+      "sha256": "f27d2791fcc508ab8d7f0cce6352cd3b899ac86a0e03bc07b2379920332b7852",
+      "url": "https://api.census.gov/data/2021/acs/acs1/groups/C14003.json"
+    },
+    "2022.dat": {
+      "bytes": 2266143,
+      "retrieved_utc": "2026-12-03T17:43:21.619754+00:00",
+      "sha256": "d4e9b6a3bd1ba8e991e0f61e730a3235f0db827eb0db551e0ae5e6460cfa66c8",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2022/table-based-SF/data/1YRData/acsdt1y2022-c14003.dat"
+    },
+    "2022.dict.json": {
+      "bytes": 273244,
+      "retrieved_utc": "2026-12-03T17:47:05.134737+00:00",
+      "sha256": "3ff336d6a9b744c0557fe8de0e25d578e2001f0756eee6a3ab02da0bd58f2bce",
+      "url": "https://api.census.gov/data/2022/acs/acs1/groups/C14003.json"
+    },
+    "2023.dat": {
+      "bytes": 2261787,
+      "retrieved_utc": "2026-12-03T17:43:21.286012+00:00",
+      "sha256": "53cff5a58f3db09aa28aaf6dbe1e18b0811efd173072553713d456159ddc09ee",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/1YRData/acsdt1y2023-c14003.dat"
+    },
+    "2023.dict.json": {
+      "bytes": 275428,
+      "retrieved_utc": "2026-12-03T17:47:05.058287+00:00",
+      "sha256": "8a3b6ed3c309d151c9cdd77d83a03eebf7640f237bcdfb46bfdd6b1ce36b8498",
+      "url": "https://api.census.gov/data/2023/acs/acs1/groups/C14003.json"
+    },
+    "2024.age.dat": {
+      "bytes": 4001266,
+      "retrieved_utc": "2026-12-03T17:51:42.565004+00:00",
+      "sha256": "84db6a3a8eda54d882b9a5e6a5bb48864fcbb573a262127ed026ae5fb6d6953e",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/acsdt1y2024-b01001.dat"
+    },
+    "2024.age.json": {
+      "bytes": 287956,
+      "retrieved_utc": "2026-12-03T17:51:42.852550+00:00",
+      "sha256": "16a70b511baaa452445337f234ecc4f31b01324dbffe3e6b568b633a4fa3c78a",
+      "url": "https://api.census.gov/data/2024/acs/acs1/groups/B01001.json"
+    },
+    "2024.dat": {
+      "bytes": 2278915,
+      "retrieved_utc": "2026-12-03T17:43:21.740952+00:00",
+      "sha256": "0cc11f30ef4869298da008f91561811b75fdfee5fb1e8270365b5920b47ba19b",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/acsdt1y2024-c14003.dat"
+    },
+    "2024.detailed.dat": {
+      "bytes": 3880165,
+      "retrieved_utc": "2026-12-03T17:47:05.157613+00:00",
+      "sha256": "dc3a3f5673071e443ac57fa2203eddce08991f001db834887494894b9972eaca",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/acsdt1y2024-b14003.dat"
+    },
+    "2024.detailed.json": {
+      "bytes": 321826,
+      "retrieved_utc": "2026-12-03T17:47:07.468054+00:00",
+      "sha256": "f6c839e816f1fc718e88ce6540d4fe24be3e61b8e4ca88efc0fa2f06f414a871",
+      "url": "https://api.census.gov/data/2024/acs/acs1/groups/B14003.json"
+    },
+    "2024.dict.json": {
+      "bytes": 276296,
+      "retrieved_utc": "2026-12-03T17:47:05.051025+00:00",
+      "sha256": "693082f2414a1fae6396cdd2a49fc78dd105952c506d0863497c219ef197e9b6",
+      "url": "https://api.census.gov/data/2024/acs/acs1/groups/C14003.json"
+    },
+    "2025.age.dat": {
+      "bytes": 4054777,
+      "retrieved_utc": "2026-12-03T17:51:42.396725+00:00",
+      "sha256": "1cf0b23348d6bc0f3fbc64e0c6926d2827d10c5a0842142a2498f15305011d9b",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b01001.dat"
+    },
+    "2025.age.json": {
+      "bytes": 288688,
+      "retrieved_utc": "2026-12-03T17:51:42.698974+00:00",
+      "sha256": "7f6dbfd6b0c1b1b12a2ef82699a74be03609f4976fd2aaf580c3936b1c3dc99a",
+      "url": "https://api.census.gov/data/2025/acs/acs1/groups/B01001.json"
+    },
+    "2025.dat": {
+      "bytes": 2277543,
+      "retrieved_utc": "2026-12-03T17:43:21.308587+00:00",
+      "sha256": "620fa9ad6311a2d715c8bfab7d7aa0f1a1b4e10f410d0bb1c5a9d671278fa2d5",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-c14003.dat"
+    },
+    "2025.detailed.dat": {
+      "bytes": 3663931,
+      "retrieved_utc": "2026-12-03T17:47:05.019364+00:00",
+      "sha256": "1f9386349749f380db06cf01dbe73a6257539b3ceef0337b8137bbee6970eb41",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b14003.dat"
+    },
+    "2025.detailed.json": {
+      "bytes": 322558,
+      "retrieved_utc": "2026-12-03T17:47:05.186846+00:00",
+      "sha256": "203b915ac37480ad74e4f2582be586e79cdd70cfe6176cedc39b5bcce414e731",
+      "url": "https://api.census.gov/data/2025/acs/acs1/groups/B14003.json"
+    },
+    "2025.dict.json": {
+      "bytes": 277028,
+      "retrieved_utc": "2026-12-03T17:47:05.048500+00:00",
+      "sha256": "5b6cd3c53be7457db7ea1f84aa1904a4e6ebf752ecd7aea1693df62b71659dba",
+      "url": "https://api.census.gov/data/2025/acs/acs1/groups/C14003.json"
+    }
+  }
+}

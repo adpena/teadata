@@ -23,7 +23,16 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.196
+## Current normal data release 0.0.197
+
+This release adds the Texas ACS calendar-year school participation source for
+2012–2019 and 2021–2025. It preserves the earlier entity core and every existing
+native source attachment. The normal manifest SHA-256 is
+`db074354fc8ebee9b2545207050a21540cc7c02d711d22182925e774f5c54c49`.
+[Source inventory](source-integration-status-0.0.197.json) ·
+[Definitions and offline replay](source-coverage.md#texas-public-school-participation)
+
+## Normal data release 0.0.196
 
 The selected release adds district and statewide TAPR all-student membership
 for 2014–15 through 2024–25. Together with the earlier two editions, that

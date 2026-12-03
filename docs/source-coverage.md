@@ -785,3 +785,43 @@ crosswalk, workbooks, roster pages, and newsroom controls against the
 physical and public Arrow tables. The child was published in v0.0.146 and is
 attached to the [selected normal release](source-integration-status.md#qualified-native-coverage);
 the held non-university charter population remains excluded.
+
+### Texas public school participation
+
+The statewide ACS source covers 2012–2019 and 2021–2025 in calendar years. It
+retains Texas estimates and cell-specific 90% margins of error from Census
+Table C14003 for ages 5–9, 10–14, and 15–17, separately for public school,
+private school (including reported home schooling), and unenrolled residents.
+The survey covers enrollment in the three months before interview. Public
+school includes public charter schools. [Census Table C14003](https://data.census.gov/table/ACSDT1Y2025.C14003?g=040XX00US48)
+
+Select an exact `acs_state_school_participation` state edition through the
+release catalog, then use `release.table(key).select(...)`. This calendar-year
+source uses the native table API; `series()` and `observations()` select
+school-year measures. The share uses the sum of estimate codes 004–006 divided
+by the sum of codes 004–006, 013–015 and 022–024. Each numerator and denominator
+is derived from the same Census edition. A margin of error for the derived
+share is unavailable. Use the separately cataloged TEA statewide enrollment
+report for charter sectors as a share of public school enrollment.
+[Census comparison guidance for 2020](https://www.census.gov/programs-surveys/acs/guidance/comparing-acs-data/2020.html)
+
+The offline producer, `python -m teadata.scripts.build_acs_school_participation`,
+takes a folder of retained publisher files and a new output directory. Their
+URLs, recorded retrieval times and file hashes are pinned in the packaged
+`acs_school_participation.json` review record. The scientific verification checks
+all 234 literal cell values, source coordinates, and calendar periods. The
+2024 and 2025 point estimates also agree with same-edition B14003 and B01001.
+
+The [offline replay archive](https://github.com/adpena/teadata/releases/download/v0.0.197/acs-school-participation-replay-7c4a905df3e088977a2e5353a16fb538007c5bb1b3c23ae2d3c0e5990d4744b8.zip)
+contains the native manifest, its data and catalog files, and the retained
+Census objects and receipts. The archive SHA-256 is
+`7c4a905df3e088977a2e5353a16fb538007c5bb1b3c23ae2d3c0e5990d4744b8`.
+After checking the digest and extracting to `acs-replay/`, run the scientific
+check from the TEA Data 0.0.197 repository checkout.
+
+```sh
+uv run --offline --locked --extra scripts python -m teadata.verification \
+  --kind library --native-release acs-replay/release.json \
+  --native-pin 8f432d50d9e2888eca135896d26fb187accd7c7ca794cd949af3e989ad144307 \
+  --source-store acs-replay/provenance
+```

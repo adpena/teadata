@@ -1185,7 +1185,14 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         REVIEWED_STATE_DISTRICT_COURSES, qualify_reviewed_state_district_courses, reviewed_course_witnesses,
     )
 
-    from teadata import native_state_enrollment, native_tapr_membership, native_tapr_membership_history
+    from teadata import native_acs_school_participation, native_state_enrollment, native_tapr_membership, native_tapr_membership_history
+
+    if native_acs_school_participation.reviewed_acs_participation(release.manifest_sha256):
+        retained = _retained_store(release.path.parent / "provenance")
+        return _NativeReview("ACS Texas school participation",
+            partial(native_acs_school_participation.qualify_acs_participation, release, retained),
+            partial(_native_record_evidence, release, retained, retained,
+                    native_acs_school_participation.acs_witness_roots(release)))
 
     if release.manifest_sha256 == native_state_enrollment.MANIFEST:
         retained = _retained_store(release.path.parent / "provenance")
