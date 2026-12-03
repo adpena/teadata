@@ -4904,8 +4904,10 @@ data_sources:
           current CPSATOFC/DPSATOFC descriptions identify All Staff Total Full Time
           Equiv Count. Only those staff fields receive 2023-24; FTE is not headcount,
           the precise observation date is unspecified and unit stays unknown under
-          the existing unit vocabulary. No blanket period assignment is made to other
-          fields. '
+          the existing unit vocabulary. District DPETALLC is the 2023-24 fall
+          membership count, distinct from DPNTALLC enrollment. The district membership
+          counts and reporting district roster agree with the same-edition Snapshot.
+          No blanket period assignment is made to other fields. '
         references:
         - reference_id: csv_headers
           role: source_notes
@@ -4951,6 +4953,15 @@ data_sources:
           provenance_ids:
           - 27c1d3cebf8added00184ca8a86910dbfc47a1264d7fd216adb25499d1906595
           reviewed_sha256: f85b2ef340b07b721e12717fc0dc0f7f5e8290a022391e89de8b65664bdb860a
+        - reference_id: columns_source
+          role: schema
+          path: schemas/tapr--2024--student-profile-crosswalk.json
+          title: Reviewed complete 2024 student_profile source-only header/layout
+            and ordered dictionary-occurrence contract
+          status: available
+          provenance_ids:
+          - ad35fbfb33f9f9651c611863647c7e993dce2a4ea2518c387c8c29559b3d2120
+          reviewed_sha256: abb6196de760d6156af23d31f32b91ce3599350d8b53259feb60cb96b37792cd
         metrics:
           student_membership_attrition_all_students_percent:
             field: district_2024_student_membership_2022_23_attrition_all_students_percent
@@ -4973,6 +4984,13 @@ data_sources:
               start_year: 2023
               end_year: 2024
             unit: count
+          student_membership_all_students_count:
+            field: district_2024_student_membership_all_students_count
+            period:
+              kind: school_year
+              start_year: 2023
+              end_year: 2024
+            unit: count
       reader:
         profiles:
           source:
@@ -4981,15 +4999,6 @@ data_sources:
               scope: district
               tables:
                 student_profile: data/tapr/raw/2024 District Student Information.csv
-            references:
-            - reference_id: columns_source
-              role: schema
-              path: schemas/tapr--2024--student-profile-crosswalk.json
-              title: Reviewed complete 2024 student_profile source-only header/layout
-                and ordered dictionary-occurrence contract
-              status: available
-              provenance_ids: []
-              reviewed_sha256: abb6196de760d6156af23d31f32b91ce3599350d8b53259feb60cb96b37792cd
     2025:
       path: data/tapr/raw/district-STUD-2025-canonical.csv
       metadata:

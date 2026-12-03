@@ -45,15 +45,20 @@ def test_four_natural_source_leaves_are_complete_independent_and_have_no_default
         assert source.metadata.value_policy is None and not source.metadata.provenance_ids
         assert len({r['code'] for r in records}) == width == len({r['field'] for r in records})
         expected = {scope[0].upper() + suffix for suffix in ['PETATTP', 'PEMALLP', 'PNTALLC']} if family == 'student_profile' else {scope[0].upper() + 'PSATOFC'}
+        if scope == 'district' and family == 'student_profile':
+            expected.add('DPETALLC')
         assert {r['code'] for r in records if r['period'] != UNKNOWN} == expected
         for record in records:
             if record['code'] in expected:
                 assert record['period'] == (LAGGED if record['code'].endswith(('PETATTP', 'PEMALLP')) else REPORT)
         units = {name: metric.unit for name, metric in source.metadata.metrics.items()}
-        assert units == ({'student_membership_attrition_all_students_percent': 'percent',
-                          'student_membership_mobility_all_students_percent': 'percent',
-                          'student_enrollment_all_students_count': 'count'} if family == 'student_profile'
-                         else {'staff_all_staff_total_full_time_equiv_count': None})
+        expected_units = ({'student_membership_attrition_all_students_percent': 'percent',
+                           'student_membership_mobility_all_students_percent': 'percent',
+                           'student_enrollment_all_students_count': 'count'} if family == 'student_profile'
+                          else {'staff_all_staff_total_full_time_equiv_count': None})
+        if scope == 'district' and family == 'student_profile':
+            expected_units['student_membership_all_students_count'] = 'count'
+        assert units == expected_units
         assert source.metadata.notes and 'snapshot' in source.metadata.notes and 'FTE is not headcount' in source.metadata.notes
         assert all(r['period'] == UNKNOWN for r in records if r['disposition'] == 'identity')
         assert all(r['table'] == family for r in records)

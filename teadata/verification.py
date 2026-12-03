@@ -1185,12 +1185,18 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         REVIEWED_STATE_DISTRICT_COURSES, qualify_reviewed_state_district_courses, reviewed_course_witnesses,
     )
 
-    from teadata import native_state_enrollment
+    from teadata import native_state_enrollment, native_tapr_membership
 
     if release.manifest_sha256 == native_state_enrollment.MANIFEST:
         retained = _retained_store(release.path.parent / "provenance")
         return _NativeReview("statewide enrollment", partial(native_state_enrollment.qualify_state_enrollment, release, retained, store),
             partial(_native_record_evidence, release, retained, store, [native_state_enrollment.RECEIPT]))
+
+    if release.manifest_sha256 == native_tapr_membership.MANIFEST:
+        processing_store = _retained_store(release.path.parent / "provenance")
+        return _NativeReview("2023–24 district TAPR membership",
+            partial(native_tapr_membership.qualify_tapr_district_membership, release, processing_store, store),
+            partial(_native_record_evidence, release, processing_store, store, native_tapr_membership.PUBLISHER_ROOTS))
 
     if release.manifest_sha256 in REVIEWED_STATE_DISTRICT_COURSES:
         processing_store = _retained_store(release.path.parent / "provenance")

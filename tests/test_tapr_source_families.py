@@ -745,6 +745,28 @@ def test_latest_source_opt_ins_preserve_unaffected_preexisting_config():
                    'column_schema': retired_schema['path']},
     }}
     current['schema']['data_sources']['tepsac'] = ['csv']
+    district_student = current['data_sources']['district_tapr_student_profile'][2024]
+    metadata = district_student['metadata']
+    assert metadata['metrics'].pop('student_membership_all_students_count') == {
+        'field': 'district_2024_student_membership_all_students_count', 'unit': 'count',
+        'period': {'kind': 'school_year', 'start_year': 2023, 'end_year': 2024},
+    }
+    membership_basis = (
+        ' District DPETALLC is the 2023-24 fall membership count, distinct from DPNTALLC enrollment.'
+        ' The district membership counts and reporting district roster agree with the same-edition Snapshot.'
+    )
+    assert metadata['notes'].count(membership_basis) == 1
+    metadata['notes'] = metadata['notes'].replace(membership_basis, '')
+    schema = metadata['references'].pop()
+    assert schema['reference_id'] == 'columns_source' and schema['role'] == 'schema'
+    schema_id, = schema['provenance_ids']
+    observed_schema = ProvenanceStore(ROOT / 'provenance').read_record(schema_id)
+    assert observed_schema['dataset'] == 'district_tapr_student_profile:schema'
+    assert observed_schema['method'] == 'local_observation' and observed_schema['resolved_year'] == 2024
+    assert observed_schema['artifact']['sha256'] == schema['reviewed_sha256']
+    profile = district_student['reader']['profiles']['source']
+    assert 'references' not in profile
+    profile['references'] = [{**schema, 'provenance_ids': []}]
     # Freeze all remaining cd837181 content, including 2024 and legacy bindings.
     for scope in ('campus', 'district'):
         for family in ('student_staff_profile', 'student_profile'):
