@@ -1,0 +1,135 @@
+{
+  "inputs": {
+    "census-geography.txt": {
+      "bytes": 90707242,
+      "downloaded_at": "2026-12-03T19:34:52+00:00",
+      "resolved_url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/Geos20245YR.txt",
+      "sha256": "b87a1d1a4db9f826d0d133d20cbf7d011932f9ec2cfa74eacf8c9cf387aea344",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/Geos20245YR.txt"
+    },
+    "county-ethnicity-2019.csv": {
+      "bytes": 92197,
+      "sha256": "98ac4ce8d2a2e64bbb67307adaf7c7c081f915cc52a9bc0e986ac48c42bb0982",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=19&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2020.csv": {
+      "bytes": 92736,
+      "sha256": "c3732fb3718ceb2c76919c21fe1fb628cde7c651b3bedd4d427ff68e1560605f",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=20&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2021.csv": {
+      "bytes": 92722,
+      "downloaded_at": "2026-12-03T23:05:51.970580+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "73c638762571d1bac0f1cb4f24e5e738b3537ca1022a15ab16dd5c08cd05e045",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2022.csv": {
+      "bytes": 93737,
+      "downloaded_at": "2026-12-03T23:05:52.831126+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "67dfb5fd1346cf1898ef3f14d9d79b0fda209ffebb2942b2b97df445bf2d5b4d",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2023.csv": {
+      "bytes": 94371,
+      "downloaded_at": "2026-12-03T23:06:11.802884+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "8e9608eb33321f1941c959f95c6a426a35af446dc04ddbc7adb0c6182c5209be",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2024.csv": {
+      "bytes": 93807,
+      "downloaded_at": "2026-12-03T23:06:12.313856+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "88e5d94d180132526097afe79c2a9925625f8f1e3193bd35fe01d3f67245a7c5",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2025.csv": {
+      "bytes": 93881,
+      "downloaded_at": "2026-12-03T23:06:31.445945+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "008a098667db0865f4be36829bb3c4fc85649fc14dc34cf85f34af5376d07096",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-ethnicity-2026.csv": {
+      "bytes": 93343,
+      "downloaded_at": "2026-12-03T23:01:07.488125+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=so&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "06c509ec9e3d17e8850e43ca7b245ab20cda2444f79f7e5a35383dd625d096d4",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=so&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "county-gender-2019.csv": {
+      "bytes": 23786,
+      "downloaded_at": "2026-12-03T23:16:38.415706+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=19&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "ce44a02ca505632fd4b914c1a58a5b766d6912757e698a99d09312e8bfe70027",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=19&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2020.csv": {
+      "bytes": 23866,
+      "downloaded_at": "2026-12-03T23:16:38.305373+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=20&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "bc8dc42a0d332240b8a39e1bf4b44f7889d6b14286ee7e02eb72b5127ec5306d",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=20&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2021.csv": {
+      "bytes": 23864,
+      "downloaded_at": "2026-12-03T23:16:56.382681+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "944c6050cd72e32a8fd083993ef5e0ce30ffbb4e59bbda5bf6abe3639fe7ef62",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2022.csv": {
+      "bytes": 23939,
+      "downloaded_at": "2026-12-03T23:16:56.671598+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "03151a11c4acd584f03fac4a552c3f14dbce82326d487b798846a34c70427c5b",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2023.csv": {
+      "bytes": 24135,
+      "downloaded_at": "2026-12-03T23:17:12.687972+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "03e3bff53ea057d593fdb8913a8ec309a83beb54707c190a43fa945db248304e",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2024.csv": {
+      "bytes": 24032,
+      "downloaded_at": "2026-12-03T23:17:12.997182+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "febc51ffa0e5a8e0f8f4973ed41b275996983ac1af47ec299ab828db6f449f4d",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2025.csv": {
+      "bytes": 24029,
+      "downloaded_at": "2026-12-03T23:17:27.717636+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "e3567cdc5de0989a29a2fe2f95ef6ba9067005da400309cb9ae5a04d8c9259cc",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "county-gender-2026.csv": {
+      "bytes": 24114,
+      "downloaded_at": "2026-12-03T23:17:27.837934+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=so&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "26b6b5ab8abcf359ea46157962f2edb3c7d26512b652321e6802f6023184bb34",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=so&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "esc-2012-13.pdf": {
+      "bytes": 1033068,
+      "sha256": "be84dfaaa62814c8ee71bbcdba74d07a62881d405b3e526d51197f984093a4fa",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2012-13.pdf"
+    },
+    "esc-2015-16.pdf": {
+      "bytes": 1405255,
+      "sha256": "91183c1cd5f62e6087ac12453a52a6e56015a2fa22be840de8cf487bdcc1963f",
+      "url": "https://tea.texas.gov/sites/default/files/enroll_2015-16.pdf"
+    },
+    "esc-2025-26.pdf": {
+      "bytes": 1396388,
+      "sha256": "e9e6dbb4b0f3ba278e5ade56ea962462faf363394b195843105757ec62ac9983",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf"
+    }
+  },
+  "schema_version": 1
+}

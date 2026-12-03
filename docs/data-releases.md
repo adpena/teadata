@@ -23,7 +23,15 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.199
+## Current normal data release 0.0.200
+
+Adds October public school enrollment for 253 reporting counties and all 20
+education service center regions. County counts cover 2018–19 through 2025–26.
+ESC counts cover 2002–03 through 2025–26. The core and existing finance and
+participation editions retain their exact revisions.
+[Coverage and provenance](source-coverage.md#county-and-esc-october-enrollment)
+
+## Normal data release 0.0.199
 
 This release adds 2026–27 Preliminary Summary of Finances Line 1 refined ADA
 from the two bulk estimate worksheets in run 47562. It preserves the original

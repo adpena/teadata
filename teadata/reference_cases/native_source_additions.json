@@ -398,6 +398,10 @@
     "d9fdd30b52f7e07dfefd3bc777a4acc1de755fcd895192f2dbfd09de40f099f6": {
       "family": "sof_attendance",
       "references": {}
+    },
+    "e6f2bd8e2ee9faba703804d927137ded52608567a6e10e85993df25c8b3e1c39": {
+      "family": "geography_enrollment",
+      "references": {}
     }
   }
 }

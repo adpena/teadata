@@ -6,6 +6,28 @@ editions, scopes and remaining gaps. That page and its immutable machine-readabl
 inventory are the authority for current coverage; this page explains source
 definitions, methodological limits and historical releases.
 
+## County and ESC October enrollment
+
+| Source dataset | Geography | Measurement years | Publisher and method |
+| --- | --- | --- | --- |
+| `peims_county_october_enrollment` | 253 reporting counties | 2018–19 through 2025–26 | TEA PEIMS Statewide County Totals. The gender and ethnicity reports agree for every county and ESC pair before pooling the counts into county totals. |
+| `tea_esc_october_enrollment` | All 20 ESC regions | 2002–03 through 2025–26 | TEA Enrollment in Texas Public Schools, Table 18 in the 2012–13 and 2015–16 editions and Table 22 in the 2025–26 edition. |
+
+Both expose `public_school_enrollment_count` through the pinned
+`DataRelease.series()` API with their respective scopes. County codes are Census
+FIPS identifiers. The publisher leaves Loving County unreported. The older
+county tabulations from 2012–13 through 2017–18 contain suppressed cells and
+countywide subtotals alongside regional components. Those editions remain
+outside the county total series. Counts from the ESC tables retain the
+original token, report edition, table, PDF page and region.
+
+Both series reconcile to TEA's independent statewide enrollment table for
+every admitted year. County enrollment and ACS enrollment among county
+residents measure separate populations.
+
+[PEIMS Student Enrollment reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html) ·
+[TEA Enrollment Trends](https://tea.texas.gov/data-reports/school-performance/accountability-research/enrollment-trends)
+
 Registration, acquisition, parsing, semantic qualification, release publication,
 query access and application adoption are separate stages. Neither a configured
 year nor a successful download establishes qualified coverage. Installing a newer

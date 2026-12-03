@@ -1,0 +1,368 @@
+"""Prepare and replay TEA October public school enrollment by county and ESC."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import csv
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
+from hashlib import sha256
+from importlib.metadata import version
+from importlib.resources import files
+import json
+from pathlib import Path
+import platform
+import re
+from shutil import which
+from subprocess import check_output
+from tempfile import TemporaryDirectory
+from typing import Any
+
+import pyarrow as pa
+
+from .analytical import write_leaf_artifact
+from .column_schema import source_schema_fingerprint
+from .dataset_metadata import ArtifactRef, DataPeriod, DatasetMetadata, EditionKey, ResolvedDataset
+from .manifest import BuildRecorder, ContractError, canonical_json, file_identity
+from .native_acs_county_participation import _county_roster
+from .native_state_enrollment import _count_column, _pdf_page
+from .provenance import ProvenanceStore
+from .release import DataRelease, _install_candidate, publish_release
+from .teadata_config import load_config_bytes
+
+COUNTY = "peims_county_october_enrollment"
+ESC = "tea_esc_october_enrollment"
+FIELD = "public_school_enrollment_count"
+TABLE = "october_enrollment"
+_ESC_REPORTS = {
+    "2012-13": (18, 5, 2003, 2013),
+    "2015-16": (18, 5, 2006, 2016),
+    "2025-26": (22, 4, 2016, 2026),
+}
+_STATE_REPORT = "esc-2025-26.pdf"
+_ROSTER = "census-geography.txt"
+_POPULATION = "Texas public school students enrolled on the last Friday in October."
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ContractError(message)
+
+
+@dataclass(frozen=True, slots=True)
+class Projection:
+    dataset: str
+    scope: str
+    year: int
+    names: tuple[str, ...]
+    identifiers: str
+    title: str
+    notes: str
+    table: pa.Table
+
+
+def _registry() -> dict[str, Any]:
+    return json.loads(files("teadata").joinpath("reference_cases/geography_enrollment.json").read_bytes())["inputs"]
+
+
+def _school_year(year: int) -> str:
+    return f"{year-1}-{year%100:02d}"
+
+
+def _table(identifiers, codes, names, counts, raw, records, coordinates) -> pa.Table:
+    columns = {identifiers: pa.array(codes, type=pa.string())}
+    if names is not None:
+        columns["county_name"] = pa.array(names, type=pa.string())
+    columns.update({
+        FIELD: pa.array(counts, type=pa.int64()),
+        FIELD + "_raw": pa.array(raw, type=pa.string()),
+        FIELD + "_status": pa.array(["observed"] * len(codes), type=pa.string()),
+        "publisher_record": pa.array(records, type=pa.int64()),
+        "publisher_locator": pa.array(coordinates, type=pa.string()),
+    })
+    return pa.table(columns)
+
+
+def _county_components(path: Path, year: int, grouping: str) -> Counter[tuple[str, str]]:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.reader(stream)
+        preamble = [next(rows, []) for _ in range(5)]
+        _require(preamble[2] == [f"PEIMS Student Enrollment Data for {year-1}-{year}"]
+                 and preamble[4] == ["YEAR", "REGION", "COUNTY NAME", grouping, "ENROLLMENT"],
+                 f"Unexpected {grouping.lower()} county report header in {year}.")
+        result: Counter[tuple[str, str]] = Counter()
+        seen = set()
+        for row in rows:
+            if not row:
+                continue
+            _require(len(row) == 5, f"Unexpected county report row width in {year}.")
+            label, region, county, group, token = row
+            cell = (region, county, group)
+            _require(label == f"{year-1}-{year}" and region in {f"{number:02d}" for number in range(1, 21)}
+                     and county.endswith(" COUNTY") and group != "" and cell not in seen
+                     and re.fullmatch(r"[0-9]+", token) is not None,
+                     f"Invalid or masked {grouping.lower()} county cell in {year}.")
+            seen.add(cell)
+            result[region, county] += int(token)
+    return result
+
+
+def _county_projection(paths: dict[str, Path], roster: dict[str, str], year: int, state_count: int) -> Projection:
+    ethnicity_name, gender_name = f"county-ethnicity-{year}.csv", f"county-gender-{year}.csv"
+    ethnicity = _county_components(paths[ethnicity_name], year, "ETHNICITY")
+    gender = _county_components(paths[gender_name], year, "GENDER")
+    _require(dict(ethnicity) == dict(gender), f"County and ESC components disagree across PEIMS tabulations in {year}.")
+    counts: Counter[str] = Counter()
+    for (_, name), count in ethnicity.items():
+        counts[name] += count
+    _require(counts.keys() == roster.keys() - {"LOVING COUNTY"} and sum(counts.values()) == state_count,
+             f"County coverage or publisher statewide headcount differs in {year}.")
+    ordered = sorted(counts, key=roster.__getitem__)
+    names = [name.title() for name in ordered]
+    codes = [roster[name] for name in ordered]
+    table = _table("county_fips", codes, names, [counts[name] for name in ordered], [None] * len(codes),
+                   [None] * len(codes), [f"{name}, all reporting ESC components" for name in ordered])
+    return Projection(COUNTY, "county", year, (ethnicity_name, gender_name, _ROSTER, _STATE_REPORT), "county_fips",
+                      "PEIMS October enrollment by reporting county", _POPULATION + " Within each county, the same "
+                      "ESC component totals were verified in the ethnicity and gender reports. Loving County is "
+                      "missing from the publisher tables. County codes come from the Census FIPS reference.", table)
+
+
+def _esc_cells(path: Path, report: str, tool: str) -> dict[tuple[int, int], tuple[str, str, int]]:
+    table, width, first, last = _ESC_REPORTS[report]
+    text = check_output([tool, "-layout", "-enc", "UTF-8", str(path), "-"], encoding="utf-8", timeout=40)
+    cells: dict[tuple[int, int], tuple[str, str, int]] = {}
+    locations: set[int] = set()
+    for page, section in enumerate(text.split("\f"), 1):
+        if not re.search(rf"^Table {table}(?: \(continued\))?$", section, re.M):
+            continue
+        pattern = r"^Year[ \t]+\(N\).+$" if width == 4 else r"^Year[ \t]+Number[ \t]+Percent.+$"
+        sections = re.split(pattern, section, flags=re.M)
+        for preceding, block in zip(sections[:-1], sections[1:], strict=True):
+            header = preceding.splitlines()[-4:]
+            if width == 4:
+                labels = sorted((match.start(), int(match[1])) for line in header
+                                for match in re.finditer(r"\bRegion (\d{1,2})\b", line))
+                columns = tuple(region for _, region in labels)
+                regions = columns[::2]
+                _require(len(columns) == width * 2 and regions == columns[1::2],
+                         f"Unpaired modern ESC region headings on PDF page {page}.")
+            else:
+                regions = tuple(map(int, re.findall(r"\b(\d{1,2})\s+[–-]\s+(?=[A-Za-z])", header[-1])))
+            _require(len(regions) == len(set(regions)) == width and not locations.intersection(regions)
+                     and all(1 <= region <= 20 for region in regions),
+                     f"Unexpected ESC region headings on PDF page {page}.")
+            locations.update(regions)
+            years = set()
+            for line in block.splitlines():
+                fields = line.split()
+                if not fields or not re.fullmatch(r"20\d\d-\d\d", fields[0]):
+                    continue
+                year = int(fields[0][:4]) + 1
+                _require(fields[0] == _school_year(year) and year not in years and len(fields) == 1 + width * 2,
+                         f"Unexpected ESC enrollment row on PDF page {page}.")
+                years.add(year)
+                for offset, region in enumerate(regions):
+                    index = (year, region)
+                    cells[index] = (fields[1 + offset * 2], fields[2 + offset * 2], page)
+            _require(years == set(range(first, last + 1)), f"Incomplete ESC table block in {report}.")
+    _require(locations == set(range(1, 21)) and len(cells) == 220, f"Unexpected ESC coverage for report {report}.")
+    return cells
+
+
+def _replay(paths: dict[str, Path]) -> tuple[Projection, ...]:
+    tool = which("pdftotext")
+    if not tool:
+        raise ContractError("Enrollment source replay requires Poppler pdftotext.")
+    state = _count_column(_pdf_page(tool, paths[_STATE_REPORT], 18), 2, 1988)
+    state_counts = {year: int(count.replace(",", "")) for year, count in state.items()}
+    roster = {name.removesuffix(", Texas").upper(): code[-5:]
+              for code, name in _county_roster(paths[_ROSTER], 2024).items()}
+    _require(len(roster) == 254 and all(name.endswith(" COUNTY") for name in roster), "Invalid county FIPS reference.")
+    result = [_county_projection(paths, roster, year, state_counts[year]) for year in range(2019, 2027)]
+    cells: dict[tuple[int, int], tuple[str, str, int, str]] = {}
+    overlaps = 0
+    for report in _ESC_REPORTS:
+        for key, (count, share, page) in _esc_cells(paths[f"esc-{report}.pdf"], report, tool).items():
+            if key in cells:
+                _require(cells[key][0] == count, f"Overlapping ESC editions disagree for {key}.")
+                overlaps += 1
+            cells[key] = count, share, page, report
+    _require(overlaps == 180 and len(cells) == 480, "ESC report overlap or combined coverage changed.")
+    for year in range(2003, 2027):
+        entries = [cells[year, region] for region in range(1, 21)]
+        reports = {cell[3] for cell in entries}
+        _require(len(reports) == 1, f"ESC year {year} combines report editions.")
+        report, = reports
+        counts = [int(cell[0].replace(",", "")) for cell in entries]
+        _require(sum(counts) == state_counts[year], f"ESC entries disagree with published Texas total for {year}.")
+        _require(all((Decimal(100 * count) / state_counts[year]).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+                     == Decimal(cell[1]) for count, cell in zip(counts, entries, strict=True)),
+                 f"ESC shares disagree with published figures for {year}.")
+        table_id = _ESC_REPORTS[report][0]
+        table = _table("region_number", [f"{i:02d}" for i in range(1, 21)], None, counts, [cell[0] for cell in entries],
+                       [cell[2] for cell in entries],
+                       [f"Table {table_id}, PDF page {cell[2]}, ESC {region}, {_school_year(year)}, Number"
+                        for region, cell in enumerate(entries, 1)])
+        names = tuple(dict.fromkeys((f"esc-{report}.pdf", _STATE_REPORT)))
+        result.append(Projection(ESC, "region", year, names, "region_number",
+            f"Enrollment in Texas Public Schools, {report}, Table {table_id}",
+            _POPULATION + f" The original {report} edition publishes enrollment for the districts served by each ESC.",
+            table))
+    return tuple(result)
+
+
+def _inputs(root: Path) -> dict[str, Path]:
+    records = _registry()
+    paths = {name: root / name for name in records}
+    for name, path in paths.items():
+        identity = file_identity(path)
+        spec = records[name]
+        _require(identity["sha256"] == spec["sha256"] and identity["size_bytes"] == spec["bytes"],
+                 f"Publisher source bytes differ from the reviewed enrollment input {name}.")
+    return paths
+
+
+def _metadata(spec: Projection, period: DataPeriod, registry: dict, inputs: tuple[str, ...]) -> dict:
+    publisher_url = registry[spec.names[0]]["url"]
+    return {
+        "title": spec.title, "publisher": "Texas Education Agency", "source_url": publisher_url,
+        "version": str(spec.year), "period": period.to_dict(), "notes": spec.notes,
+        "metrics": {FIELD: {"field": FIELD, "period": period.to_dict(), "unit": "count"}},
+        "references": [{"reference_id": f"input_{i}", "role": "source_notes", "url": registry[name]["url"],
+                        "reviewed_sha256": registry[name]["sha256"], "provenance_ids": [receipt]}
+                       for i, (name, receipt) in enumerate(zip(spec.names, inputs, strict=True), 1)],
+    }
+
+
+def prepare_geography_enrollment(inputs: Path, output: Path) -> Path:
+    """Materialize one sealed child from exact publisher inputs."""
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    paths = _inputs(inputs)
+    reviews = _replay(paths)
+    registry = _registry()
+    with TemporaryDirectory(prefix=".geography-enrollment-", dir=output.parent) as temporary:
+        stage = Path(temporary)
+        store = ProvenanceStore(stage / "provenance")
+        records: dict = {}
+        config_data: dict = {}
+        schemas: list[dict] = []
+        crosswalk = stage / "geography-enrollment-columns.json"
+        for projection in reviews:
+            dataset, year = projection.dataset, projection.year
+            names = projection.names
+            period = DataPeriod("school_year", year - 1, year)
+            acquired = []
+            for name in names:
+                info = registry[name]
+                when = datetime.fromisoformat(info["downloaded_at"]) if "downloaded_at" in info else None
+                descriptor = ResolvedDataset(dataset, "data", year, year, "", DatasetMetadata(
+                    title=projection.title, publisher="Texas Education Agency", version=str(year), source_url=info["url"]))
+                acquired.append(store.record_acquisition(paths[name], descriptor, downloaded_at=when,
+                    requested_url=info["url"] if when else None, resolved_url=info.get("resolved_url") if when else None))
+            acquisition_ids = tuple(acquired)
+            digests = [registry[name]["sha256"] for name in names]
+            records[dataset, year] = acquisition_ids, digests
+            label = "October public school enrollment"
+            code = "ENROLLMENT" if projection.scope == "county" else "Number"
+            schemas.append({"dataset": dataset, "edition": str(year), "source_only": True, "tables": [{
+                "table": TABLE, "metric_period": period.to_dict(), "input_sha256s": digests,
+                "source_schema_sha256": source_schema_fingerprint([label], [code]),
+                "fields": [{"code": code, "label": label, "field": FIELD, "position": 1, "disposition": "fact",
+                            "dictionary_status": "documented", "publisher_type": "integer", "publisher_description": label}],
+            }]})
+            config_data.setdefault(dataset, {})[str(year)] = {
+                "path": "provenance/objects/" + digests[0],
+                "metadata": _metadata(projection, period, registry, acquisition_ids),
+                "reader": {"profiles": {"source": {"column_schema": crosswalk.name}}},
+            }
+        crosswalk.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": schemas})+"\n")
+        crosswalk_id = store.record_acquisition(crosswalk, ResolvedDataset(
+            "reference:geography_enrollment_crosswalk", "reference", 2026, 2026, "",
+            DatasetMetadata(title="Geography enrollment field crosswalk")))
+        reference = {"reference_id": "field_crosswalk", "role": "schema", "path": crosswalk.name,
+                     "reviewed_sha256": file_identity(crosswalk)["sha256"], "provenance_ids": [crosswalk_id]}
+        for editions in config_data.values():
+            for edition in editions.values():
+                edition["metadata"]["references"].append(reference)
+        cfg = load_config_bytes(canonical_json({"year_min": 2003, "data_sources": config_data}).encode(),
+                                path=stage / "source-config.json")
+        recorder = BuildRecorder(cfg, store)
+        toolchain = {"python": platform.python_version(), "pyarrow": version("pyarrow")}
+        for projection in reviews:
+            dataset, year, table = projection.dataset, projection.year, projection.table
+            source = cfg.resolve_dataset(dataset, year, exact=True, reader_profile="source")
+            acquired, digests = records[dataset, year]
+            key = EditionKey(dataset, str(year), EditionKey.source_revision(tuple(digests)), projection.scope, TABLE,
+                             f"one row per {projection.identifiers}")
+            recipe = {"operation": "reconcile_tea_october_enrollment", "scope": projection.scope,
+                      "period_end": year, "population": _POPULATION}
+            support = {"fields": {FIELD: {"raw": FIELD + "_raw", "status": FIELD + "_status"}},
+                       "context": [column for column in (projection.identifiers, "county_name", "publisher_record", "publisher_locator")
+                                   if column in table.column_names]}
+            declared = recorder.leaf_contract(key, source, native_schema=table.schema.serialize().to_pybytes(),
+                columns=table.column_names, key_columns=[projection.identifiers], rows=table.num_rows, inputs=digests,
+                recipe=recipe, toolchain=toolchain, column_support=support)
+            contract = canonical_json(declared)
+            leaf = stage / (sha256(contract.encode()).hexdigest() + ".parquet")
+            artifact = write_leaf_artifact(leaf, table.to_batches(), contract=declared, batch_bytes=2**20)
+            receipt = store.record_processing(dataset=dataset, inputs=[*acquired, crosswalk_id], outputs={"leaf": leaf},
+                processor=__name__, code_version=recorder.processor_sha256,
+                parameters={"recipe": recipe, "leaf_contract_sha256": leaf.stem, "toolchain": toolchain},
+                validation={"state_reconciliation": True, "rows": table.num_rows})
+            ref = ArtifactRef(key, artifact["sha256"], artifact["size_bytes"], leaf.name, contract, receipt, "leaf")
+            recorder.record_edition(key, source, artifacts=[ref], acquisition_ids=acquired)
+        manifest = publish_release(stage, recorder.catalog(schema_version=4), schema_version=4)
+        release = DataRelease(manifest, offline=True)
+        release.verify()
+        _install_candidate(stage, output)
+    return output / "release.json"
+
+
+def retained_geography_enrollment(release: DataRelease, store: ProvenanceStore) -> list[str]:
+    return sorted(store.verify_record_closure([
+        release.catalog.artifact_ref(key).processing_id for key in release.catalog.to_dict()["artifacts"]]))
+
+
+def qualify_geography_enrollment(release: DataRelease, store: ProvenanceStore) -> dict[str, Any]:
+    """Replay the inputs and confirm each result and provenance route."""
+    _require(release.offline, "Select an offline geography enrollment release.")
+    registry = _registry()
+    physical = release.verify()
+    paths = {name: store.verify_artifact(source["sha256"]) for name, source in registry.items()}
+    projections = _replay(paths)
+    artifacts = [release.catalog.artifact_ref(key) for key in release.catalog.to_dict()["artifacts"]]
+    refs = {(ref.edition.dataset, int(ref.edition.edition)): ref for ref in artifacts}
+    _require(len(physical) == len(refs) == len(projections), "Geography enrollment edition coverage changed.")
+    for spec in projections:
+        ref = refs[spec.dataset, spec.year]
+        view = release.table(ref.edition)
+        original = view.provenance().to_dict()
+        inputs = [registry[name]["sha256"] for name in spec.names]
+        receipts = original["edition_acquisitions"]
+        _require(ref.edition.scope == spec.scope and ref.edition.table == TABLE
+                 and ref.contract["inputs"] == inputs
+                 and sorted(entry["artifact_sha256"] for entry in receipts) == sorted(inputs)
+                 and original["source"]["report_period"] == DataPeriod("school_year",spec.year-1,spec.year).to_dict(),
+                 "Geography enrollment edition bindings differ from reviewed inputs.")
+        _require(view.to_arrow().select(spec.table.column_names).replace_schema_metadata(None).equals(spec.table),
+                 "Geography enrollment native values differ from publisher replay.")
+    retained_geography_enrollment(release, store)
+    return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256, "build_id": release.build_id,
+            "county_rows": 8 * 253, "esc_rows": 24 * 20, "editions": len(projections)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    manifest = prepare_geography_enrollment(args.inputs.resolve(), args.output.resolve())
+    print(canonical_json(file_identity(manifest)))
+
+
+if __name__ == "__main__":
+    main()
