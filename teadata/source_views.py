@@ -1018,7 +1018,7 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
     columns = projected if include_support else fields
     if include_support and not restore_original_headers and (binding := artifact.entity_binding) is not None:
         columns = tuple(dict.fromkeys((*artifact.contract["key_columns"], binding.column, *columns)))
-    original_error = ("Original headers require a complete raw TAPR table, reviewed TAPR archive attendance or code-only RDA district table"
+    original_error = ("Original headers require a complete raw TAPR table, reviewed historical TAPR attendance or membership, or code-only RDA district table"
                       " or reviewed PEIMS course, College Credit or CTE workbook table")
     header_kinds = ()
     publisher_columns = None
@@ -1028,6 +1028,7 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
 
         from .analytical import _leaf_schema
         from .native_cte_workbooks import CTE_WORKBOOK_DATASETS, cte_workbook_export_contract
+        from .native_tapr_membership_history import is_historical_membership_projection, membership_export_contract
         from .peims_college_credit import DATASET as credit_dataset
         from .peims_course_sources import DATASET as course_dataset
         from .rda_native import NATIVE_DATASET as rda_dataset
@@ -1041,6 +1042,12 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
             selected = set(projected)
             headers = sorted((row for row in headers if row["field"] in selected),
                              key=lambda row: positions[row["field"]])
+            publisher_columns = tuple(row["field"] for row in headers)
+            columns = tuple(raw[field] for field in publisher_columns)
+            header_kinds = ("code",)
+        elif is_historical_membership_projection(edition):
+            raw = membership_export_contract(release, artifact)
+            headers = [row for row in headers if row["field"] in projected]
             publisher_columns = tuple(row["field"] for row in headers)
             columns = tuple(raw[field] for field in publisher_columns)
             header_kinds = ("code",)

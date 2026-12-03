@@ -1,0 +1,313 @@
+{
+  "source_manifest": "3b879311db93bbe366a96d746415a0bf90bb85da7a881192577d51e151d6bbca",
+  "editions": [
+    {
+      "year": 2015,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "66f7d184e4ca4b436a18a45e9a599b0ac7290993546601a81083230d79b90317",
+      "header_record": 1,
+      "column": 161,
+      "row_count": 1,
+      "witness": {
+        "data": "3d207f1989e5c93256cdeb4ea3ca08a7d298f0d9333ef22661f52ebe4aa5b6f2",
+        "layout": "e351c0524e4c97e511291eec63d045fcfd5726218d8a2790a5b200439386ae08"
+      }
+    },
+    {
+      "year": 2016,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "7c36ca4d3698811fd3269b14261477bfc9562273f4767aad2f5233df49719e19",
+      "header_record": 1,
+      "column": 171,
+      "row_count": 1,
+      "witness": {
+        "data": "8848c3849c033edd21aebd9e8b08bfee884d6dbfbf0f8c68572bde2b0438696c",
+        "layout": "ca33440bdbe0f31d37b9814c53ebef13a07659b7d69955977835ccd9be24d4ff"
+      }
+    },
+    {
+      "year": 2017,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "52ca961be6f25c745952f268ef3daa37a74909090d0d9a9fd7fe1062371bc2bb",
+      "header_record": 1,
+      "column": 184,
+      "row_count": 1,
+      "witness": {
+        "data": "acade232fb56a9b0768bcd63817bbf3ddb355fc2363ba36d23d4d7b7516b6e97",
+        "layout": "325068acd21dc5d386f75a99aff531245eff47fb98186d2afe66b314ca5a6791"
+      }
+    },
+    {
+      "year": 2018,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "27a5ed8f70489e43694dd185e0d7beb7c0d11593074eac70542f98582e861692",
+      "header_record": 1,
+      "column": 154,
+      "row_count": 1,
+      "witness": {
+        "data": "345d263628e6a9eb09e0da6d87d6efaec7c8e25b200f2b51dbe4b9b707a7c9db",
+        "layout": "22e7e6ca93c77371f1f78b69e0d5f013a6a62e949d3c9ec53671790a429385eb"
+      }
+    },
+    {
+      "year": 2019,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "8515bcd64c824980ee2f0730cffcd3d1a429e198d57507bcbbcf9b1f1f1f8805",
+      "header_record": 1,
+      "column": 154,
+      "row_count": 1,
+      "witness": {
+        "data": "0103907ee3c48c3763789f18baa170ef3669c7f5672af1910c1e8fb16185f655",
+        "layout": "0a0eb13f10cf74d38c26a087346aa7645cf33734d5f1d8804294f642a1e319d0"
+      }
+    },
+    {
+      "year": 2020,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "acfe034f5c3327eae8816c229a5b44f7241ead935916ceca8d18153547ae11bd",
+      "header_record": 1,
+      "column": 115,
+      "row_count": 1,
+      "witness": {
+        "data": "c6078a93fd8ad47d881774dceea6555c86dc62c8162be54f6a32d771ae4e08a2",
+        "layout": "5acb6e0e9a3424074b51bd676af5f4eef74951444644bd789fd8a28b792b6348"
+      }
+    },
+    {
+      "year": 2021,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "e39fd06ebf55d07c392d7eef7665b25327ba3b31c9a14d860abb8eebbaeac74f",
+      "header_record": 1,
+      "column": 119,
+      "row_count": 1,
+      "witness": {
+        "data": "04ddd64f21acbc7530a19b5f0e6be3321c17bbf02ad71b36596a8babb645a858",
+        "layout": "5a36fd79c4d09f4a14e7ed02643fd626f16a105412804c75c5d41146d16c9412"
+      }
+    },
+    {
+      "year": 2022,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "bcd50bad7fc48dc9cc0cc89a85ec3cc12295b8f7e329da86d0d7e9dad8fd36d0",
+      "header_record": 1,
+      "column": 125,
+      "row_count": 1,
+      "witness": {
+        "data": "4e398259e9b9ff4f43866cd6b989bf10672c8012c2d9904dae4dbd7fb2504a74",
+        "layout": "8e75a6b615864445046f5f77cf2b28eb06c2aa1d6b037d10a5828a245c505123"
+      }
+    },
+    {
+      "year": 2023,
+      "scope": "state",
+      "dataset": "state_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "82ba944b7167eb99963af3ab9ea7ca2c86959b12216fb746ae875c52463befc4",
+      "header_record": 1,
+      "column": 119,
+      "row_count": 1,
+      "witness": {
+        "data": "21c43aff0b869e4a1e96bc8bdda6dec0a46d31ce5029c5783b77cd5603585bd1",
+        "layout": "26c4ffc28c571d7cbf6d224dbf09eac01ddf1ffdcd337190279744d41c8ac5f6"
+      }
+    },
+    {
+      "year": 2015,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "1eb0df08476ef69deb328d7c588a05456628a79a392823330119e9d5dc055786",
+      "header_record": 1,
+      "column": 40,
+      "row_count": 1219,
+      "witness": {
+        "data": "b4f6450aaea9a472ccc7e67f64f318feadc3064d414a3ddd2901fb2562af6303",
+        "layout": "af5d916bec2e3accfa8ad8ac7fea163fc72a62402cf89081711d424a405788df"
+      }
+    },
+    {
+      "year": 2016,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "2b340a977cbac1c633ca8e31cafdba4d2518f67174b7d1215ff2892d657f5511",
+      "header_record": 1,
+      "column": 48,
+      "row_count": 1207,
+      "witness": {
+        "data": "50eb963c2e2b428ce1843b7130e413099db1a3a2175eb5f72d99e084c7729609",
+        "layout": "cd6bfb6622f6736679be5ea806714a29e7f88633c162cdf84038744053c09d4e"
+      }
+    },
+    {
+      "year": 2017,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "3bc655d4fd465f61a437dcfff73f8e22ec46d7eec3a61115b8a5d7f886d38719",
+      "header_record": 1,
+      "column": 50,
+      "row_count": 1203,
+      "witness": {
+        "data": "e17f187efbf29476402777b55437026e7bbcdfbfb7147bd04f0c1948bae6f159",
+        "layout": "f9956b15398be178628a512103d040769844ff01494338beba6ddbd1265724f1"
+      }
+    },
+    {
+      "year": 2018,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "623cb6141409435239403f2d06de1b77828d16373e44077e2998d31c06ff147d",
+      "header_record": 1,
+      "column": 17,
+      "row_count": 1200,
+      "witness": {
+        "data": "74300cb47ade8bbd72a408e20b81ac244f0c2720f0967b2030baf6ec04210025",
+        "layout": "160fb48d520a0f136be2bb013d6a22502f181925cb268f360e1d711ae637780a"
+      }
+    },
+    {
+      "year": 2019,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "3f91d9d14b226c3773439db99cccfc04748a8d4491a990b873ba0f11e31c308b",
+      "header_record": 1,
+      "column": 17,
+      "row_count": 1201,
+      "witness": {
+        "data": "375874bb323a50691695ef0734abb73eb63906a956293594cca8339802a1d828",
+        "layout": "ee99c8b21965817d7cf82d774ec4201e47925b256f6ab04f4544985a4162e8bb"
+      }
+    },
+    {
+      "year": 2020,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "9c254cf4c5ee7f6f156a54d45775f16514fb6b154146e5aac1e9156f4ba810e3",
+      "header_record": 1,
+      "column": 57,
+      "row_count": 1202,
+      "witness": {
+        "data": "fc39a4507e2f070cc100f6b3554a764405788d55c0f8c60918adb5c7f034e0da",
+        "layout": "1e649802eb93e3ec30b7a299d5c8aa2e886f804f6c73f8a8b302223da8d426ea"
+      }
+    },
+    {
+      "year": 2021,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "b67d959034c9d14a0fe5bb60be2ab64539c2525dc08fc4bf98c9903ff60b0061",
+      "header_record": 1,
+      "column": 57,
+      "row_count": 1204,
+      "witness": {
+        "data": "ee489d0713e646b6972ea00d5273a3ac50e6e9c4655f2de7fb102a24cb241055",
+        "layout": "627cb89894609e59b14f157628bca3527dec60226b43c8b9a1177c2ad25c4ae5"
+      }
+    },
+    {
+      "year": 2022,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "18cc1fedda72135a28e01df60538f91f0f10d0255e7bfe7bb871eddc3434c86a",
+      "header_record": 1,
+      "column": 58,
+      "row_count": 1207,
+      "witness": {
+        "data": "98345745023020eff558060542ad1c206a9b62b3b6fa9cc1d849c619fded3185",
+        "layout": "ac28aed25ce48a1f5d1cc3ab2f8d0b737cfa5014e07b411adea89e0c834535a9"
+      }
+    },
+    {
+      "year": 2023,
+      "scope": "district",
+      "dataset": "district_tapr_student_staff_profile",
+      "field": "student_membership_all_students_count",
+      "acquisition": "4d74164d0be635c79e408876b07570a227105611de32e8e5bd943facc1f132dc",
+      "header_record": 1,
+      "column": 57,
+      "row_count": 1209,
+      "witness": {
+        "data": "3de8ce8ca57f6926f38b377790080dc88b10e26a9e7981f7431ab272574462d4",
+        "layout": "eeea61d26ce3a3eaed05d4b8fb24f4f6f1782c7abef0c7ff37d694965d2708d6"
+      }
+    },
+    {
+      "year": 2024,
+      "scope": "district",
+      "dataset": "district_tapr_student_profile",
+      "field": "district_2024_student_membership_all_students_count",
+      "acquisition": "7751ad5be1a4b99a80902d2d8370dbbfc4c4d7c620a1498b1ed965c0bf66aaa7",
+      "header_record": 2,
+      "column": 18,
+      "row_count": 1207,
+      "witness": {
+        "data": "40ab2981e10a46b533e4e02cfdbced102f40304dea218890864b4a5835d8bbe8",
+        "layout": "eda492a2d8b19e7caadc722f32bc48628df3ca4a675bab3acca8845839e8089d"
+      }
+    },
+    {
+      "year": 2025,
+      "scope": "district",
+      "dataset": "district_tapr_student_profile",
+      "field": "district_2025_student_membership_all_students_count",
+      "acquisition": "33adbe96b5c22986f6cd554f8978c3e2a75f5939641ce366d0b1b42e6f956eca",
+      "header_record": 2,
+      "column": 30,
+      "row_count": 1208,
+      "witness": {
+        "data": "54357c77575aefca40d35c66a73b79a8db083d57de459f0e9449f4533aab4e35",
+        "layout": "cf5afc364bc5d58297867ac83cb4f101d745245422d38d793c068f4423c8d393"
+      }
+    },
+    {
+      "year": 2024,
+      "scope": "state",
+      "dataset": "state_tapr_student_profile",
+      "field": "state_2024_student_membership_all_students_count",
+      "acquisition": "6e9623914a3d5f539b067be823573242e2dbe1e2faa5af4ef6f6217d487d9fce",
+      "header_record": 2,
+      "column": 1,
+      "row_count": 1,
+      "witness": {
+        "report": "6324e3d13aaba2e5706eead20945994a411a7f020f8135efd2ca744fc8288ef9"
+      }
+    },
+    {
+      "year": 2025,
+      "scope": "state",
+      "dataset": "state_tapr_student_profile",
+      "field": "state_2025_student_membership_all_students_count",
+      "acquisition": "8a16ea2c221f12d20a800d6eed5451a54c9833de5fd0ea5cdbafcb14ffbbda08",
+      "header_record": 2,
+      "column": 1,
+      "row_count": 1,
+      "witness": {
+        "data": "b6c611a026d8c896603b0e1c03a15241bca5d221a7026a439f7bf7920ec6e8e7",
+        "layout": "8b89c939a6ba6dc0e7de1fd6cfc1128d594fd1b9e68e61a4c29278148f2d233b"
+      }
+    }
+  ],
+  "qualified_manifest": "dd65713d7a463e1d1e5889e212495c299f740bd4dc218e9f9f766c6628ad6a0f"
+}

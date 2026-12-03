@@ -84,6 +84,30 @@ membership = release.series(
 membership.to_excel("texas-tapr-membership.xlsx")
 ```
 
+The historical membership producer also qualifies 22 district and Texas
+editions from 2014–15 through 2024–25. It adds only the all-student count.
+Each row keeps the publisher's literal, an observed status, and the original
+CSV record. It uses the separate TEA Snapshot district and Texas files as
+value checks, with the named TAPR Student Information report for Texas
+2023–24. The statewide observations come directly from TEA's Texas rows.
+The reviewed child is available for composition with the early editions.
+Release 0.0.195's package default continues to select the early editions.
+
+To rebuild with the exact retained inputs, pass the source composition hash
+and the stores holding the original acquisitions and processing receipts.
+
+```sh
+uv run --offline python -m teadata.scripts.build_tapr_membership_history \
+  SOURCE_RELEASE CHILD_DIRECTORY --source-sha256 SOURCE_SHA256 \
+  --source-store RETAINED_TAPR_STORE --source-store RETAINED_SNAPSHOT_STORE
+```
+
+The producer verifies publisher values and original-header CSV before
+exposing the child manifest. The [edition and evidence
+registry](../teadata/reference_cases/tapr_membership_history.json) records
+the exact inputs and reviewed native manifest. The source selection is
+separate from the TEA Data package default.
+
 ## Historical End-of-Course STAAR
 
 Version 0.0.187 adds 20 qualified combinations across five school years

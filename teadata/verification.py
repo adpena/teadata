@@ -1185,7 +1185,7 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         REVIEWED_STATE_DISTRICT_COURSES, qualify_reviewed_state_district_courses, reviewed_course_witnesses,
     )
 
-    from teadata import native_state_enrollment, native_tapr_membership
+    from teadata import native_state_enrollment, native_tapr_membership, native_tapr_membership_history
 
     if release.manifest_sha256 == native_state_enrollment.MANIFEST:
         retained = _retained_store(release.path.parent / "provenance")
@@ -1197,6 +1197,13 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         return _NativeReview("2023–24 district TAPR membership",
             partial(native_tapr_membership.qualify_tapr_district_membership, release, processing_store, store),
             partial(_native_record_evidence, release, processing_store, store, native_tapr_membership.PUBLISHER_ROOTS))
+
+    if native_tapr_membership_history.reviewed_membership_projection(release.manifest_sha256):
+        processing_store = _retained_store(release.path.parent / "provenance")
+        roots = native_tapr_membership_history.membership_witness_roots()
+        return _NativeReview("historical TAPR district and statewide membership",
+            partial(native_tapr_membership_history.qualify_tapr_membership_history, release, processing_store),
+            partial(_native_record_evidence, release, processing_store, processing_store, roots))
 
     if release.manifest_sha256 in REVIEWED_STATE_DISTRICT_COURSES:
         processing_store = _retained_store(release.path.parent / "provenance")
