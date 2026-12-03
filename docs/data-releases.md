@@ -23,7 +23,15 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.195
+## Current normal data release 0.0.196
+
+The selected release adds district and statewide TAPR all-student membership
+for 2014–15 through 2024–25. Together with the earlier two editions, that
+covers 2012–13 through 2024–25. The district and Texas counts retain the
+publisher literal, period, record, and acquisition. Other populations retain
+their edition-specific coverage. [Source inventory](source-integration-status-0.0.196.json)
+
+## Normal data release 0.0.195
 
 Adds TAPR attendance for 2012–13 through 2017–18 and TAPR student
 membership for 2012–13 and 2013–14 at Texas, education service center,

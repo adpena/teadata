@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.195**. This is a
+The packaged selector identifies **normal data release 0.0.196**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.195.json), generated from
-the composed 0.0.195 manifest and current source configuration on December 2,
+The [machine inventory](source-integration-status-0.0.196.json), generated from
+the composed 0.0.196 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 107 native attachments covering 68 dataset IDs and
-705 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 108 native attachments covering 68 dataset IDs and
+727 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `110948bf10fc8525ef58c5cfe8d2e4c04ecc4c748ffa9843f0dd9d0ac8aaab3f`.
+- Manifest: `35c39c7242164d387e01102ee3fec3e02a9ecef79a2c084fab7a70cb94131819`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -91,7 +91,7 @@ CSV record. It uses the separate TEA Snapshot district and Texas files as
 value checks, with the named TAPR Student Information report for Texas
 2023–24. The statewide observations come directly from TEA's Texas rows.
 The reviewed child is available for composition with the early editions.
-Release 0.0.195's package default continues to select the early editions.
+Release 0.0.196 includes this child alongside the 2012–13 and 2013–14 editions.
 
 To rebuild with the exact retained inputs, pass the source composition hash
 and the stores holding the original acquisitions and processing receipts.
