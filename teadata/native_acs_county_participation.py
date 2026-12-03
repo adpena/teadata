@@ -196,7 +196,7 @@ def materialize_acs_county_participation(inputs: Path, output: Path, *, year: in
             paths[name] = store.verify_artifact(source["sha256"])
         acquisitions = list(named_acquisitions.values())
         fields, table = _replay(paths, year)
-        mapping = stage / "b14003-columns.json"
+        mapping = stage / f"b14003-{edition}-columns.json"
         mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
             "dataset": DATASET, "edition": edition, "source_only": True, "tables": [{
                 "table": TABLE, "metric_period": period.to_dict(), "input_sha256s": digests,

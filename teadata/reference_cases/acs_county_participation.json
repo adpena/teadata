@@ -33,7 +33,7 @@
         "retrieved_utc": "2026-12-03T20:59:28+00:00"
       }
     },
-    "manifest_sha256": "4081d191cd76ed2941ef436e41407734e3d79ec5139b3359330409783b2fc645"
+    "manifest_sha256": "6ad49fc09d4b3591e7d69fdaa0e17f50e11abaac1a76bdc3ccc31c3626d228c0"
   },
   "2024": {
     "published_at": "2026-01-29",
@@ -69,6 +69,6 @@
         "retrieved_utc": "2026-12-03T19:34:52+00:00"
       }
     },
-    "manifest_sha256": "737f6f8c7ea4b53da57880164fb45b72c883d5b540479fea2851e1d00f7b243b"
+    "manifest_sha256": "384b20e4b1426067489abfcdb213fab7cbf89209cbd9806fcf88c3caa10dbf4b"
   }
 }
