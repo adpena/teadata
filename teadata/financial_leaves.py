@@ -195,7 +195,8 @@ def _package(archive: zipfile.ZipFile, *, literal: bool = False) -> tuple[dict[s
 
 
 def _sheet_frame(archive: zipfile.ZipFile, member: str, strings: list[str], *, header_row: int,
-                 codes: list[str], literal: bool = False, max_rows: int = MAX_ROWS) -> tuple[int, list[ET.Element]]:
+                 codes: list[str], literal: bool = False, max_rows: int = MAX_ROWS,
+                 max_columns: int | None = None) -> tuple[int, list[ET.Element]]:
     """Validate the original worksheet framing before either value reader runs."""
     root = _xml(archive, member, literal=literal)
     if (root.find(".//" + NS + "f") is not None or root.find(NS + "mergeCells/" + NS + "mergeCell") is not None
@@ -266,7 +267,7 @@ def _sheet_frame(archive: zipfile.ZipFile, member: str, strings: list[str], *, h
             observed.append(value)
     # Calamine omits styled-empty tails. Its complete native schema below must
     # still equal these exact labels; a populated unnamed column is not dropped.
-    if observed != codes or not 0 < len(codes) <= MAX_COLUMNS:
+    if observed != codes or not 0 < len(codes) <= (MAX_COLUMNS if max_columns is None else max_columns):
         raise ValueError("Financial publisher headers differ from the reviewed ordered fields")
     return numbers[-1] - header_row, rows
 

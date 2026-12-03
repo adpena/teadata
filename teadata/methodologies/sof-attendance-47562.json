@@ -1,0 +1,114 @@
+{
+  "definitions": {
+    "ADA_TOT_REFINED": "Refined Average Daily Attendance (ADA)"
+  },
+  "dictionary_origin_sha256": "b2f2bf67768fac93eac00ba9033cf5fa390d5bb34c6c17f62e8910e51583e432",
+  "dictionary_sha256": "386d37e3573a0de3e4f0da065f92328049419695abbeec8bcf84bf96497dfe23",
+  "edition": "47562",
+  "index_receipt": "6e0fcb1d52ac37a8f637b6bd6744dccec1036f4cb3141dd4db74b044fbda1fef",
+  "line_1_mapping": true,
+  "literal_goldens": [
+    {
+      "district": "001902",
+      "field": "inputs_lpe_ada_tot_refined",
+      "raw": "520.851",
+      "source_cell": "G2",
+      "table": "inputs_lpe"
+    },
+    {
+      "district": "227901",
+      "field": "inputs_lpe_ada_tot_refined",
+      "raw": "58267.421999999999",
+      "source_cell": "G1105",
+      "table": "inputs_lpe"
+    },
+    {
+      "district": "057829",
+      "field": "inputs_lpe_ada_tot_refined",
+      "raw": "1507.125",
+      "source_cell": "G265",
+      "table": "inputs_lpe"
+    },
+    {
+      "district": "220814",
+      "field": "inputs_lpe_ada_tot_refined",
+      "raw": "300",
+      "source_cell": "G1042",
+      "table": "inputs_lpe"
+    },
+    {
+      "district": "015950",
+      "field": "inputs_lpe_ada_tot_refined",
+      "raw": "0",
+      "source_cell": "G93",
+      "table": "inputs_lpe"
+    },
+    {
+      "district": "001902",
+      "field": "inputs_dpe_ada_tot_refined",
+      "raw": "520.851",
+      "source_cell": "G2",
+      "table": "inputs_dpe"
+    },
+    {
+      "district": "227901",
+      "field": "inputs_dpe_ada_tot_refined",
+      "raw": "58267.421999999999",
+      "source_cell": "G1105",
+      "table": "inputs_dpe"
+    },
+    {
+      "district": "057829",
+      "field": "inputs_dpe_ada_tot_refined",
+      "raw": "1507.125",
+      "source_cell": "G265",
+      "table": "inputs_dpe"
+    },
+    {
+      "district": "220814",
+      "field": "inputs_dpe_ada_tot_refined",
+      "raw": "300",
+      "source_cell": "G1042",
+      "table": "inputs_dpe"
+    },
+    {
+      "district": "015950",
+      "field": "inputs_dpe_ada_tot_refined",
+      "raw": "0",
+      "source_cell": "G93",
+      "table": "inputs_dpe"
+    }
+  ],
+  "max_columns": 258,
+  "notes": "Refined average daily attendance is the fractional funding attendance equivalent on Summary of Finances line 1. LPE and DPE are separate estimate bases. The statewide workbook contains recipient rows. It includes non-district entities. No publisher state total or campus attendance is available in this projection. This preliminary run can change and should not be read as a final attendance observation.",
+  "publication_run_id": "47562",
+  "publisher_release_status": "Preliminary",
+  "row_run_counts": {
+    "47363": 1,
+    "47562": 1228
+  },
+  "rows_per_table": 1229,
+  "tables": {
+    "inputs_dpe": {
+      "estimate_code": "1",
+      "fields": [
+        "ADA_TOT_REFINED"
+      ],
+      "precision": 21,
+      "scale": 15
+    },
+    "inputs_lpe": {
+      "estimate_code": "2",
+      "fields": [
+        "ADA_TOT_REFINED"
+      ],
+      "precision": 21,
+      "scale": 15
+    }
+  },
+  "unit": "attendance_equivalent",
+  "unit_definition": "Refined average daily attendance is the fractional funding attendance equivalent on Summary of Finances line 1.",
+  "workbook_receipt": "d2b9357f0b6e105d69091f09f2be75c902d7c8accb4590c8479cf3ff93cda3c1",
+  "workbook_sha256": "270b5baf408d55ae784851e03aad25517629da83b1713fabd89369a0004f8491",
+  "year": 2027
+}

@@ -16,6 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
     parser.add_argument("--dictionary-origin", type=Path)
+    parser.add_argument("--sof-revision", help="Select an exact reviewed SOF workbook revision.")
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
@@ -27,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if (args.expand_tapr_coverage or args.tapr_archive_year is not None) and args.family != "tapr":
         parser.error("TAPR coverage options apply only to TAPR")
+    if args.sof_revision is not None and args.family != "sof":
+        parser.error("--sof-revision applies only to SOF")
     from teadata.provenance import ProvenanceStore
 
     store = ProvenanceStore(args.store)
@@ -45,10 +48,16 @@ def main(argv: list[str] | None = None) -> int:
     elif args.family == "sof":
         if args.dictionary is None or args.dictionary_origin is None or args.intake is not None or args.intake_sha256 is not None:
             parser.error("SOF requires --dictionary, --dictionary-origin and a separate output")
-        from teadata.sof_attendance import materialize_sof_attendance
+        from teadata.sof_attendance import SOFAttendanceRevision, materialize_sof_attendance
+
+        try:
+            revision = (SOFAttendanceRevision(args.sof_revision) if args.sof_revision is not None
+                        else SOFAttendanceRevision.NOVEMBER_2026)
+        except ValueError:
+            parser.error(f"Choose a reviewed SOF revision: {', '.join(SOFAttendanceRevision)}")
 
         result = materialize_sof_attendance(store, dictionary=args.dictionary, dictionary_origin=args.dictionary_origin,
-                                           output=args.output)
+                                           output=args.output, revision=revision)
     else:
         if args.intake is None or args.intake_sha256 is None or args.dictionary is not None or args.dictionary_origin is not None:
             parser.error("Chronic absence requires --intake and --intake-sha256")

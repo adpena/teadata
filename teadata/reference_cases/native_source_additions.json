@@ -386,6 +386,14 @@
     "b2123b82b5762f0f71c49c76d2bb96a50891789a9c1b9a61f2e5b1c692fede0a": {
       "family": "sof_dpe",
       "references": {}
+    },
+    "adefa529aec5294e5b2f2199e7043288327a22338cbee7b961a9b7129d33c88d": {
+      "family": "sof_attendance",
+      "references": {}
+    },
+    "31e5cf6227a46c76c10181493eed639b08b8e43830aa3a777f2a81dbd054f9ae": {
+      "family": "sof_attendance",
+      "references": {}
     }
   }
 }

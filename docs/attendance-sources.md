@@ -261,12 +261,11 @@ preserve the original tokens, column positions and record numbers.
 
 ## SOF attendance equivalents
 
-The qualified `summary_of_finances_attendance` source projects only six selected
-attendance fields from the statewide 2025–26 bulk workbook, publication run
-47422, **Near Final**. It retains all 1,243 LEA rows in each original worksheet
-`inputs_lpe`, `inputs_dpe`, `outputs_lpe` and `outputs_dpe`, including charter
-school districts. Each worksheet's row-run distribution is preserved: a
-publication run does not mean every row was calculated in that run.
+The published November 2025–26 `summary_of_finances_attendance` edition projects
+six selected fields from statewide run 47422, **Near Final**. It retains all
+1,243 publisher rows in each of `inputs_lpe`, `inputs_dpe`, `outputs_lpe` and
+`outputs_dpe`. The rows include charter school districts and other recipients.
+Each worksheet retains the run used for each row.
 
 | Field suffix | Meaning | Availability in this source |
 | --- | --- | --- |
@@ -297,6 +296,48 @@ The new dictionary receipt is explicitly a **local re-observation**. Its origina
 download time was not recorded, and the later observation time is not presented
 as a download time. Original report/download receipts remain separately linked.
 
+### Refined ADA on Summary of Finances line 1
+
+TEA's report dictionaries map line 1 to `ADA_TOT_REFINED`. Use it for the
+funding attendance equivalent. Line 2 reports regular program ADA after the
+specified FTE deductions. Published TAPR/TPRS attendance rate reports how
+often students in grades 1–12 were present in their membership days as a
+percentage. October enrollment and membership count students. Apply each
+measure to the question it answers. [TEA Summary of Finances](https://tea.texas.gov/about-tea/state-funding/foundation-school-program/summary-finances) ·
+[TPRS glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
+
+The separately prepared December input projections use the same field names
+and retain one worksheet per estimate basis.
+
+| Revision | Publisher status | Line 1 coverage per worksheet |
+| --- | --- | --- |
+| `47422-december-2026` | 2025–26 Near Final | 1,243 rows, seven blank and 27 observed zero. The original November Line 1 tokens agree exactly. 803 source rows moved from run 47223 to 47219. |
+| `47562` | 2026–27 Preliminary | 1,229 rows, 23 observed zero. One row carries run 47363. LPE and DPE agree on every Line 1 token in this revision. |
+
+The workbooks each include non-district recipients. Their rosters differ and
+the 2026–27 estimates are preliminary. A sum of the worksheets has that
+publisher roster and estimate basis. TEA's statewide viewer publishes a
+separate total. On December 3, 2026 the workbook sums matched the
+independently opened statewide reports for their respective runs to three
+decimal places. The same viewer offered newer statewide runs.
+
+| School year | Statewide report | LPE | Near Final or DPE |
+| --- | --- | ---: | ---: |
+| 2025–26 | [47422 Near Final](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47422&charters=N&format=html) | 4,975,024.377 | 4,970,459.775 |
+| 2025–26 | [47639 Near Final](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47639&charters=N&format=html) | 4,974,721.635 | 4,973,033.432 |
+| 2026–27 | [47562 Preliminary](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47562&charters=N&format=html) | 4,902,475.781 | 4,902,475.781 |
+| 2026–27 | [47605 Preliminary](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47605&charters=N&format=html) | 4,902,349.344 | 4,902,349.344 |
+
+The [regional and county ADA workbooks](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/average-daily-attendance-and-wealth-average-daily-attendance)
+directly publish area figures through 2025–26. The county workbook uses TEA
+county identifiers and contains 253 reported counties.
+
+The newer candidate contracts do not project unrelated allotments. The
+2025–26 December I&S DPE discrepancy remains tracked independently in
+[financial sources](financial-sources.md). Consult the selected release catalog
+to see whether it admits either input projection. The prior November release
+and receipts retain their original identities.
+
 ## Preparation, access and export
 
 Use the existing explicit preparation entry point with a retained provenance
@@ -310,6 +351,10 @@ uv run --extra scripts python -m teadata.scripts.refresh_attendance chronic \
   --store /path/to/provenance --intake /path/to/intake.json \
   --intake-sha256 '<exact intake SHA-256>' --output /path/to/new-attendance-child
 ```
+
+Pass `--sof-revision 47562` or `--sof-revision 47422-december-2026` with its
+exact workbook, dictionary and origin receipts to prepare the matching
+input projection. Omitting the option selects the original November workbook.
 
 The normal enrichment build attaches exact, independently qualified child pins
 through `options.native_sources`. These two sources first appeared in the
