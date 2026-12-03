@@ -855,8 +855,8 @@ teadata.native_acs_county_participation INPUTS NEW_OUTPUT --year 2019` or
 select `--year 2024`. Open the output
 with an explicit manifest SHA-256 and `offline=True`. Use the catalog to
 find `acs_county_school_participation` and its `county` edition, then query
-`release.table(key)`. This source is available as a locally built native
-table. It has no attachment in the packaged default release.
+`release.table(key)`. Release 0.0.198 attaches both exact county editions
+to the packaged default. Its entity core matches release 0.0.197.
 
 Texas Legislative Council RED635 describes under-18 residents from the
 2020 decennial Census on the named school district boundary vintage.

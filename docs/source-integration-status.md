@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.197**. This is a
+The packaged selector identifies **normal data release 0.0.198**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.197.json), generated from
-the composed 0.0.197 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.198.json), generated from
+the composed 0.0.198 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 109 native attachments covering 69 dataset IDs and
-740 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 111 native attachments covering 70 dataset IDs and
+742 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `db074354fc8ebee9b2545207050a21540cc7c02d711d22182925e774f5c54c49`.
+- Manifest: `2dfb1a0d4780d6d937ec64cfb5a44989fa73577431325fbef7c23fb999c88321`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -24,6 +24,11 @@ The Census Bureau's Texas public school participation attachment adds 13
 statewide calendar years. It is a survey of resident children ages 5–17.
 The TEA administrative enrollment and membership series remain separate.
 [Coverage, definitions and replay](source-coverage.md#texas-public-school-participation)
+
+The county ACS source adds two nonoverlapping five-year windows, 2015–2019
+and 2020–2024, for all 254 Texas counties. Each edition uses Census county
+FIPS and retains the literal B14003 estimates and margins of error.
+[County coverage and replay](source-coverage.md#texas-county-participation)
 
 ## Annual attendance for Texas, ESCs, districts and campuses
 
