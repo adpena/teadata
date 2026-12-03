@@ -825,3 +825,42 @@ uv run --offline --locked --extra scripts python -m teadata.verification \
   --native-pin 8f432d50d9e2888eca135896d26fb187accd7c7ca794cd949af3e989ad144307 \
   --source-store acs-replay/provenance
 ```
+
+#### Texas county participation
+
+The offline county producer covers all 254 counties in the 2015–2019 and
+2020–2024 ACS five-year releases. It uses Census county FIPS and an inclusive
+calendar-year range,
+reporting 18 original B14003 estimates and their 18 individual 90% margins
+of error per county. The public- and private-school categories describe the
+children who live in a county. Public includes charter schools. The estimate
+does not identify the district or the charter school a child attends.
+[Census table and definitions](https://data.census.gov/table/ACSDT5Y2024.B14003?g=040XX00US48.050XX)
+
+Each offline build checks 9,144 original cells through the native query,
+plus six age-by-sex population checks per county and for Texas against
+Census B01001. The Texas control uses the separate published Texas row.
+Per-cell raw text, status, publisher column and record number are retained.
+A derived participation share uses six public school estimates over all
+18 estimates from the same county and period. Individual margins of error
+do not establish the interval for this share. Compare nonoverlapping
+five-year windows. The statewide annual C14003 time series is separate.
+[Census comparison guidance](https://www.census.gov/programs-surveys/acs/guidance/estimates.html)
+
+The exact URLs, retrieval times, lengths and checksums for the five retained
+inputs per edition are in `teadata/reference_cases/acs_county_participation.json`.
+Save the five inputs using the filenames in that record. Build
+with `uv run --offline --locked --extra scripts python -m
+teadata.native_acs_county_participation INPUTS NEW_OUTPUT --year 2019` or
+select `--year 2024`. Open the output
+with an explicit manifest SHA-256 and `offline=True`. Use the catalog to
+find `acs_county_school_participation` and its `county` edition, then query
+`release.table(key)`. This source is available as a locally built native
+table. It has no attachment in the packaged default release.
+
+Texas Legislative Council RED635 describes under-18 residents from the
+2020 decennial Census on the named school district boundary vintage.
+It provides separate geography context. An ACS district residence rate
+requires verified school district geography and cannot be divided into
+attendance at individual charter LEAs.
+[Texas Legislative Council school district data](https://data.capitol.texas.gov/dataset/school-districts)

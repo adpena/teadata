@@ -501,6 +501,20 @@ def test_calendar_and_fiscal_periods_have_distinct_kinds():
         DataPeriod(kind="fiscal_year", start_year=2023, end_year=2024).label
         == "2023-2024"
     )
+    window = DataPeriod(kind="calendar_year_range", start_year=2020, end_year=2024)
+    assert DataPeriod.from_dict(window.to_dict()) == window
+    assert window.label == "2020-2024"
+
+
+@pytest.mark.parametrize("period", [
+    {"kind": "calendar_year_range", "start_year": 2024, "end_year": 2020},
+    {"kind": "calendar_year_range", "start_year": 2024, "end_year": 2024},
+    {"kind": "calendar_year_range", "start_year": 2020, "end_year": 2024, "year": 2024},
+    {"kind": "school_year", "start_year": 2020, "end_year": 2024},
+])
+def test_periods_reject_invalid_ranges(period):
+    with pytest.raises(ValueError):
+        DataPeriod.from_dict(period)
 
 
 def test_structured_paths_keep_file_type_validation():

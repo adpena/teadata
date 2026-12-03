@@ -528,18 +528,17 @@ class DataPeriod:
         if not isinstance(self.kind, str):
             raise ValueError("Reference period kind must be a string")
         fields = (self.start_year, self.end_year, self.year, self.as_of)
-        if self.kind in {"school_year", "fiscal_year"}:
+        if self.kind in {"school_year", "fiscal_year", "calendar_year_range"}:
             if (
                 type(self.start_year) is not int
                 or type(self.end_year) is not int
-                or self.end_year != self.start_year + 1
                 or not 1 <= self.start_year < self.end_year <= 9999
                 or self.year is not None
                 or self.as_of is not None
             ):
-                raise ValueError(
-                    f"{self.kind} requires consecutive start_year/end_year"
-                )
+                raise ValueError(f"{self.kind} requires increasing start_year/end_year and no other fields")
+            if self.kind != "calendar_year_range" and self.end_year != self.start_year + 1:
+                raise ValueError(f"{self.kind} requires consecutive start_year/end_year")
         elif self.kind == "calendar_year":
             if (
                 type(self.year) is not int
@@ -567,7 +566,7 @@ class DataPeriod:
 
     @property
     def label(self) -> str | None:
-        if self.kind in {"school_year", "fiscal_year"}:
+        if self.kind in {"school_year", "fiscal_year", "calendar_year_range"}:
             return f"{self.start_year}-{self.end_year}"
         if self.kind == "calendar_year":
             return str(self.year)

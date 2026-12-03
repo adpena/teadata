@@ -1,0 +1,74 @@
+{
+  "2019": {
+    "published_at": "2020-12-10",
+    "sources": {
+      "B14003.dat": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b14003.dat",
+        "sha256": "c1b70c48ffeb8bfa804f738fdb34e28ef158b8b9a7080ec62202673395234b1f",
+        "bytes": 106684500,
+        "retrieved_utc": "2026-12-03T20:59:29+00:00"
+      },
+      "B14003.json": {
+        "url": "https://api.census.gov/data/2019/acs/acs5/groups/B14003.json",
+        "sha256": "b54175798b420f3d0dde6c13977fdf17bdf2a09db0ef1a44b927add5458c2bf9",
+        "bytes": 264400,
+        "retrieved_utc": "2026-12-03T20:59:28+00:00"
+      },
+      "B01001.dat": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b01001.dat",
+        "sha256": "ea38f48e420b0d51658c3836aa2a1fcca7d97396ad607d7ecb58c3fb9dc3ca54",
+        "bytes": 188634900,
+        "retrieved_utc": "2026-12-03T20:59:30+00:00"
+      },
+      "B01001.json": {
+        "url": "https://api.census.gov/data/2019/acs/acs5/groups/B01001.json",
+        "sha256": "e72144e30bf0814d36d1e844dca4b5cff9dd9d3cf1d5e439ed146755c25eb077",
+        "bytes": 234276,
+        "retrieved_utc": "2026-12-03T20:59:28+00:00"
+      },
+      "geography": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/Geos20195YR.csv",
+        "sha256": "a11e047765ba003c6b49de8ec50d2e054befcb6a0b7f566693fefac3befe18a1",
+        "bytes": 101337142,
+        "retrieved_utc": "2026-12-03T20:59:28+00:00"
+      }
+    },
+    "manifest_sha256": "4081d191cd76ed2941ef436e41407734e3d79ec5139b3359330409783b2fc645"
+  },
+  "2024": {
+    "published_at": "2026-01-29",
+    "sources": {
+      "B14003.dat": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b14003.dat",
+        "sha256": "352cb5cfa0e47ed63486833fe9683752f4be200e7786f97ba1cc97435ecab2b3",
+        "bytes": 111594889,
+        "retrieved_utc": "2026-12-03T19:31:57+00:00"
+      },
+      "B14003.json": {
+        "url": "https://api.census.gov/data/2024/acs/acs5/groups/B14003.json",
+        "sha256": "b60079f41b1cbc048d0dcfda16cd642926c7833331f68dcd93639970f3f29664",
+        "bytes": 285388,
+        "retrieved_utc": "2026-12-03T19:31:56+00:00"
+      },
+      "B01001.dat": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01001.dat",
+        "sha256": "1637b18a96881b81e050df1cd3d5ac38a33208b9b69b40e1dbeb3c4e13718f0e",
+        "bytes": 200356282,
+        "retrieved_utc": "2026-12-03T20:48:12+00:00"
+      },
+      "B01001.json": {
+        "url": "https://api.census.gov/data/2024/acs/acs5/groups/B01001.json",
+        "sha256": "0f0422e346fdd3369363f040127fe61a3e35a47215755bcd300615bbfc7abcc6",
+        "bytes": 251518,
+        "retrieved_utc": "2026-12-03T20:48:09+00:00"
+      },
+      "geography": {
+        "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/Geos20245YR.txt",
+        "sha256": "b87a1d1a4db9f826d0d133d20cbf7d011932f9ec2cfa74eacf8c9cf387aea344",
+        "bytes": 90707242,
+        "retrieved_utc": "2026-12-03T19:34:52+00:00"
+      }
+    },
+    "manifest_sha256": "737f6f8c7ea4b53da57880164fb45b72c883d5b540479fea2851e1d00f7b243b"
+  }
+}
