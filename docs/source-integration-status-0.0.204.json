@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-12-04T13:06:58.013937+00:00",
+  "observed_at": "2026-12-04T13:09:55.045701+00:00",
   "generator": {
     "software_version": "0.0.204",
     "working_source_sha256": {
@@ -2600,8 +2600,8 @@
   "selected_catalog": {
     "schema_version": 1,
     "release": {
-      "source": "/Users/adpena/Projects/teadata/.local/attendance-district-delivery.iWheuzSj/public-assets/release.json",
-      "manifest_sha256": "df66b1e9481dee005c5d7de1ef29aea1f93c8794f04171a4d00ed4769b2ede01",
+      "source": "https://github.com/adpena/teadata/releases/download/v0.0.204/release.json",
+      "manifest_sha256": "b8bb9dd3db28d9cdecdc8e07c90b46292244b524312ef3069968990831cde376",
       "build_id": "02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35",
       "core_manifest_sha256": "8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02"
     },
@@ -9954,21 +9954,6 @@
         ]
       },
       {
-        "location": "native-0e991895188d6d7d790bdd8d1966541cad13407c80e40c5c1556b643ff453046.json",
-        "manifest_sha256": "0e991895188d6d7d790bdd8d1966541cad13407c80e40c5c1556b643ff453046",
-        "build_id": "32bf31389bdbedfa0f11773d6f58481709b25df49178768f55616966ed9b6566",
-        "editions": [
-          {
-            "dataset": "tprs_attendance_chronic_absence",
-            "edition": "2026",
-            "revision_sha256": "3962099ab92c63d8b7c0773debcd7b37f169cec63aac8196f8e0086e05548ae6",
-            "scope": "district",
-            "table": "district_attendance_2025",
-            "grain": "one publisher roster row per district_number"
-          }
-        ]
-      },
-      {
         "location": "native-2e62fb58db2c8afb9510c66feb6f385be8dd4439f6d5b71befa8c2bd4b317fc3.json",
         "manifest_sha256": "2e62fb58db2c8afb9510c66feb6f385be8dd4439f6d5b71befa8c2bd4b317fc3",
         "build_id": "9e62704ddf5a0f051cdd820b8bc396666c3d2fc08df132b17d3f9b3f7bd95ec5",
@@ -10167,6 +10152,21 @@
             "scope": "region",
             "table": "staar_all_grades",
             "grain": "one row per region_number"
+          }
+        ]
+      },
+      {
+        "location": "native-bc19fa99b7ddb56fdbb8afbf338bd0fdba55983024d84f47f59cf7a2746ed9ef.json",
+        "manifest_sha256": "bc19fa99b7ddb56fdbb8afbf338bd0fdba55983024d84f47f59cf7a2746ed9ef",
+        "build_id": "eb8bd83589b3d2d8147abd046c2a28bdf60847e9904d2cd2ce1c80861b09eb02",
+        "editions": [
+          {
+            "dataset": "tprs_attendance_chronic_absence",
+            "edition": "2026",
+            "revision_sha256": "3962099ab92c63d8b7c0773debcd7b37f169cec63aac8196f8e0086e05548ae6",
+            "scope": "district",
+            "table": "district_attendance_2025",
+            "grain": "one publisher roster row per district_number"
           }
         ]
       },

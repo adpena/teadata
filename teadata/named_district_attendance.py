@@ -215,7 +215,7 @@ def materialize_named_district_rates(store: ProvenanceStore, intake: Path,
             target.copy_record_from(store, receipt)
         hashes = [target.read_record(receipt)["artifact"]["sha256"] for receipt in report_receipts]
         fields = ("district_number", *_fields())
-        labels = ("District number in report title", "District", *_grid()["population_headers"])
+        labels = ["District number in report title", "District", *_grid()["population_headers"]]
         schema = stage / "named-district-attendance-columns.json"
         fields_spec = [{"position": index, "field": field, "code": label, "label": label,
                         "disposition": "identity" if index == 1 else "fact",
@@ -254,7 +254,7 @@ def materialize_named_district_rates(store: ProvenanceStore, intake: Path,
         }}}}).encode(), path=stage / "source-config.json")
         source = cfg.resolve_dataset(DATASET, 2026, exact=True, reader_profile="source")
         recorder = BuildRecorder(cfg, target)
-        key = EditionKey(DATASET, _EDITION, EditionKey.source_revision(hashes), "district", _TABLE, _GRAIN)
+        key = EditionKey(DATASET, _EDITION, EditionKey.source_revision(tuple(hashes)), "district", _TABLE, _GRAIN)
         recipe = {"operation": "named_district_rate_overlap", "measurement_school_year": _YEAR,
                   "intake_sha256": intake_sha256, "scope": "district"}
         toolchain = {"python": platform.python_version(), "pyarrow": version("pyarrow")}
