@@ -330,6 +330,23 @@ decimal places. The same viewer offered newer statewide runs.
 | 2026–27 | [47562 Preliminary](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47562&charters=N&format=html) | 4,902,475.781 | 4,902,475.781 |
 | 2026–27 | [47605 Preliminary](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47605&charters=N&format=html) | 4,902,349.344 | 4,902,349.344 |
 
+Release 0.0.201 provides the directly reported statewide values in
+`summary_of_finances_statewide_workbook_run_lpe`,
+`summary_of_finances_statewide_workbook_run_dpe` and
+`summary_of_finances_statewide_workbook_run_nf`. Select `refined_ada` with
+`scope="state"`. The three corresponding `later_run` datasets preserve
+the newer runs as distinct series. LPE is available in both school years.
+The 2025–26 statewide viewer labels its second column NF. The 2026–27
+viewer labels its second column DPE.
+
+The run-matched LPE and DPE series retain the hash of the exact reporting
+entity workbook used for the control. For 2025–26 LPE that is the retained
+November workbook from the released district input series. Replay validates
+the rendered report's exact run, status, Line 1 text and decimal values.
+The observation date describes when the rendered table was captured. A
+later statewide run has its own report and has no matching reporting entity
+workbook in this release.
+
 The [regional and county ADA workbooks](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/average-daily-attendance-and-wealth-average-daily-attendance)
 directly publish area figures through 2025–26. The county workbook uses TEA
 county identifiers and contains 253 reported counties.

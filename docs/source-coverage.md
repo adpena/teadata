@@ -10,20 +10,39 @@ definitions, methodological limits and historical releases.
 
 | Source dataset | Geography | Measurement years | Publisher and method |
 | --- | --- | --- | --- |
-| `peims_county_october_enrollment` | 253 reporting counties | 2018–19 through 2025–26 | TEA PEIMS Statewide County Totals. The gender and ethnicity reports agree for every county and ESC pair before pooling the counts into county totals. |
+| `peims_county_october_enrollment` | 253 reporting counties | 2012–13 through 2025–26 | TEA PEIMS Statewide County Totals. Earlier years use the publisher's countywide gender rows. Later years reconcile complete gender and ethnicity tabulations at county and ESC level. |
+| `peims_district_october_enrollment` | 1,228 reporting entities in 2012–13 and 1,227 in 2013–14, including 202 open enrollment charters each year | 2012–13 and 2013–14 | TEA PEIMS Statewide District Totals. The published female and male rows supply the total. Complete grade tabulations independently check 862 and 851 reporting entities, respectively. |
 | `tea_esc_october_enrollment` | All 20 ESC regions | 2002–03 through 2025–26 | TEA Enrollment in Texas Public Schools, Table 18 in the 2012–13 and 2015–16 editions and Table 22 in the 2025–26 edition. |
 
-Both expose `public_school_enrollment_count` through the pinned
-`DataRelease.series()` API with their respective scopes. County codes are Census
-FIPS identifiers. The publisher leaves Loving County unreported. The older
-county tabulations from 2012–13 through 2017–18 contain suppressed cells and
-countywide subtotals alongside regional components. Those editions remain
-outside the county total series. Counts from the ESC tables retain the
-original token, report edition, table, PDF page and region.
+Use `DataRelease.series()` with `public_school_enrollment_count` for counties
+and ESCs or `total_enrollment_count` for the two district editions. County
+codes use Census FIPS. The publisher leaves Loving County unreported. In
+2012–13 through 2017–18, the publisher's `/ALL` rows supply the countywide
+figures for counties reported in several ESCs. Where every component is published, the grade and ethnicity
+tabulations independently match the gender totals. The earlier PEIMS leaves retain
+the literal gender values and record numbers, and the district editions also
+retain each year's publisher name and charter status. A masked gender cell
+leaves the total suppressed for district 133905 in both editions. Counts from
+the ESC tables retain the original token, report edition, table, PDF page
+and region.
 
-Both series reconcile to TEA's independent statewide enrollment table for
+County and ESC series reconcile to TEA's independent statewide enrollment table for
 every admitted year. County enrollment and ACS enrollment among county
 residents measure separate populations.
+
+To reproduce the earlier county and district editions and direct Texas SOF
+values, extract `source-replay-0.0.201.tar.gz` into a new directory and use
+the source checkout for the exact release tag.
+
+```sh
+uv run --offline python -m teadata.native_geography_enrollment --historical \
+  --inputs replay/inputs --output /absolute/path/to/new-child
+```
+
+The producer verifies each input against the packaged registry, checks
+the original counts, including suppression, and writes a local child.
+Building a new child records the current processor and toolchain. The
+published child remains the pinned evidence for analyses citing 0.0.201.
 
 [PEIMS Student Enrollment reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html) ·
 [TEA Enrollment Trends](https://tea.texas.gov/data-reports/school-performance/accountability-research/enrollment-trends)

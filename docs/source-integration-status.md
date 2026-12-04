@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.200**. This is a
+The packaged selector identifies **normal data release 0.0.201**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.200.json), generated from
-the composed 0.0.200 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.201.json), generated from
+the composed 0.0.201 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 113 native attachments covering 72 dataset IDs and
-776 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 114 native attachments covering 79 dataset IDs and
+792 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `2b42423b3a10d537e665deb1ce5cf719f28de19cb9afafdbd29af64825dfcee0`.
+- Manifest: `0969e8380b4bdaebff79bac3d6db12a85db741b99f1ce46dad87079f6dbf3050`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -30,8 +30,13 @@ and 2020–2024, for all 254 Texas counties. Each edition uses Census county
 FIPS and retains the literal B14003 estimates and margins of error.
 [County coverage and replay](source-coverage.md#texas-county-participation)
 
-October TEA enrollment is available for 253 reporting counties from 2018–19
-through 2025–26 and for all 20 ESC regions from 2002–03 through 2025–26.
+October headcounts cover 253 reporting counties from 2012–13 through
+2025–26 and all 20 ESCs from 2002–03 through 2025–26. New PEIMS district
+editions complete the first two years of the all-student counts displayed
+in the Enrollment Explorer. The historical reports retain the district
+rosters, publisher names, charter classifications and suppressed cells.
+Direct statewide refined ADA is available in distinct SOF estimate series
+for 2025–26 and 2026–27.
 [Definitions and retained controls](source-coverage.md#county-and-esc-october-enrollment)
 
 Release 0.0.199 adds the 2026–27 Preliminary Summary of Finances Line 1
