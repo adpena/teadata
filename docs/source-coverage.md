@@ -302,13 +302,14 @@ programs of study and course participation are separate sources.
 
 - **STAAR.** The historical STAAR2 files retain every original field and
   publisher token. Selected rates matched 16 named HTML reports and 24
-  archival PDFs. An additional End-of-Course replay matched 3,360 rate
-  cells for 2018–19 and 2020–21 through 2022–23 across Texas, Region 13,
-  Austin ISD and Austin High School. It checked five courses, three
-  performance standards and 14 student groups in each report. These
-  cells are already present under their original STAAR2 field codes.
-  The replay covers one named report per scope and edition. The standard
-  End-of-Course view starts in 2023–24. For 2012–13 through 2016–17,
+  archival PDFs. The registered End-of-Course replay covers 3,960 rates
+  across 2017–18, 2018–19, and 2020–21 through 2022–23. It uses one named
+  Texas, Region 13, Austin ISD, and Austin High School report per edition.
+  The four later editions cover five courses, three standards and 14
+  student groups per report. The 2017–18 checks cover 10 groups per report.
+  These rates are queryable in the existing STAAR2 leaf under their
+  original field codes. The dedicated End-of-Course view with the reviewed
+  statewide comparison contract starts in 2023–24. For 2012–13 through 2016–17,
   acquisition added 20 separate STAAR1 files covering Texas, ESCs, districts,
   and campuses. Across 11 student groups, 1,012 selected cells matched the
   named Texas, Region 13, Austin ISD, and Austin High School reports. The
@@ -342,6 +343,28 @@ programs of study and course participation are separate sources.
   [2017–18 TAPR group definitions](https://rptsvr1.tea.texas.gov/perfreport/tapr/2018/download/taprhelp.html) ·
   [Advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/2018/download/DownloadData.html) ·
   [Rates-only download](https://rptsvr1.tea.texas.gov/perfreport/tapr/2018/xplore/DownloadSelData.html)
+
+  To retrieve the 2022–23 district Algebra I Approaches rate with the
+  original header, select the released STAAR2 leaf and the exact field.
+  The archived leaf retains publisher tokens as strings. The named report
+  replay binds `-1` to a suppressed display and empty or dot values to
+  a dash. This projection leaves those source tokens intact.
+
+  ```python
+  from teadata.release import DataRelease
+
+  release = DataRelease(
+      "https://github.com/adpena/teadata/releases/download/v0.0.204/release.json",
+      expected_sha256="b8bb9dd3db28d9cdecdc8e07c90b46292244b524312ef3069968990831cde376",
+  )
+  (edition,) = (
+      key for child in release.native_sources for key in child.editions
+      if key.dataset == "district_tapr_staar_all_grades" and key.edition == "2023"
+  )
+  rates = release.table(edition).select("dda00aa11s23r")
+  austin = rates.query("district_number in @ids", params={"ids": ["227901", "'227901"]}, record=True)
+  austin.to_csv_bundle("austin-algebra-i-2023.zip", restore_original_headers=True)
+  ```
 
   The historical middle standard for 2013–14 through
   2016–17 uses students tested in two or more subjects. The 2014–15 Texas
