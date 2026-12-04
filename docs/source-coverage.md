@@ -47,6 +47,38 @@ published child remains the pinned evidence for analyses citing 0.0.201.
 [PEIMS Student Enrollment reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html) ·
 [TEA Enrollment Trends](https://tea.texas.gov/data-reports/school-performance/accountability-research/enrollment-trends)
 
+## Historical economic status
+
+Use the `district_peims_economic_status` and `state_peims_economic_status`
+datasets with `DataRelease.series()`. The report covers fall enrollment in
+2012–13 and 2013–14. The economically disadvantaged count sums published
+counts for free meal eligibility, reduced price meal eligibility and other
+economic disadvantage. A component mask suppresses the derived count.
+Shares use the same report's disclosed enrollment total. An observed zero
+remains an observation. Historical district names, charter status, component
+tokens, report rows and the literal masked denominator are retained.
+
+The 2014–15 Economic Status report and PEIMS programs report agree for all
+1,123 jointly disclosed district subgroup counts and 1,115 jointly disclosed
+district totals. Both statewide observations agree, and TEA's annual enrollment
+report independently publishes the early statewide numerators. This comparison
+establishes continuity at the source transition. The two reports apply their
+own masking, so a distinct report may disclose a different set of cells.
+
+[TEA Economic Status reports](https://rptsvr1.tea.texas.gov/adhocrpt/adstc.html) ·
+[TEA annual enrollment report, Table 7](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2014-15.pdf#page=22)
+
+The same [replay archive](https://github.com/adpena/teadata/releases/download/v0.0.202/source-replay-0.0.202.tar.gz)
+contains the independent district control, both 2014–15 reports and the
+published [county and ESC ADA workbooks](attendance-sources.md#published-county-and-esc-ada).
+Extract it into a separate directory and run from the tagged source tree
+with Poppler installed.
+
+```sh
+uv run --offline python -m teadata.native_enrollment_comparison \
+  --inputs /absolute/path/to/replay/inputs --output /absolute/path/to/new-child
+```
+
 Registration, acquisition, parsing, semantic qualification, release publication,
 query access and application adoption are separate stages. Neither a configured
 year nor a successful download establishes qualified coverage. Installing a newer

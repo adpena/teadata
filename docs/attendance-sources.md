@@ -357,6 +357,26 @@ The newer candidate contracts do not project unrelated allotments. The
 to see whether it admits either input projection. The prior November release
 and receipts retain their original identities.
 
+## Published county and ESC ADA
+
+`tea_county_published_ada` and `tea_region_published_ada` each expose
+`refined_ada` for the 2025–26 school year. The source totals describe
+funding recipients as grouped in their published areas. The library preserves
+the original workbook tokens and decimal values. Comparison checks at three
+decimals reproduce every published area total. All 1,232 jointly disclosed
+district and charter detail cells agree with the November district workbook.
+Four district workbook zeros have absent area detail cells.
+
+The 253 reporting counties and 20 ESCs each sum at three decimals to the
+direct Texas Near Final figure, 4,970,459.775. Loving County is absent.
+The district and county workbook and district and region workbook assign
+different year labels to the same pair of values for 1,260 districts in
+2005–06 and 2006–07. This release admits the qualified 2025–26 observations.
+The older assignments need an authoritative historical control.
+
+[TEA county and region workbooks](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/average-daily-attendance-and-wealth-average-daily-attendance) ·
+[Texas Near Final run 47422](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47422&charters=N&format=html)
+
 ## Preparation, access and export
 
 Use the existing explicit preparation entry point with a retained provenance

@@ -52,6 +52,15 @@ def _require(condition: bool, message: str) -> None:
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectedMetric:
+    field: str
+    code: str
+    label: str
+    unit: str
+    publisher_type: str
+
+
+@dataclass(frozen=True, slots=True)
 class Projection:
     dataset: str
     scope: str
@@ -66,6 +75,17 @@ class Projection:
     unit: str = "count"
     publisher_run: str = ""
     publisher_status: str = ""
+    table_name: str = TABLE
+    operation: str = ""
+    metrics: tuple[ProjectedMetric, ...] = ()
+
+    @property
+    def metric_specs(self) -> tuple[ProjectedMetric, ...]:
+        if self.metrics:
+            return self.metrics
+        label = "Refined Average Daily Attendance (ADA)" if self.publisher_run else "October public school enrollment"
+        code = self.publisher_code or ("ENROLLMENT" if self.scope == "county" else "Number")
+        return (ProjectedMetric(self.field, code, label, self.unit, "decimal" if self.publisher_run else "integer"),)
 
 
 def _registry(*, historical: bool = False) -> dict[str, Any]:
@@ -235,7 +255,8 @@ def _metadata(spec: Projection, period: DataPeriod, registry: dict, inputs: tupl
     result = {
         "title": spec.title, "publisher": "Texas Education Agency", "source_url": publisher_url,
         "version": str(spec.year), "period": period.to_dict(), "notes": spec.notes,
-        "metrics": {spec.field: {"field": spec.field, "period": period.to_dict(), "unit": spec.unit}},
+        "metrics": {metric.field: {"field": metric.field, "period": period.to_dict(), "unit": metric.unit}
+                    for metric in spec.metric_specs},
         "references": [{"reference_id": f"input_{i}", "role": "source_notes", "url": registry[name]["url"],
                         "reviewed_sha256": registry[name]["sha256"], "provenance_ids": [receipt]}
                        for i, (name, receipt) in enumerate(zip(spec.names, inputs, strict=True), 1)],
@@ -262,7 +283,16 @@ def prepare_geography_enrollment(inputs: Path, output: Path, *, historical: bool
         raise FileExistsError(output)
     registry = _registry(historical=historical)
     paths = _inputs(inputs, registry)
-    reviews = _projections(paths, historical=historical)
+    return prepare_projection_bundle(paths, output, registry, _projections(paths, historical=historical),
+                                     publisher_replay=historical)
+
+
+def prepare_projection_bundle(
+    paths: dict[str, Path], output: Path, registry: dict[str, Any], reviews: tuple[Projection, ...],
+    *, publisher_replay: bool,
+) -> Path:
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
     with TemporaryDirectory(prefix=".geography-enrollment-", dir=output.parent) as temporary:
         stage = Path(temporary)
         store = ProvenanceStore(stage / "provenance")
@@ -281,17 +311,20 @@ def prepare_geography_enrollment(inputs: Path, output: Path, *, historical: bool
                 descriptor = ResolvedDataset(dataset, "data", year, year, "", DatasetMetadata(
                     title=projection.title, publisher="Texas Education Agency", version=str(year), source_url=info["url"]))
                 acquired.append(store.record_acquisition(paths[name], descriptor, downloaded_at=when,
-                    requested_url=info["url"] if when else None, resolved_url=info.get("resolved_url") if when else None))
+                    requested_url=info["url"] if when else None, resolved_url=info.get("resolved_url") if when else None,
+                    parameters=info.get("parameters")))
             acquisition_ids = tuple(acquired)
             digests = [registry[name]["sha256"] for name in names]
             records[dataset, year] = acquisition_ids, digests
-            label = "Refined Average Daily Attendance (ADA)" if projection.publisher_run else "October public school enrollment"
-            code = projection.publisher_code or ("ENROLLMENT" if projection.scope == "county" else "Number")
+            metrics = projection.metric_specs
             schemas.append({"dataset": dataset, "edition": str(year), "source_only": True, "tables": [{
-                "table": TABLE, "metric_period": period.to_dict(), "input_sha256s": digests,
-                "source_schema_sha256": source_schema_fingerprint([label], [code]),
-                "fields": [{"code": code, "label": label, "field": projection.field, "position": 1, "disposition": "fact",
-                            "dictionary_status": "documented", "publisher_type": "decimal" if projection.publisher_run else "integer", "publisher_description": label}],
+                "table": projection.table_name, "metric_period": period.to_dict(), "input_sha256s": digests,
+                "source_schema_sha256": source_schema_fingerprint([metric.label for metric in metrics],
+                                                                   [metric.code for metric in metrics]),
+                "fields": [{"code": metric.code, "label": metric.label, "field": metric.field,
+                            "position": position, "disposition": "fact",
+                            "dictionary_status": "documented", "publisher_type": metric.publisher_type,
+                            "publisher_description": metric.label} for position, metric in enumerate(metrics, 1)],
             }]})
             config_data.setdefault(dataset, {})[str(year)] = {
                 "path": "provenance/objects/" + digests[0],
@@ -315,15 +348,16 @@ def prepare_geography_enrollment(inputs: Path, output: Path, *, historical: bool
             dataset, year, table = projection.dataset, projection.year, projection.table
             source = cfg.resolve_dataset(dataset, year, exact=True, reader_profile="source")
             acquired, digests = records[dataset, year]
-            key = EditionKey(dataset, str(year), EditionKey.source_revision(tuple(digests)), projection.scope, TABLE,
+            key = EditionKey(dataset, str(year), EditionKey.source_revision(tuple(digests)), projection.scope, projection.table_name,
                              f"one row per {projection.identifiers}")
-            recipe = {"operation": "read_statewide_sof_line_1" if projection.publisher_run else "reconcile_tea_october_enrollment",
-                      "scope": projection.scope, "period_end": year,
-                      "population": "Texas funding attendance equivalents" if projection.publisher_run else _POPULATION}
-            field = projection.field
-            support = {"fields": {field: {"raw": field + "_raw", "status": field + "_status"}},
-                       "context": [column for column in table.column_names
-                                   if column not in {field, field + "_raw", field + "_status"}]}
+            is_ada = any(metric.unit == "attendance_equivalent" for metric in projection.metric_specs)
+            operation = projection.operation or ("read_statewide_sof_line_1" if is_ada else "reconcile_tea_october_enrollment")
+            recipe = {"operation": operation, "scope": projection.scope, "period_end": year,
+                      "population": "Texas funding attendance equivalents" if is_ada else _POPULATION}
+            fields = {metric.field: {"raw": metric.field + "_raw", "status": metric.field + "_status"}
+                      for metric in projection.metric_specs}
+            consumed = {*fields, *(column for support in fields.values() for column in support.values())}
+            support = {"fields": fields, "context": [column for column in table.column_names if column not in consumed]}
             declared = recorder.leaf_contract(key, source, native_schema=table.schema.serialize().to_pybytes(),
                 columns=table.column_names, key_columns=[projection.identifiers], rows=table.num_rows, inputs=digests,
                 recipe=recipe, toolchain=toolchain, column_support=support)
@@ -333,7 +367,7 @@ def prepare_geography_enrollment(inputs: Path, output: Path, *, historical: bool
             receipt = store.record_processing(dataset=dataset, inputs=[*acquired, crosswalk_id], outputs={"leaf": leaf},
                 processor=__name__, code_version=recorder.processor_sha256,
                 parameters={"recipe": recipe, "leaf_contract_sha256": leaf.stem, "toolchain": toolchain},
-                validation={"publisher_replay" if historical else "state_reconciliation": True,
+                validation={"publisher_replay" if publisher_replay else "state_reconciliation": True,
                             "rows": table.num_rows})
             ref = ArtifactRef(key, artifact["sha256"], artifact["size_bytes"], leaf.name, contract, receipt, "leaf")
             recorder.record_edition(key, source, artifacts=[ref], acquisition_ids=acquired)
@@ -355,9 +389,17 @@ def qualify_geography_enrollment(
     """Replay the inputs and confirm each result and provenance route."""
     _require(release.offline, "Select an offline geography enrollment release.")
     registry = _registry(historical=historical)
-    physical = release.verify()
     paths = {name: store.verify_artifact(source["sha256"]) for name, source in registry.items()}
-    projections = _projections(paths, historical=historical)
+    return qualify_projection_bundle(release, store, registry, _projections(paths, historical=historical),
+                                     publisher_replay=historical)
+
+
+def qualify_projection_bundle(
+    release: DataRelease, store: ProvenanceStore, registry: dict[str, Any], projections: tuple[Projection, ...],
+    *, publisher_replay: bool,
+) -> dict[str, Any]:
+    _require(release.offline, "Select an offline projection release.")
+    physical = release.verify()
     artifacts = [release.catalog.artifact_ref(key) for key in release.catalog.to_dict()["artifacts"]]
     refs = {(ref.edition.dataset, int(ref.edition.edition)): ref for ref in artifacts}
     _require(len(physical) == len(refs) == len(projections), "Geography enrollment edition coverage changed.")
@@ -369,7 +411,7 @@ def qualify_geography_enrollment(
         original = view.provenance().to_dict()
         inputs = [registry[name]["sha256"] for name in spec.names]
         receipts = original["edition_acquisitions"]
-        if historical:
+        if publisher_replay:
             source = original["source"]
             expected = _metadata(spec, DataPeriod("school_year", spec.year - 1, spec.year), registry,
                                  tuple("" for _ in spec.names))
@@ -385,7 +427,7 @@ def qualify_geography_enrollment(
                      and source.get("qualifiers") == expected.get("source_qualifiers")
                      and source.get("url") == expected["source_url"],
                      "Retained publisher title, method or estimate basis differs from source replay.")
-        _require(ref.edition.scope == spec.scope and ref.edition.table == TABLE
+        _require(ref.edition.scope == spec.scope and ref.edition.table == spec.table_name
                  and ref.contract["inputs"] == inputs
                  and sorted(entry["artifact_sha256"] for entry in receipts) == sorted(inputs)
                  and original["source"]["report_period"] == DataPeriod("school_year",spec.year-1,spec.year).to_dict(),

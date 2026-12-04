@@ -1,20 +1,26 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.201**. This is a
+The packaged selector identifies **normal data release 0.0.202**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.201.json), generated from
-the composed 0.0.201 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.202.json), generated from
+the composed 0.0.202 manifest and current source configuration on December 3,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 114 native attachments covering 79 dataset IDs and
-792 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 115 native attachments covering 83 dataset IDs and
+798 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `0969e8380b4bdaebff79bac3d6db12a85db741b99f1ce46dad87079f6dbf3050`.
+- Manifest: `958f06db365187070f91dafdb38090ee6e4bda1dbc2059600ccd9805cb33c759`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Two early PEIMS economic status editions add district and direct Texas fall
+enrollment counts for economically disadvantaged students. Both comparison
+operands preserve the detailed report's own masking. The 2025–26 county and
+ESC ADA workbooks add separate area funding series reconciled to Texas Near
+Final run 47422. See [methods and controls](source-coverage.md#historical-economic-status).
 
 The compact map store retains the same edition coverage and source revisions.
 It stores each shared district boundary once. Exact historical releases remain

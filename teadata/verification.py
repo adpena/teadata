@@ -1350,13 +1350,17 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         return _NativeReview("TPRS continuity", continuity_qualification,
             partial(retained_continuity_evidence, release, processing_store, expected_manifest_sha256=pin))
     if addition is not None and addition[0] in {"sof_attendance", "sof_dpe", "chronic_absence", "tapr_attendance",
-                                                 "geography_enrollment", "historical_enrollment"}:
+                                                 "geography_enrollment", "historical_enrollment", "enrollment_comparison"}:
         if addition[0] == "sof_attendance":
             from teadata.sof_attendance import qualify_sof_attendance as qualify, retained_sof_evidence as evidence
         elif addition[0] == "sof_dpe":
             from teadata.sof_dpe import qualify_sof_dpe as qualify, retained_sof_dpe_evidence as evidence
         elif addition[0] == "tapr_attendance":
             from teadata.native_tapr_attendance import qualify_tapr_attendance as qualify, retained_tapr_attendance_evidence as evidence
+
+        elif addition[0] == "enrollment_comparison":
+            from teadata.native_enrollment_comparison import qualify_enrollment_comparison as qualify
+            from teadata.native_geography_enrollment import retained_geography_enrollment as evidence
         elif addition[0] in {"geography_enrollment", "historical_enrollment"}:
             from teadata.native_geography_enrollment import (
                 qualify_geography_enrollment,

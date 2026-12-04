@@ -1,0 +1,226 @@
+{
+  "inputs": {
+    "ada-by-county.xlsx": {
+      "bytes": 394626,
+      "downloaded_at": "2026-12-03T22:14:08.475839+00:00",
+      "resolved_url": "https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/county-ada-report-2005-2026-0.xlsx",
+      "sha256": "96bc141b42de7b2057d66136f1521d5ea92cd02574ec15ca929030f27e584a0f",
+      "url": "https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/county-ada-report-2005-2026-0.xlsx"
+    },
+    "ada-by-region.xlsx": {
+      "bytes": 339651,
+      "downloaded_at": "2026-12-03T22:14:08.085217+00:00",
+      "resolved_url": "https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/region-ada-report-2005-2026.xlsx",
+      "sha256": "604f8ae12fef3c9ac96d1dcc6b8a0c5a9093aed0f513f85332d10e192175f25a",
+      "url": "https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/region-ada-report-2005-2026.xlsx"
+    },
+    "census-geography.txt": {
+      "bytes": 90707242,
+      "downloaded_at": "2026-12-03T19:34:52+00:00",
+      "resolved_url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/Geos20245YR.txt",
+      "sha256": "b87a1d1a4db9f826d0d133d20cbf7d011932f9ec2cfa74eacf8c9cf387aea344",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/Geos20245YR.txt"
+    },
+    "district-gender-2013.csv": {
+      "bytes": 224386,
+      "downloaded_at": "2026-12-03T23:39:16.551780+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "d3ad9d2f442e18a107c951aa72df728bc3515b54df32441380cd4fbf67b65812",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "district-gender-2014.csv": {
+      "bytes": 224113,
+      "downloaded_at": "2026-12-03T23:39:16.817101+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "b731cca2bc9fa900b8024dc7ac944cd5a0612744f557caff8e6ee4d3935d3bc4",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "econ-annual-2015.pdf": {
+      "bytes": 1835468,
+      "downloaded_at": "2026-12-04T00:43:56.444028+00:00",
+      "resolved_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2014-15.pdf",
+      "sha256": "b92ffe9065824e819198e2bf08d4796c23dcb3841d74c9802dab8f83c726144a",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2014-15.pdf"
+    },
+    "econ-district-13.csv": {
+      "bytes": 140000,
+      "downloaded_at": "2026-12-04T00:13:01.915857+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=13&selsumm=sd",
+      "sha256": "2fb455a6061e64f08a963a297ede08c2a98f0070b4791bf63af74970f0371d22",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=13&selsumm=sd"
+    },
+    "econ-district-14.csv": {
+      "bytes": 140379,
+      "downloaded_at": "2026-12-04T00:13:49.497487+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=14&selsumm=sd",
+      "sha256": "727aa489e3d2b968ceba45e6737f5697e03e8950a187763a704bba2a8836f241",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=14&selsumm=sd"
+    },
+    "econ-district-15.csv": {
+      "bytes": 140093,
+      "downloaded_at": "2026-12-04T00:38:53.399523+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=15&selsumm=sd",
+      "sha256": "b8398da97a1177b6251fd4d80174cca5bbca302d148ade88fb1f97ef74f94f9e",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=15&selsumm=sd"
+    },
+    "econ-method-13.html": {
+      "bytes": 5497,
+      "downloaded_at": "2026-12-04T00:13:01.380123+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco13",
+      "sha256": "5c35e1b274354c0f227760214d7cdecfe8b6765628e0a1f7dfe3d6384fc250a3",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco13"
+    },
+    "econ-method-14.html": {
+      "bytes": 5613,
+      "downloaded_at": "2026-12-04T00:13:09.141774+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco14",
+      "sha256": "44007b9f4fd5f98b6f0c0c5eed905ae586b8cd5222d0c7cab8f3506528d915d3",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco14"
+    },
+    "econ-method-15.html": {
+      "bytes": 5575,
+      "downloaded_at": "2026-12-04T00:38:40.133915+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco15",
+      "sha256": "502935a775e1ae3f6f82c854674074702746f8f4c143761dc07b3621b14a00ba",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&ftype=html&fname=abteco15"
+    },
+    "econ-state-13.csv": {
+      "bytes": 544,
+      "downloaded_at": "2026-12-04T00:13:01.556128+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=13&selsumm=ss",
+      "sha256": "1f7358182702d3d0b2d33284dd87b415890c990c9c1a4f78a052551c7e3cdc29",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=13&selsumm=ss"
+    },
+    "econ-state-14.csv": {
+      "bytes": 544,
+      "downloaded_at": "2026-12-04T00:13:14.435337+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=14&selsumm=ss",
+      "sha256": "60463cc4e9db8f9b6172c0c8865c37230c2ae1846ff1e5aed59cf51b10da95dd",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=14&selsumm=ss"
+    },
+    "econ-state-15.csv": {
+      "bytes": 544,
+      "downloaded_at": "2026-12-04T00:38:40.221206+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=15&selsumm=ss",
+      "sha256": "5a36a141c60c311891484352b6dfa51c32f2555af9dc17427f8c957203bce2e1",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.addispatch.sas&major=st&minor=c&loop=1&charsln=120&linespg=60&key=TYPE+HERE&format=C&endyear=15&selsumm=ss"
+    },
+    "program-district-15.csv": {
+      "bytes": 133302,
+      "downloaded_at": "2026-11-23T19:56:07.819269+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "9fd434fe8319410e7465298eb9ff3f74111c3075e0ec22c7e50632fcd108e5d6",
+        "form_content_type": "application/x-www-form-urlencoded",
+        "form_controls": [
+          [
+            "_service",
+            "marykay"
+          ],
+          [
+            "_program",
+            "adhoc.std_driver1.sas"
+          ],
+          [
+            "RptClass",
+            "StudPgm"
+          ],
+          [
+            "_debug",
+            "0"
+          ],
+          [
+            "SchoolYr",
+            "15"
+          ],
+          [
+            "report",
+            "StateDistrict"
+          ],
+          [
+            "format",
+            "csv"
+          ]
+        ],
+        "form_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+        "http_method": "POST",
+        "http_status": 200,
+        "original_acquisition": "9c4d79d89c5a6e26004d6aab010945a6723f1ba089c0014b90d57f7894953653",
+        "transport_attempts": 1,
+        "transport_limits": {
+          "attempts": 2,
+          "max_bytes": 8388608,
+          "max_retry_wait": 30,
+          "timeout": 24
+        }
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+      "sha256": "562d2556fffbbc14e9d195ccbe9e9ad9d41ccb2da22c595e05da670cab9f2544",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
+    },
+    "program-state-15.csv": {
+      "bytes": 505,
+      "downloaded_at": "2026-11-23T19:56:07.300512+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "9fd434fe8319410e7465298eb9ff3f74111c3075e0ec22c7e50632fcd108e5d6",
+        "form_content_type": "application/x-www-form-urlencoded",
+        "form_controls": [
+          [
+            "_service",
+            "marykay"
+          ],
+          [
+            "_program",
+            "adhoc.std_driver1.sas"
+          ],
+          [
+            "RptClass",
+            "StudPgm"
+          ],
+          [
+            "_debug",
+            "0"
+          ],
+          [
+            "SchoolYr",
+            "15"
+          ],
+          [
+            "report",
+            "StateState"
+          ],
+          [
+            "format",
+            "csv"
+          ]
+        ],
+        "form_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+        "http_method": "POST",
+        "http_status": 200,
+        "original_acquisition": "a762b2d0ebb79fe7a796a852fb6c7412f18358545b4f7b036663d8c8b0722f99",
+        "transport_attempts": 1,
+        "transport_limits": {
+          "attempts": 2,
+          "max_bytes": 8388608,
+          "max_retry_wait": 30,
+          "timeout": 24
+        }
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+      "sha256": "3948a47286a1fa357938c54a9f966eb7cb6f98e56215852d029d0ec8e0050d78",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
+    },
+    "sof-workbook-2026.xlsx": {
+      "bytes": 7264085,
+      "downloaded_at": "2026-11-03T13:45:26.744995+00:00",
+      "resolved_url": "https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data.xlsx",
+      "sha256": "5026e6cb7533dfc157b2371108fd0ecfc54f3792bb63f5b3341acec90ccee715",
+      "url": "https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data.xlsx"
+    },
+    "statewide-sof-47422.json": {
+      "bytes": 990,
+      "sha256": "cb3ea275e0d8143bb774cb794ef5a20020fbfb7066383910ac6b5fa0da8f4c45",
+      "url": "https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47422&charters=N&format=html"
+    }
+  },
+  "schema_version": 1
+}
