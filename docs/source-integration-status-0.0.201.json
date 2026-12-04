@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-12-04T00:07:06.271330+00:00",
+  "observed_at": "2026-12-04T00:18:32.496902+00:00",
   "generator": {
     "software_version": "0.0.200",
     "working_source_sha256": {
@@ -2600,7 +2600,7 @@
   "selected_catalog": {
     "schema_version": 1,
     "release": {
-      "source": "/Users/adpena/Projects/teadata/.local/explorer-historical.lWu76JoT/public-assets/release.json",
+      "source": "https://github.com/adpena/teadata/releases/download/v0.0.201/release.json",
       "manifest_sha256": "0969e8380b4bdaebff79bac3d6db12a85db741b99f1ce46dad87079f6dbf3050",
       "build_id": "02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35",
       "core_manifest_sha256": "8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02"
