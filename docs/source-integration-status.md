@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.203**. This is a
+The packaged selector identifies **normal data release 0.0.204**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.203.json), generated from
-the composed 0.0.203 manifest and current source configuration on December 4,
+The [machine inventory](source-integration-status-0.0.204.json), generated from
+the composed 0.0.204 manifest and current source configuration on December 4,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 116 native attachments covering 88 dataset IDs and
-827 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 117 native attachments covering 88 dataset IDs and
+828 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e3fa867db24257071e93c273638312c64791aa37b3b355a058c3e23c80756525`.
+- Manifest: `df66b1e9481dee005c5d7de1ef29aea1f93c8794f04171a4d00ed4769b2ede01`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -365,6 +365,7 @@ individual definitions, units, population, revisions and source links.
 | `summary_of_finances_attendance` | 47422 | district | SY ending 2026 |
 | `summary_of_finances_dpe` | 47422 Near Final | district-keyed LEA recipients | Field-specific school/tax years and as-of dates; see contract |
 | `tprs_attendance_chronic_absence` | 2025 | region, state | SY ending 2024–2025 |
+| `tprs_attendance_chronic_absence` | 2026 | district | SY ending 2025 |
 | `tprs_class_size` | 2026 | campus, district, state | SY ending 2026 |
 | `tprs_student_continuity` | 2026 | campus, district, state | Baseline SY ending 2025; return/processing fall 2025 |
 | `tprs_student_membership_enrollment_reports` | 2026 | campus, district, state | SY ending 2026 |

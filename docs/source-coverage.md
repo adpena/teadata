@@ -177,7 +177,8 @@ The current work does not imply complete TAPR/TPRS domain coverage.
 | Dataset | Actual measurement years | Publisher edition | Attached coverage | Remaining scope |
 | --- | --- | --- | --- | --- |
 | `summary_of_finances_attendance` | 2025–26 | Run 47422, Near Final | 1,243 LEAs in each of input/output LPE and DPE tables; six exact-decimal attendance fields | Direct state/sector figures remain separate retained reports; no synthesized state total. Other finance fields remain unqualified. |
-| `tprs_attendance_chronic_absence` | 2023–24 and 2024–25 | Named report edition 2025 | Direct Texas and all 20 ESC regions; attendance and chronic-absence percentages for 11 published populations | Complete current district/campus corpus and its partitioned access remain held. Newer report editions do not establish newer measurement years. |
+| `tprs_attendance_chronic_absence` | 2023–24 and 2024–25 | Named report edition 2025 | Direct Texas and all 20 ESC regions; attendance and chronic-absence percentages for 11 published populations | Edition 2026 has a separate district rate attachment for the 2024–25 overlap. |
+| `tprs_attendance_chronic_absence` | 2024–25 | Named report edition 2026 | District rates for eleven shared populations and the exact 20-ESC roster | Campus rates, district chronic absence, and the 2025–26 rate row are separate qualification work. |
 | `spp_timely_initial_evaluation` | 2023–24 and 2024–25 | 2025 and 2026, respectively | 1,212 reported districts per edition; consent count, timely count, reported percentage and target flag | No campus or direct Texas product is attached. Rounded percentage and the reported target flag remain separate. |
 
 See the [attendance source contract](attendance-sources.md) for definitions,

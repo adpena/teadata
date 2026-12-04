@@ -11,7 +11,7 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=("sof", "chronic", "tapr"))
+    parser.add_argument("family", choices=("sof", "chronic", "tapr", "district-rate"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -60,10 +60,17 @@ def main(argv: list[str] | None = None) -> int:
                                            output=args.output, revision=revision)
     else:
         if args.intake is None or args.intake_sha256 is None or args.dictionary is not None or args.dictionary_origin is not None:
-            parser.error("Chronic absence requires --intake and --intake-sha256")
-        from teadata.attendance_chronic import materialize_attendance_chronic
+            parser.error("Named TPRS rates require --intake and --intake-sha256")
+        if args.family == "district-rate":
+            from teadata.named_district_attendance import materialize_named_district_rates
 
-        result = materialize_attendance_chronic(store, intake=args.intake, intake_sha256=args.intake_sha256, output=args.output)
+            manifest = materialize_named_district_rates(store, args.intake, args.intake_sha256, args.output)
+            result = {"prepared": str(manifest)}
+        else:
+            from teadata.attendance_chronic import materialize_attendance_chronic
+
+            result = materialize_attendance_chronic(store, intake=args.intake, intake_sha256=args.intake_sha256,
+                                                    output=args.output)
     print(json.dumps(result, sort_keys=True))
     return 0
 

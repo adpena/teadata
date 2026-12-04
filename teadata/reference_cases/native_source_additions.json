@@ -414,6 +414,10 @@
     "f72bc793050e958096ea81e4edcb4f01859df27d17ef8390d826d80d184a08e1": {
       "family": "longitudinal_enrollment",
       "references": {}
+    },
+    "0e991895188d6d7d790bdd8d1966541cad13407c80e40c5c1556b643ff453046": {
+      "family": "named_district_attendance",
+      "references": {}
     }
   }
 }

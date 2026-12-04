@@ -122,9 +122,10 @@ African American, Hispanic, White, American Indian, Asian, Pacific Islander,
 two or more races, special education, economically disadvantaged and EB/EL.
 Neighboring state, region or district benchmark columns remain in the original
 report; they are not relabeled as local subgroup observations. Student groups
-may overlap. The source currently qualifies direct Texas and all 20 ESC regions.
-District/campus parsing is implemented and tested, but complete current local
-coverage and generic partition routing remain held.
+may overlap. The 2025 edition qualifies direct Texas and all 20 ESC regions.
+See [the later district rate attachment](#district-rates-for-school-year-202425)
+for the overlap in the 2026 edition. Named campus rates and district chronic
+absence continue to require separate qualification.
 
 Chronic absence describes unduplicated K–12 students enrolled for at least ten
 days who were absent at least ten percent of their enrolled days. Attendance
@@ -411,3 +412,21 @@ Provenance worksheet. SQL callers use a sufficient text destination for portable
 exact decimals or a verified native Decimal destination. SQLite NUMERIC/Float
 must not silently round the source. Precision and provenance survive the export;
 scientific comparability across years still requires source review.
+
+### District rates for school year 2024–25
+
+The named 2025–26 TPRS district reports publish a separately labeled 2024–25
+attendance rate row. The native district edition exposes the eleven rates
+common to the earlier statewide and regional report. Its measurements retain
+one-decimal percentages, printed tokens, original acquisition receipts, and
+cell locations. For the one district where TEA reports no data, the result
+retains that notice and its row, with a null rate and no rate-column location.
+District rates carry no reconstructed membership days or days present.
+
+Admission replays the complete 20-ESC district roster, the original district
+HTML, exact prior Texas and ESC benchmarks, and six prior-edition district
+controls. The district check compares 55 rate cells and one no-data report.
+It is a sampled cross-edition check. The newer measurement row, additional
+G/T group, district chronic absence, and campus scope are outside this
+attachment. Use `tprs_attendance_chronic_absence` with district geography
+and the measurement year ending in 2025.
