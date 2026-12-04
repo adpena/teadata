@@ -937,3 +937,47 @@ It provides separate geography context. An ACS district residence rate
 requires verified school district geography and cannot be divided into
 attendance at individual charter LEAs.
 [Texas Legislative Council school district data](https://data.capitol.texas.gov/dataset/school-districts)
+
+### Historical ethnicity, English learners and district types
+
+| Source | Scope | School years | Interpretation |
+| --- | --- | --- | --- |
+| PEIMS October ethnicity | District and Texas | 2012–13 through 2017–18 | Seven original categories. District disclosure tokens remain intact. |
+| PEIMS students identified as English learners | District and Texas | 2012–13 and 2013–14 | Complete disclosed EE through grade 12 counts only. District availability is sparse. |
+| TEA district types | District | 2012–13 through 2024–25 | Annual TEA classifications. NCES locale and a separate charter flag begin in 2017–18. |
+
+The statewide PEIMS HTML reports label the total separately from White
+enrollment. The contemporary CSV export labels its total as White in six
+years. This release uses the actual HTML category cells, independently
+matched against Table 4 of TEA's annual enrollment report. The district CSV
+does not contain that statewide total row. A separate same-year district
+gender report has the same district roster in each year. In chronological
+order, 295, 313, 324, 322, 320 and 331 jointly complete district totals agree.
+No masked district totals are reconstructed. Original HTML table row
+ordinals and district CSV line numbers identify the source cells.
+[PEIMS enrollment reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html) ·
+[Annual enrollment report, Table 4](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2018-19.pdf#page=20)
+
+English learner totals use the published identification category only.
+The original grade tokens remain available in the native table. The Texas
+counts are 864,682 and 900,476 and agree with the annual report. The district
+reports publish complete grade counts for 179 of 1,124 and 195 of 1,122
+reporting agencies. The 2014–15 overlap independently matches 214 district
+counts and the Texas count of 949,074. Bilingual program participation and
+ESL participation measure different populations.
+[PEIMS program report definitions](https://rptsvr1.tea.texas.gov/adhocrpt/Standard_Reports/About/About_StudentProgram.html)
+
+The district type source uses same-year six-digit identifiers. The native
+table retains separate TEA type, federal locale and publisher charter
+columns. A workbook's N/A type remains explicit even when it gives a charter
+flag. The older HTML editions only publish TEA type. Select the exact annual
+table and retain its source context to retrieve those distinctions. Treat
+a missing row or classification as unclassified when using the roster.
+[TEA district type archive](https://tea.texas.gov/data-reports/school-data/campus-and-district-type-data-search)
+
+Reproduce the child from the exact input registry with
+`uv run --offline --locked --extra scripts python -m
+teadata.native_longitudinal_enrollment --inputs INPUTS --output NEW_OUTPUT`.
+The 0.0.203 release contains a source replay archive. Use one selected
+publisher edition per geography and year. Source versions before 2018–19
+remain independently pinned.

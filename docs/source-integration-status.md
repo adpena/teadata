@@ -1,20 +1,27 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.202**. This is a
+The packaged selector identifies **normal data release 0.0.203**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.202.json), generated from
-the composed 0.0.202 manifest and current source configuration on December 3,
+The [machine inventory](source-integration-status-0.0.203.json), generated from
+the composed 0.0.203 manifest and current source configuration on December 4,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 115 native attachments covering 83 dataset IDs and
-798 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 116 native attachments covering 88 dataset IDs and
+827 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `958f06db365187070f91dafdb38090ee6e4bda1dbc2059600ccd9805cb33c759`.
+- Manifest: `e3fa867db24257071e93c273638312c64791aa37b3b355a058c3e23c80756525`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+The historical enrollment child adds fall ethnicity counts for 2012–13 through
+2017–18, English learner identification counts for 2012–13 and 2013–14, and
+annual TEA district types for 2012–13 through 2024–25. The older Texas
+ethnicity estimates use the correctly labeled publisher HTML. Original
+district masks and annual geography remain attributable.
+[Methods and availability](source-coverage.md#historical-ethnicity-english-learners-and-district-types)
 
 Two early PEIMS economic status editions add district and direct Texas fall
 enrollment counts for economically disadvantaged students. Both comparison

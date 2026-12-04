@@ -354,7 +354,8 @@ def prepare_projection_bundle(
             operation = projection.operation or ("read_statewide_sof_line_1" if is_ada else "reconcile_tea_october_enrollment")
             recipe = {"operation": operation, "scope": projection.scope, "period_end": year,
                       "population": "Texas funding attendance equivalents" if is_ada else _POPULATION}
-            fields = {metric.field: {"raw": metric.field + "_raw", "status": metric.field + "_status"}
+            fields = {metric.field: {"raw": metric.field + "_raw",
+                       **({"status": metric.field + "_status"} if metric.unit != "text" else {})}
                       for metric in projection.metric_specs}
             consumed = {*fields, *(column for support in fields.values() for column in support.values())}
             support = {"fields": fields, "context": [column for column in table.column_names if column not in consumed]}

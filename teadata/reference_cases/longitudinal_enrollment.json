@@ -1,0 +1,510 @@
+{
+  "district_type_data_sheets": {
+    "2018": "2017-18 Data",
+    "2019": "1819_Data",
+    "2020": "1920_Data",
+    "2021": "2021_Data",
+    "2022": "2122_Data",
+    "2023": "2223_Data",
+    "2024": "2324_Data",
+    "2025": "2425_Data"
+  },
+  "inputs": {
+    "annual-enrollment-2019.pdf": {
+      "bytes": 1466499,
+      "downloaded_at": "2026-12-04T01:47:19.777927+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2018-19.pdf",
+      "sha256": "3707d99233987d5458b89507bb0a78656b87f92266529dd861e8c2ab59a78d31",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2018-19.pdf"
+    },
+    "district-type-2013.html": {
+      "bytes": 262441,
+      "downloaded_at": "2026-11-06T06:31:54.734546+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "1d1edd7bf3b2101df501c8d5d21680b04eca05100542f508bf7115bcd25fb2f8",
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2012-13",
+      "sha256": "3cadb05de5dc8521e2b5ea829f05ef994e7f9b410762dbe53b0769ac2be72b75",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2012-13"
+    },
+    "district-type-2014.html": {
+      "bytes": 262186,
+      "downloaded_at": "2026-11-06T06:32:03.075779+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "1d1edd7bf3b2101df501c8d5d21680b04eca05100542f508bf7115bcd25fb2f8",
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2013-14",
+      "sha256": "7beb6742cc3c70d487b363a0e3959049ef6c459daa7037339476d096f6b9cfb6",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2013-14"
+    },
+    "district-type-2015.html": {
+      "bytes": 261041,
+      "downloaded_at": "2026-11-06T06:31:55.107730+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "1d1edd7bf3b2101df501c8d5d21680b04eca05100542f508bf7115bcd25fb2f8",
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2014-15",
+      "sha256": "81a9eb0a325ba3c0973c5496857edd6766fbddb6b6f692ef4c7a162eeff1e8fe",
+      "url": "https://tea.texas.gov/acctres/analyze/1415/district1415.html"
+    },
+    "district-type-2016.html": {
+      "bytes": 259502,
+      "downloaded_at": "2026-11-06T06:32:04.599763+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "1d1edd7bf3b2101df501c8d5d21680b04eca05100542f508bf7115bcd25fb2f8",
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2015-16",
+      "sha256": "98ecddc4563977ad4fdec7fa954d345acf85921b0882272fa8533d744369dbc2",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2015-16"
+    },
+    "district-type-2017.html": {
+      "bytes": 259305,
+      "downloaded_at": "2026-12-04T01:02:10.643515+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2016-17",
+      "sha256": "272338b1376354e38e51ab05c11207b4d0c6ed52b52b47a0066873f50e9d4826",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/texas-public-school-districts-categorized-type-2016-17"
+    },
+    "district-type-2018.xlsx": {
+      "bytes": 77178,
+      "downloaded_at": "2026-12-04T00:59:25.417118+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type-1718.xlsx",
+      "sha256": "6743f337429d94a600e78bdcdcc9bf3117901ad28bffda3f384a9d93a9bbf365",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type-1718.xlsx"
+    },
+    "district-type-2019.xlsx": {
+      "bytes": 75781,
+      "downloaded_at": "2026-12-04T00:59:24.083342+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type1819.xlsx",
+      "sha256": "4e1176b63680e443b53fcf8f8fb053d21e530308296c2ffd0adc0a6afa67e6eb",
+      "url": "https://tea.texas.gov/sites/default/files/District_Type1819.xlsx"
+    },
+    "district-type-2020.xlsx": {
+      "bytes": 73528,
+      "downloaded_at": "2026-12-04T00:59:31.299644+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type1920.xlsx",
+      "sha256": "e72b21d51a2f048f2fbd49afbd0f1b11def2186623b0bdc59b58e88d553e7aff",
+      "url": "https://tea.texas.gov/sites/default/files/District-Type1920.xlsx"
+    },
+    "district-type-2021.xlsx": {
+      "bytes": 73900,
+      "downloaded_at": "2026-12-04T00:59:24.999216+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type2021.xlsx",
+      "sha256": "376914902b9454de790a57bd57e09ba0d59b00ea190d3cb81604c6ce0b5f3da1",
+      "url": "https://tea.texas.gov/sites/default/files/District-Type2021.xlsx"
+    },
+    "district-type-2022.xlsx": {
+      "bytes": 78060,
+      "downloaded_at": "2026-12-04T00:59:32.202261+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type2122.xlsx",
+      "sha256": "6b130d5614826d9748ca4c6a70363946af55152d5e410ecc406802ec0803eb56",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type2122.xlsx"
+    },
+    "district-type-2023.xlsx": {
+      "bytes": 74379,
+      "downloaded_at": "2026-12-04T00:59:33.880785+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type2223.xlsx",
+      "sha256": "03f900580cecd79d2f854628c3a558393957c10b8fe2f532e85015c45cfbd2a8",
+      "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/analyze/district-type2223.xlsx"
+    },
+    "district-type-2024.xlsx": {
+      "bytes": 71968,
+      "downloaded_at": "2026-12-04T00:59:37.586961+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type2324-0.xlsx",
+      "sha256": "422fff12de7ff155bbbfbd2917873592b01b2636bf0037712f5c5442f43c8902",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type2324-0.xlsx"
+    },
+    "district-type-2025.xlsx": {
+      "bytes": 71693,
+      "downloaded_at": "2026-12-04T00:59:32.931270+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type2425.xlsx",
+      "sha256": "cf79d21e1038d33e6fde150e93ee3e6325c3ca2387c68571f98beee6b30dff5b",
+      "url": "https://tea.texas.gov/data-reports/school-data/district-type-data-search/district-type2425.xlsx"
+    },
+    "eb-district-13.csv": {
+      "bytes": 1371187,
+      "downloaded_at": "2026-12-04T00:13:06.435848+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=13&report=StateDistrict",
+      "sha256": "2350472f561b45af69ed17803580b88e595b14ee28e98b1fa6fae29673ef0439",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=13&report=StateDistrict"
+    },
+    "eb-district-14.csv": {
+      "bytes": 1371736,
+      "downloaded_at": "2026-12-04T00:14:02.391421+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=14&report=StateDistrict",
+      "sha256": "db94d97edf6e319ad300dc023ab939ce30743dc6f51a090e6d6ec1aeb8264400",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=14&report=StateDistrict"
+    },
+    "eb-district-15.csv": {
+      "bytes": 1362101,
+      "downloaded_at": "2026-12-04T00:39:04.704552+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=15&report=StateDistrict",
+      "sha256": "fa167ee1dd1dca682f61c5c35e1bd0db14451e754515b2b359f1c0ce914e8269",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=15&report=StateDistrict"
+    },
+    "eb-state-13.csv": {
+      "bytes": 1531,
+      "downloaded_at": "2026-12-04T00:13:01.716611+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=13&report=StateState",
+      "sha256": "9374005fa8e9ea3502ba6cb7a1d5764878f57d05ffef8972f0ddb340741d3ff0",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=13&report=StateState"
+    },
+    "eb-state-14.csv": {
+      "bytes": 1537,
+      "downloaded_at": "2026-12-04T00:13:26.330008+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=14&report=StateState",
+      "sha256": "d9c5d770d3976e934dd23109fff780ac89930a9d5897089a499136c974c01de2",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=14&report=StateState"
+    },
+    "eb-state-15.csv": {
+      "bytes": 1548,
+      "downloaded_at": "2026-12-04T00:38:53.336893+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=15&report=StateState",
+      "sha256": "9aa2043ff71dfa03f91223ddcccef23124e025a08621129fc39965f3f53b1e2c",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&_program=adhoc.std_driver1.sas&RptClass=lepCat&format=csv&SchoolYr=15&report=StateState"
+    },
+    "program-district-15.csv": {
+      "bytes": 133302,
+      "downloaded_at": "2026-11-23T19:56:07.819269+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "9fd434fe8319410e7465298eb9ff3f74111c3075e0ec22c7e50632fcd108e5d6",
+        "form_content_type": "application/x-www-form-urlencoded",
+        "form_controls": [
+          [
+            "_service",
+            "marykay"
+          ],
+          [
+            "_program",
+            "adhoc.std_driver1.sas"
+          ],
+          [
+            "RptClass",
+            "StudPgm"
+          ],
+          [
+            "_debug",
+            "0"
+          ],
+          [
+            "SchoolYr",
+            "15"
+          ],
+          [
+            "report",
+            "StateDistrict"
+          ],
+          [
+            "format",
+            "csv"
+          ]
+        ],
+        "form_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+        "http_method": "POST",
+        "http_status": 200,
+        "original_acquisition": "9c4d79d89c5a6e26004d6aab010945a6723f1ba089c0014b90d57f7894953653",
+        "transport_attempts": 1,
+        "transport_limits": {
+          "attempts": 2,
+          "max_bytes": 8388608,
+          "max_retry_wait": 30,
+          "timeout": 24
+        }
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+      "sha256": "562d2556fffbbc14e9d195ccbe9e9ad9d41ccb2da22c595e05da670cab9f2544",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
+    },
+    "program-state-15.csv": {
+      "bytes": 505,
+      "downloaded_at": "2026-11-23T19:56:07.300512+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "9fd434fe8319410e7465298eb9ff3f74111c3075e0ec22c7e50632fcd108e5d6",
+        "form_content_type": "application/x-www-form-urlencoded",
+        "form_controls": [
+          [
+            "_service",
+            "marykay"
+          ],
+          [
+            "_program",
+            "adhoc.std_driver1.sas"
+          ],
+          [
+            "RptClass",
+            "StudPgm"
+          ],
+          [
+            "_debug",
+            "0"
+          ],
+          [
+            "SchoolYr",
+            "15"
+          ],
+          [
+            "report",
+            "StateState"
+          ],
+          [
+            "format",
+            "csv"
+          ]
+        ],
+        "form_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+        "http_method": "POST",
+        "http_status": 200,
+        "original_acquisition": "a762b2d0ebb79fe7a796a852fb6c7412f18358545b4f7b036663d8c8b0722f99",
+        "transport_attempts": 1,
+        "transport_limits": {
+          "attempts": 2,
+          "max_bytes": 8388608,
+          "max_retry_wait": 30,
+          "timeout": 24
+        }
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker",
+      "sha256": "3948a47286a1fa357938c54a9f966eb7cb6f98e56215852d029d0ec8e0050d78",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker"
+    },
+    "race-control-gender-2013.csv": {
+      "bytes": 224386,
+      "downloaded_at": "2026-12-03T23:39:16.551780+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "d3ad9d2f442e18a107c951aa72df728bc3515b54df32441380cd4fbf67b65812",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-control-gender-2014.csv": {
+      "bytes": 224113,
+      "downloaded_at": "2026-12-03T23:39:16.817101+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "b731cca2bc9fa900b8024dc7ac944cd5a0612744f557caff8e6ee4d3935d3bc4",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-control-gender-2015.csv": {
+      "bytes": 222262,
+      "downloaded_at": "2026-12-04T01:55:17.421364+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "1999171f12d5d0dc0fb8b59677996933e62d60e97495b889f231027239fb529a",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-control-gender-2016.csv": {
+      "bytes": 219533,
+      "downloaded_at": "2026-12-04T01:55:17.299312+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "27a857eec33a2cc3d2683907ef25ce6967663822166abef2139f9afb5781b7d5",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-control-gender-2017.csv": {
+      "bytes": 218660,
+      "downloaded_at": "2026-12-04T01:55:20.869865+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "349c0abfbd1950ac8a9bc80692297b4a9c6db17591c9fadf2ff2375c5f89281c",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-control-gender-2018.csv": {
+      "bytes": 218046,
+      "downloaded_at": "2026-12-04T01:55:21.339858+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C",
+      "sha256": "25d6d606327f42e49589fbf99a43d26f5dc4ce282349c388fe31933563246f74",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sd&key=TYPE+HERE&grouping=s+&format=C"
+    },
+    "race-district-2013.csv": {
+      "bytes": 905415,
+      "downloaded_at": "2026-12-04T01:09:43.832458+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "20f6280215c3530ab470903539772ef28c6cdc877aa53f4ba9a9cc82a8f7bd90",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-district-2014.csv": {
+      "bytes": 904127,
+      "downloaded_at": "2026-12-04T01:09:45.337899+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "3a88f9bb6c06d754b71627d1602b2413666340be830f07747866957ce54bf213",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-district-2015.csv": {
+      "bytes": 896283,
+      "downloaded_at": "2026-12-04T01:12:18.882986+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "177f139d00aa2c819901616f2aea820418afac332db26d0e58392a830ed38ba0",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-district-2016.csv": {
+      "bytes": 885523,
+      "downloaded_at": "2026-12-04T01:12:19.076031+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "e3d3d33aff6e918657a53b29401290d181688e8a8f32f28a761be571a86110f1",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-district-2017.csv": {
+      "bytes": 882235,
+      "downloaded_at": "2026-12-04T01:12:20.863968+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "689446e19efd8f8bf51d9fcf75ac4e15f2336dbcc92f324b583b96c343e93998",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-district-2018.csv": {
+      "bytes": 879654,
+      "downloaded_at": "2026-12-04T01:12:21.121171+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C",
+      "sha256": "cbe8b2d56cffa7b32f9e856be76495561b0b1891dda08234bf48a59c17134134",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sd&key=TYPE+HERE&grouping=e+&format=C"
+    },
+    "race-state-2013.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:14:43.601681+00:00",
+      "parameters": {
+        "http_method": "GET"
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "b01028ae14f2891120f5f7b66cce00fe57d15264fe0bcbbcb17d18fbf645200d",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    },
+    "race-state-2014.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:47:38.541103+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "2639907a2a9805cd95876cfa6ced91696c9370718208ba65a6f7987472482dfe",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    },
+    "race-state-2015.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:47:38.595056+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "02a6ea6754025d6ab95435661e41a3f2fc52c662dee40055feabd2760de3c12e",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    },
+    "race-state-2016.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:47:39.945818+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "478ecd0c88024571b2c41135427fbf836ffc39dde817ef24ce8ef3580a1d8af0",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    },
+    "race-state-2017.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:47:48.793570+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "9ac6a37803d0e9b9d728f17f7943f6d484cc8d387eb8deddf0e90ebb8783d3e6",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    },
+    "race-state-2018.html": {
+      "bytes": 4200,
+      "downloaded_at": "2026-12-04T01:47:48.940311+00:00",
+      "parameters": {
+        "http_method": "GET",
+        "http_status": 200
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W",
+      "sha256": "37795868d93f7154063f42dea5cc5cb272998ff71df7af04b773e42385c1e4cd",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=ss&key=TYPE+HERE&grouping=e+&format=W"
+    }
+  }
+}
