@@ -61,6 +61,34 @@ rather than imply Excel's numeric precision is unlimited.
 
 ## Unresolved source questions
 
+On December 2, 2026, TEA replaced the statewide workbook under the same
+publication run. A fresh December 4 retrieval reproduced that revision
+(`5abc35fa9130b74f56a5a1b43176559160439d39bf290155e3aa0e4e29a6f99b`).
+The run dictionary's bytes matched the November capture. The table below
+compares the two official presentations for Austin ISD `227901`. Both
+identify the district row as Near Final run 47422. The December LPE
+worksheet agrees with the rendered report and the November DPE worksheet
+on these six fields.
+
+| I&S DPE field | December workbook | District report |
+| --- | ---: | ---: |
+| `TOTAL_AID_FOR_ASAHE_SB4_AMT_D` | $18,594,951 | $18,595,116 |
+| `LOCAL_REV_LOSS_SB23_AMT_D` | $2,495,658 | $2,495,932 |
+| `ASAHE_46_071_SB23_AMT_D` | $2,495,658 | $2,495,932 |
+| `ASAHE_46_071_ADJ_PL2_AMT_D` | $8,722,322 | $8,721,942 |
+| `ASAHE_46_071_ADJ_PL1_AMT_D` | $1,072,786 | $1,072,904 |
+| `ASAHE_46_071_ADJ_PRIOR_LAW_D` | $338,618 | $338,771 |
+
+The December I&S sheet also changes 6,736 non-run cells across 26 physical
+columns, with 25 distinct headings among those columns. The six Austin
+comparisons are direct report checks. The wider count describes a workbook
+revision comparison. TEA clarification or an official correction is needed
+to choose a December series for the conflicting fields. The published broad
+DPE release remains tied to the November bytes. The separately qualified
+Line 1 refined ADA projection uses its own exact source checks and release
+identity. [Austin facilities report](https://tealprod.tea.state.tx.us/fsp/Reports/CrystalReportViewer.aspx?rpt=2&year=2026&run=47422&cdn=227901&charters=N&format=html)
+· [Refined ADA source notes](attendance-sources.md)
+
 - Cayuga's `MENTOR_ALLOT` is absent in the XLSX but its matching district/run
   report displays `$0`. That field is held; the report display is not used to
   fill the source blank. The retained audit checked 120 selected report-display
