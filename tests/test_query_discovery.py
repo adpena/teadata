@@ -93,9 +93,8 @@ def test_native_source_ref_discovery_matches_its_metadata_only_signature():
 
     from teadata.release import DataRelease
 
-    methods = describe_operators()["release_methods"]
-    assert [method["name"] for method in methods] == ["series", "native_source_ref", "catalog_inventory", "catalog_diff"]
-    method = methods[1]
+    methods = {item["name"]: item for item in describe_operators()["release_methods"]}
+    method = methods["native_source_ref"]
     assert method["receiver"] == "DataRelease" and method["result"] == "NativeSourceRef"
     assert method["result_methods"] == ["to_dict"] and method["result_operations"] == []
     assert method["discovery"] == ["catalog.editions"]
@@ -105,6 +104,18 @@ def test_native_source_ref_discovery_matches_its_metadata_only_signature():
     assert argument["kind"] == "keyword_only" and parameter.kind is Parameter.KEYWORD_ONLY
     assert not argument["optional"] and parameter.default is Parameter.empty
     assert "without reading observations" in method["description"]
+
+
+def test_district_transfer_totals_discovery_matches_public_signature():
+    from inspect import signature
+
+    from teadata.release import DataRelease
+
+    contract, = (item for item in describe_operators()["release_methods"] if item["name"] == "district_transfer_totals")
+    parameters = list(signature(DataRelease.district_transfer_totals).parameters.values())[1:]
+    assert contract["result"] == "ObservationSeries"
+    assert [item["name"] for item in contract["arguments"]] == [item.name for item in parameters]
+    assert [item["default"] for item in contract["arguments"] if item["optional"]] == [None, "out"]
 
 
 
