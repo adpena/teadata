@@ -123,16 +123,22 @@ membership = release.series(
 membership.to_excel("texas-tapr-membership.xlsx")
 ```
 
-The historical membership producer also qualifies 22 district and Texas
-editions from 2014–15 through 2024–25. It adds only the all-student count.
+The historical membership producer qualifies 22 district and Texas editions
+from 2014–15 through 2024–25. Release 0.0.196 delivered the all-student counts
+from those editions. The expanded projection also qualifies TEA's published
+economically disadvantaged membership count and percentage. Existing release
+pins still resolve to their original columns.
 Each row keeps the publisher's literal, an observed status, and the original
 CSV record. It uses the separate TEA Snapshot district and Texas files as
 value checks, with the named TAPR Student Information report for Texas
 2023–24. The statewide observations come directly from TEA's Texas rows.
-The reviewed child is available for composition with the early editions.
-Release 0.0.196 includes this child alongside the 2012–13 and 2013–14 editions.
+The expanded projection compares every percentage with the independent TEA
+snapshot report and checks published counts against the exact retained STUD
+download. Enrollment uses separately identified source fields. The 2012–13
+and 2013–14 editions remain a separate source revision.
 
-To rebuild with the exact retained inputs, pass the source composition hash
+To rebuild with the exact retained inputs, pass the reviewed source composition
+or the registered total-membership projection and its hash,
 and the stores holding the original acquisitions and processing receipts.
 
 ```sh
