@@ -85,6 +85,39 @@ def test_report_identity_and_population_column_change_fail():
         read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=_URL)
 
 
+def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
+    url = _URL.replace("ccyy=2025", "ccyy=2026")
+    heading = [["", "Texas Education Agency", ""], ["2025-26 Attendance, Graduation, and Dropout Rates"],
+               ["AUSTIN H S (227901002) - AUSTIN ISD - TRAVIS COUNTY"]]
+    rates = [
+        heading[0], heading[1], heading[2], [],
+        _HEADERS + ["G/T"], ["Attendance Rate"],
+        ["2025-26", "94.1%", "92.8%", "94.9%", "91.6%", "93.6%", "96.0%", "*", "96.8%", "*", "94.2%", "92.2%", "91.8%", "90.9%", "96.2%"],
+        _ROWS[2] + ["95.8%"], ["Chronic Absenteeism"],
+        ["2025-26", "16.5%", "21.5%", "14.7%", "23.1%", "21.0%", "9.7%", "40.0%", "5.6%", "*", "17.0%", "25.0%", "27.2%", "34.8%", "7.4%"],
+        _ROWS[5] + ["8.5%"], *[[token, *row] for token, row in zip(("-", "*", "?"), _ROWS[7:10], strict=True)],
+    ]
+    report = _report(rates)
+    result = read_attendance_report(report, scope="campus", identifier="227901002", url=url, edition="2026")
+    assert result[2026]["attendance_all_students_percent"] == Decimal("94.9")
+    assert result[2025]["attendance_all_students_percent"] == Decimal("94.0")
+    assert result[2026]["chronic_absence_all_students_percent"] == Decimal("14.7")
+    assert result[2026]["attendance_gifted_talented_percent"] == Decimal("96.2")
+    assert result[2026]["attendance_status_attendance_american_indian_percent"] == "suppressed"
+    with pytest.raises(ContractError, match="different publisher edition or entity"):
+        read_attendance_report(report, scope="campus", identifier="227901001",
+                               url=url.replace("227901002", "227901001"), edition="2026")
+    wrong_identity = report.replace(b"(227901002) - AUSTIN ISD", b"(227901001) - AUSTIN ISD (227901002)")
+    with pytest.raises(ContractError, match="different publisher edition or entity"):
+        read_attendance_report(wrong_identity, scope="campus", identifier="227901002", url=url, edition="2026")
+    changed_symbol = report.replace(b"<td>*</td><td>Indicates", b"<td>?</td><td>Indicates")
+    with pytest.raises(ContractError, match="different publisher disclosure legend"):
+        read_attendance_report(changed_symbol, scope="campus", identifier="227901002", url=url, edition="2026")
+    missing = _report([*heading, ["This campus was not considered for Accountability for school year 2025-26."]])
+    with pytest.raises(ContractError, match="Publisher has no attendance table"):
+        read_attendance_report(missing, scope="campus", identifier="227901002", url=url, edition="2026")
+
+
 def test_generated_attendance_crosswalk_covers_every_source_only_field(tmp_path, monkeypatch):
     from teadata import attendance_chronic as source_module
     from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset

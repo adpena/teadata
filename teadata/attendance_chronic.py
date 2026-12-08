@@ -1,4 +1,4 @@
-"""Reviewed Attendance and Chronic Absenteeism rates from named 2025 TPRS reports."""
+"""Reviewed Attendance and Chronic Absenteeism rates from named TPRS reports."""
 
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ _PERCENT = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9])?%")
 _LEGEND = ("Indicates there are no students in the group.",
            "Indicates results are masked due to small numbers to protect student confidentiality.",
            "Indicates that the data for this item were statistically improbable or were reported outside a reasonable range.")
+_CURRENT_LEGEND = dict(zip(("-", "*", "?"), _LEGEND, strict=True))
 
 
 def definition() -> dict[str, Any]:
@@ -52,16 +53,19 @@ def _percent(raw: str, grid: dict[str, Any]) -> tuple[Decimal | None, str]:
     return value, "observed"
 
 
-def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str) -> dict[int, dict[str, Any]]:
+def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
+                           edition: str = "2025") -> dict[int, dict[str, Any]]:
     """Bind local populations without turning benchmark columns into local values."""
     grid = definition()
+    if edition not in {"2025", "2026"}:
+        raise ContractError("Attendance requires a reviewed TPRS report edition, 2025 or 2026")
     patterns = {"state": "S", "region": r"(?:0[1-9]|1[0-9]|20)", "district": r"[0-9]{6}", "campus": r"[0-9]{9}"}
     if scope not in patterns or re.fullmatch(patterns[scope], identifier) is None:
         raise ContractError("Attendance requires a literal publisher geography identifier")
     locator = urlsplit(url)
     query = parse_qs(locator.query, keep_blank_values=True)
     expected = {"_service": ["marykay"], "_program": ["perfrept.perfmast.sas"],
-                "ccyy": ["2025"], "id": [identifier], "lev": [_SCOPES[scope]],
+                "ccyy": [edition], "id": [identifier], "lev": [_SCOPES[scope]],
                 "prgopt": ["reports/tapr/attendgrad.sas"]}
     if (locator.scheme != "https" or locator.netloc != "rptsvr1.tea.texas.gov" or locator.path != "/cgi/sas/broker"
             or locator.fragment or any(query.get(key) != value for key, value in expected.items())
@@ -69,10 +73,29 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str)
         raise ContractError("Attendance report request has a different publisher, scope, identifier or source edition")
     rows = _Rows(raw.decode("latin-1")).rows
     flattened = " ".join(" ".join(row) for row in rows)
-    if (any(phrase not in flattened for phrase in _LEGEND)
-            or "2024-25 reporting now reflects Attendance and Chronic Absenteeism data from the 2024-25 and 2023-24 school years." not in flattened):
+    measurement_years = tuple(grid["measurement_years"])
+    expected_headers = tuple(grid["population_headers"])
+    populations = tuple(grid["populations"])
+    if edition == "2026":
+        if (rows[1:2] != [["2025-26 Attendance, Graduation, and Dropout Rates"]]
+                or len(rows) < 3 or len(rows[2]) != 1
+                or not _current_attendance_identity(rows[2][0], scope, identifier)):
+            raise ContractError("Named attendance report identifies a different publisher edition or entity")
+        measurement_years = (2026, 2025)
+        expected_headers += ("G/T",)
+        populations += ("gifted_talented",)
+        if (["There is no data for this district."] in rows
+                or ["This campus was not considered for Accountability for school year 2025-26."] in rows):
+            raise ContractError(f"Publisher has no attendance table for {scope} {identifier} in the 2026 report edition")
+        legend = [row for row in rows if len(row) == 2 and (row[0] in _CURRENT_LEGEND or row[1] in _LEGEND)]
+        if len(legend) != len(_CURRENT_LEGEND) or dict(legend) != _CURRENT_LEGEND:
+            raise ContractError("Attendance report has a different publisher disclosure legend")
+    elif ("2024-25 reporting now reflects Attendance and Chronic Absenteeism data from the 2024-25 and 2023-24 school years."
+          not in flattened):
+        raise ContractError("Attendance report lacks the reviewed period statement")
+    if any(phrase not in flattened for phrase in _LEGEND):
         raise ContractError("Attendance report lacks the reviewed period and disclosure statements")
-    result = {year: {} for year in grid["measurement_years"]}
+    result = {year: {} for year in measurement_years}
     for section, prefix in grid["sections"].items():
         positions = [index for index, row in enumerate(rows) if row == [section]]
         if len(positions) != 1:
@@ -80,9 +103,10 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str)
         index, = positions
         header = next((row for row in reversed(rows[:index]) if row and row[0] == ""), None)
         local = grid["local_column"][scope]
-        expected_headers = grid["population_headers"]
-        if (header is None or len(header) != local + 11 or header[1] != "State"
-                or header[local + 1:] != expected_headers):
+        if (header is None or len(header) != local + len(populations) or header[1] != "State"
+                or tuple(header[local + 1:]) != expected_headers
+                or (edition == "2026" and scope == "campus" and header[2] != "District")
+                or (edition == "2026" and scope == "district" and not re.fullmatch(r"Region\s*(?:0?[1-9]|1[0-9]|20)", header[2]))):
             raise ContractError("Attendance population or benchmark column grid differs")
         if scope == "state" and (identifier != "S" or header[local] != "State"):
             raise ContractError("Attendance state report has a different local column")
@@ -92,12 +116,14 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str)
                 raise ContractError("Attendance regional column differs from the selected region")
         if scope in {"district", "campus"} and header[local] != scope.title():
             raise ContractError("Attendance local geography role differs")
-        for offset, year in enumerate(grid["measurement_years"], 1):
+        for offset, year in enumerate(measurement_years, 1):
+            if index + offset >= len(rows):
+                raise ContractError("Attendance report is missing a reviewed measurement period")
             row = rows[index + offset]
             label = f"{year - 1}-{year % 100:02d}"
             if len(row) != len(header) or row[0] != label:
                 raise ContractError("Attendance report has a different actual measurement period or row width")
-            for position, population in enumerate(grid["populations"]):
+            for position, population in enumerate(populations):
                 column = local + position
                 field = prefix + "_" + population + "_percent"
                 value, status = _percent(row[column], grid)
@@ -107,6 +133,16 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str)
                 result[year]["attendance_row_" + field] = index + offset + 1
                 result[year]["attendance_column_" + field] = column + 1
     return result
+
+
+def _current_attendance_identity(label: str, scope: str, identifier: str) -> bool:
+    if scope == "state":
+        return label == "State"
+    if scope == "region":
+        match = re.fullmatch(r"REGION\s+([0-9]{1,2}):\s+.+", label, flags=re.IGNORECASE)
+        return match is not None and int(match[1]) == int(identifier)
+    identity = re.match(r".*?\(([0-9]{6,9})\)\s+-\s+", label)
+    return identity is not None and identity[1] == identifier
 
 
 def read_attendance_intake(store: ProvenanceStore, document: dict[str, Any]) -> dict[tuple[str, int], pa.Table]:

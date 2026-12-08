@@ -449,3 +449,12 @@ campus reports also publish the rate, with their own local column and roster.
 These observations can use the existing attendance source family.
 [Austin ISD report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2026&id=227901&lev=D&prgopt=reports%2Ftapr%2Fattendgrad.sas) ·
 [Campus report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2025&id=101911126&lev=C&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+
+`read_attendance_report(..., edition="2026")` reads the publisher's local
+2025–26 and 2024–25 rows, including the additional gifted and talented column.
+It checks the entity in the report heading, the local column and benchmark
+roles, the exact printed legend, and the measurement year on each row. An
+explicit publisher no-data message applies to that report edition. In
+particular, a campus excluded from the 2025–26 report can have a 2024–25
+observation in the 2024–25 report. Campus release qualification needs coverage
+and source evidence for each actual measurement year.
