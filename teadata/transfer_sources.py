@@ -604,6 +604,13 @@ def _transfer_projection(table, *, grain: str, period: DataPeriod, policy: Value
     return table
 
 
+def publisher_total_query(direction: str) -> tuple[str, dict[str, str]]:
+    """Select only publisher totals. Detail, separator and other direction rows stay out."""
+    if direction not in ("out", "in"):
+        raise ValueError("Choose 'out' for transfers out or 'in' for transfers in.")
+    return "transfer_row_kind == 'publisher_total' and transfer_direction == @direction", {"direction": direction}
+
+
 def read_transfer_table(path: Path, *, grain: str, year: int, policy: ValuePolicy,
                         expected_sha256: str, encoding: str, region: str | None = None,
                         layout: str = "original", max_bytes: int = 64 * 1024 * 1024,

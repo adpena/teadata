@@ -243,6 +243,19 @@ def test_one_statewide_district_leaf_per_year_preserves_history_raw_support_tota
     assert result["status"] == "unpublished_native_transfer_candidate"
     assert not result["release_activation"] and not result["field_correctness_qualified"]
     release = DataRelease(tmp_path / "native/release.json", offline=True)
+    years = tuple(year for year, _ in preparations)
+    series = release.district_transfer_totals(years=years, ids=["000101", "000202"])
+    rows = series.to_arrow().to_pylist()
+    assert len(rows) == len(years)
+    assert [(row["student_transfer_count"], row["transfer_count_status"]) for row in rows] == [
+        (None, "suppressed"),
+    ] * len(years)
+    assert {row["transfer_row_kind"] for row in rows} == {"publisher_total"}
+    incoming = release.district_transfer_totals(years=years, ids=[101], direction="in").to_arrow().to_pylist()
+    assert [(row["student_transfer_count"], row["transfer_count_status"]) for row in incoming] == [
+        (0, "observed"),
+    ] * len(years)
+    assert release.district_transfer_totals(years=years, ids=["000999"]).to_arrow().num_rows == 0
     assert len(list(release.catalog.editions())) == len(release.catalog.to_dict()["artifacts"]) == 2
     for edition, (_, prepared_id), report in zip(result["editions"], preparations, reports, strict=True):
         key = EditionKey.from_dict(edition["key"])

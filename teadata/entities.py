@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from functools import cached_property, singledispatchmethod
-from typing import TYPE_CHECKING, Any, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Any, Literal, Optional, Tuple, cast
 import sys
 import uuid
 
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from .dataset_metadata import NativeSourceRef
     from .manifest import _SQLMetadataOrigin
     from .persistence.sqlalchemy_store import LazyMetaDict
+    from .source_series import ObservationSeries
     from .source_views import DatasetFields, TPRSFields
 
 __all__ = [
@@ -311,6 +312,30 @@ class District(_SQLMetadataOwner):
     @property
     def district_number_canon(self) -> str:
         return self.district_number[1:]
+
+    @property
+    def total_transfers_out(self) -> int | None:
+        """Read the latest published outbound total for this residency district."""
+        from .manifest import ContractError
+        from .transfer_sources import publisher_total_query
+
+        predicate, parameters = publisher_total_query("out")
+        view = self.dataset("district_transfer_reports").select("student_transfer_count")
+        rows = view.query(predicate, params=parameters, record=True).to_arrow()
+        if rows.num_rows != 1:
+            problem = "No" if rows.num_rows == 0 else "Multiple"
+            raise ContractError(f"{problem} published outbound transfer total for district {self.district_number_canon}. "
+                                "Check the selected edition's reporting roster or use district_transfer_totals for provenance.")
+        return rows["student_transfer_count"][0].as_py()
+
+    def transfer_totals(self, *, years: Sequence[int | str],
+                        direction: Literal["out", "in"] = "out") -> ObservationSeries:
+        """Plan this district's published transfer totals for explicit years."""
+        from .transfer_sources import publisher_total_query
+
+        predicate, parameters = publisher_total_query(direction)
+        return (self.dataset("district_transfer_reports").series("student_transfer_count", years=years)
+                .query(predicate, params=parameters, record=True))
 
     @cached_property
     def area(self) -> float:

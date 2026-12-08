@@ -168,6 +168,22 @@ versus publisher-total rows and raw suppression statuses explicitly. Scalar
 dot access refuses multiple published rows. Multi-year retrieval keeps those
 rows; `pair_years()` still requires one unique observation per entity/year.
 
+Use the totals selector when comparing annual transfers with another measure.
+It reads TEA's district total rows and preserves the raw value, suppression
+status, and source provenance. Plan the series before reading any rows.
+
+```python
+latest = district.total_transfers_out
+history = district.transfer_totals(years=[24, 25, 26], direction="out")
+historical_ids = release.district_transfer_totals(years=[24, 25, 26], ids=["246913"])
+```
+
+A suppressed scalar is `None`; a missing district total raises an error. The
+series retains suppressed observations and has no row where TEA publishes no
+total. TEA's six campus editions from 2020–21 through 2025–26 provide transfer
+detail without total rows. Suppression in those detail rows can prevent an
+exact sum. The district selector does not aggregate campus edges.
+
 The same year selection works directly on a separately published native
 `DataRelease`. Filter its source keys to reach historical entities absent from
 the current snapshot. For several years, iterate the desired values from

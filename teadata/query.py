@@ -1114,6 +1114,19 @@ _RELEASE_METHODS: list[_ReleaseMethod] = [{
     "discovery": ["catalog.editions", "catalog.variables", "observation_years",
                   "DataEngine.district_named", "DataEngine.campus_named"],
 }, {
+    "name": "district_transfer_totals",
+    "receiver": "DataRelease",
+    "description": "Plan TEA's own district total rows for one report direction with the original count and locator.",
+    "arguments": [
+        {"kind": "keyword_only", **_argument("years", "nonempty sequence of distinct school years", description=_SCHOOL_YEAR_INPUT)},
+        {"kind": "keyword_only", **_argument("ids", "sequence of district IDs", default=None, nullable=True)},
+        {"kind": "keyword_only", **_argument("direction", "out or in", default="out")},
+    ],
+    "result": "ObservationSeries",
+    "result_methods": ["iter_batches", "to_arrow", "to_df", "to_csv_bundle", "to_excel", "provenance"],
+    "result_operations": [],
+    "discovery": ["observation_years", "District.transfer_totals", "District.total_transfers_out"],
+}, {
     "name": "native_source_ref",
     "receiver": "DataRelease",
     "description": "Derive an exact native attachment descriptor from manifest metadata without reading observations; "

@@ -17,7 +17,7 @@ import stat
 import sys
 import tempfile
 from threading import Lock, RLock
-from typing import TYPE_CHECKING, BinaryIO, overload
+from typing import TYPE_CHECKING, BinaryIO, Literal, overload
 import unicodedata
 from urllib.parse import urljoin
 from urllib.request import urlopen
@@ -1463,6 +1463,17 @@ class DataRelease:
         pins = None if editions is None else {year: key for year, key in editions.items() if isinstance(key, EditionKey)}
         return ObservationSeries._plan(self, dataset, fields, scope=scope, years=years, ids=ids, editions=pins,
                                        names=names, entity_release=entity_release)
+
+    def district_transfer_totals(
+        self, *, years: Sequence[int | str], ids: Sequence[int | str] | None = None,
+        direction: Literal["out", "in"] = "out",
+    ) -> ObservationSeries:
+        """Plan published district totals with the exact raw count, status and citation."""
+        from .transfer_sources import publisher_total_query
+
+        predicate, parameters = publisher_total_query(direction)
+        return self.series("district_transfer_reports", "student_transfer_count", scope="district",
+                           years=years, ids=ids).query(predicate, params=parameters, record=True)
 
     def to_csv(self, edition: EditionKey, path_or_buf: str | Path | BinaryIO, *,
                restore_original_headers: bool = False) -> None:
