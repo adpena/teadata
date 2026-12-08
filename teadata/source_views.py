@@ -18,7 +18,7 @@ import re
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any, BinaryIO, Generator, Iterator, Literal, Protocol, Self, TypeVar, overload
 
-from .dataset_metadata import ArtifactRef, DataPeriod, EditionKey
+from .dataset_metadata import ArtifactRef, DataPeriod, DatasetMetadata, EditionKey
 from .identifiers import canonical_source_identifiers
 from .manifest import ContractError, canonical_json
 from .tprs_partitions import TPRS_NAMESPACE_DATASETS
@@ -155,6 +155,25 @@ class SourceTable:
     def measurement_period(self) -> DataPeriod | None:
         """The resolved measurement period of an observation view."""
         return self._period
+
+    def source_metadata(self) -> DatasetMetadata:
+        """Return edition metadata, including glossary and dictionary references, without scanning rows."""
+        return self.release.catalog.metadata(self.edition.dataset, edition=self.edition)
+
+    def header_records(self) -> list[dict[str, Any]]:
+        """Return publisher headers and retained dictionary entries for the selected public fields."""
+        records = self.release.catalog.header_records(self.edition.dataset, edition_key=self.edition)
+        if self._fields is None:
+            return records
+        names = {record["field"] for record in records}
+        missing = set(self._fields) - names
+        if missing:
+            from .selectors import _field_suggestions
+
+            suggestions = {field: _field_suggestions(field, names) for field in sorted(missing)}
+            raise ContractError(f"Unknown source fields. Did you mean: {suggestions}? "
+                                "Call header_records() on the unselected table for exact names.")
+        return [record for record in records if record["field"] in self._fields]
 
     def select(self, *fields: str) -> SourceTable:
         """Select distinct public fields and retain their key and source columns."""

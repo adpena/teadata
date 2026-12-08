@@ -430,3 +430,22 @@ It is a sampled cross-edition check. The newer measurement row, additional
 G/T group, district chronic absence, and campus scope are outside this
 attachment. Use `tprs_attendance_chronic_absence` with district geography
 and the measurement year ending in 2025.
+
+The retained 2025–26 district HTML already contains chronic absence. A
+December 8, 2026 replay inspected the exact acquisition receipts in the
+released district intake. Of 1,202 roster entries, 1,201 contain readable
+chronic absence rows for both 2024–25 and 2025–26. One report explicitly says
+that no data is available. The published Austin ISD rates in those two rows
+are 23.3% and 21.5%. The corresponding A+ Academy rates are 13.8% and 12.1%.
+The census checked row and token shape. The 55 chronic absence cells in the
+five existing prior-edition controls matched exactly for 2024–25, and the
+sixth control reported no data in both editions. TEA's direct Texas report
+shows 16.5% for 2025–26. Fresh direct Texas and all 20 ESC reports matched
+all 9,608 attendance and chronic absence benchmark cells shown beside the
+retained district values in the two years. The direct reports are archived
+with acquisition receipts. This evidence checks source agreement. The data
+still require native-leaf replay and normal release verification. Source-cited
+campus reports also publish the rate, with their own local column and roster.
+These observations can use the existing attendance source family.
+[Austin ISD report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2026&id=227901&lev=D&prgopt=reports%2Ftapr%2Fattendgrad.sas) ·
+[Campus report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2025&id=101911126&lev=C&prgopt=reports%2Ftapr%2Fattendgrad.sas)

@@ -1030,6 +1030,16 @@ not section context or methodological equivalence.
 Dictionary-only codes do not become source columns or establish availability,
 aliases, units or reference periods. Existing `header_records()` and
 `header_rename_map()` remain the code/label/canonical-field mapping APIs.
+
+For an exact edition in a pinned release, use `release.table(edition).header_records()`
+to look up original codes, labels, and retained dictionary definitions. Use
+`table.select("field").header_records()` for a compact result and
+`table.source_metadata().references` for typed links to publisher glossaries,
+dictionaries and other source material. These methods read metadata without
+opening observation data. A glossary link may reference a document whose entries
+have yet to be transcribed. The original header export still uses
+`restore_original_headers=True` for sources with qualified round trips.
+
 The 2025 `student_profile` and `staff_profile` branches are declared independently
 for both scopes through the same explicit `source` profile and preparation
 command. Student retains 243/242 campus/district columns and the exact pinned

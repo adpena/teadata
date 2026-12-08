@@ -1858,6 +1858,10 @@ def test_exact_native_exports_route_through_entity_release(tmp_path, selected_ca
             getattr(sources, key.dataset)
         assert sources.dataset(key).release.manifest_sha256 == child.manifest_sha256
         view = parent.table(key).select("amount")
+        assert view.source_metadata() == child.catalog.metadata(key.dataset, edition=key)
+        assert [(row["code"], row["field"]) for row in view.header_records()] == [("VALUE", "amount")]
+        with pytest.raises(ContractError, match="Did you mean"):
+            parent.table(key).select("amout").header_records()
         origin = view.provenance().to_dict()
         standalone = child.table(key).select("amount").provenance().to_dict()
         parent_identity = {"build_id": parent.build_id, "manifest_sha256": parent.manifest_sha256}
