@@ -189,6 +189,20 @@ The same year selection works directly on a separately published native
 the current snapshot. For several years, iterate the desired values from
 `observation_years`. To pass each year back literally, use `f"{year:04d}"`.
 Check each edition's definitions before comparing.
+
+The 2024–25 campus TAPR membership child exposes the published all-student
+count and the economic disadvantage and special education counts and
+percentages. The offline builder accepts the retained statewide download and
+named TAPR report stores:
+
+```sh
+uv run --offline python -m teadata.scripts.build_tapr_membership_history \
+  OUTPUT --campus-2025 --source-store BULK_STORE --source-store REPORT_STORE
+```
+
+The builder checks the full campus roster, original header order and tokens,
+and an independently published campus report. Its manifest is a private
+candidate until it is approved and selected in the normal release.
 Discovery and planning may read selected catalog metadata, while execution
 opens the data leaf. Online releases can fetch that metadata and the selected
 leaf into their verified cache. Offline releases require those bytes locally.
