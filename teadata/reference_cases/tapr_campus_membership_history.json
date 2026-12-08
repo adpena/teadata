@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "editions": [
+    {
+      "year": 2015,
+      "sha256": "fb1a9e1243159e388f9bce48f19b1f3c35c09341cf0e4f3b1c478dff8b934f25",
+      "acquisition": "75a0c8e71fc7f91d0dd9ef699e21d5f9eb9236a981cd3d70664561f91bae8cdf",
+      "header_record": 1,
+      "row_count": 8646,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 57,
+        "CPETECOC": 50,
+        "CPETECOP": 47,
+        "CPETSPEC": 54,
+        "CPETSPEP": 90
+      },
+      "report_receipt": "cb2f4eb68cb6c7c8dcdce39c1875ac72e2c6c700c554ffee32c28682221987e1",
+      "report_sha256": "be1d502c825d910d3ad27b61c46b97670e9df57761c04ab386b1adaea8d8039a",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&year4=2015&year2=15&_debug=0&single=N&title=2015+Texas+Academic+Performance+Reports&_program=perfrept.perfmast.sas&prgopt=2015/tapr/tapr.sas&ptype=P&level=campus&search=campnum&namenum=227901119&campus=227901119",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "638",
+        "CPETECOC": "37",
+        "CPETECOP": "5.8"
+      },
+      "report_extraction_receipt": "688f1821a6075931fc503039d89c2f3d1537383ef9e9246dcd2b18e3c594cfaa"
+    },
+    {
+      "year": 2016,
+      "sha256": "8c6b334dfe1b967d4180b4d3592e14c21a474156eeb08da96f862dfec32e7a2f",
+      "acquisition": "966a022a6bfb86225451b7c10dea087b4a43ea8a382f96db1e6eb6c2cf9f089c",
+      "header_record": 1,
+      "row_count": 8673,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 65,
+        "CPETECOC": 58,
+        "CPETECOP": 55,
+        "CPETSPEC": 62,
+        "CPETSPEP": 98
+      },
+      "report_receipt": "61974f9826af184dd78a9718d610b209c19ed9c12270d488ba3d972b98ea6ce9",
+      "report_sha256": "6a2876021ff508dfdf89c7b646c4561fcb7215e212a7bd28246d308e81d8a291",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&year4=2015&year2=15&_debug=0&single=N&title=2016+Texas+Academic+Performance+Reports&_program=perfrept.perfmast.sas&prgopt=2016/tapr/tapr_spec.sas&ptype=P&level=campus&search=campnum&namenum=227901119&campus=227901119",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "621",
+        "CPETECOC": "30",
+        "CPETECOP": "4.8"
+      },
+      "report_extraction_receipt": "84a8d396b87633711265d2386a1d2702d16c2e8526b91d53c19d32dddad7653a"
+    },
+    {
+      "year": 2017,
+      "sha256": "bf578bf70e911db3cfb2443009742d076af2a7c9d2892eaf7aad707ae7e61401",
+      "acquisition": "f5dd243ab35dbf4dd30ad826e08de77404700cc86aeaed2b15e6692ff6c5174c",
+      "header_record": 1,
+      "row_count": 8757,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 78,
+        "CPETECOC": 71,
+        "CPETECOP": 68,
+        "CPETSPEC": 75,
+        "CPETSPEP": 118
+      },
+      "report_receipt": "2ae94ee8414a466f863c8f7dc90393512a6b99ce10acccc9b6cd62b7b163a073",
+      "report_sha256": "1d37d8a1b586cb2ed1d22551a5d29e1aa33828f6bc2c1b606db48ccd769036ce",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&year4=2017&year2=17&_debug=0&single=N&title=2017+Texas+Academic+Performance+Reports&_program=perfrept.perfmast.sas&prgopt=2017/tapr/tapr.sas&ptype=P&level=campus&search=campnum&namenum=227901119&campus=227901119",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "651",
+        "CPETECOC": "29",
+        "CPETECOP": "4.5",
+        "CPETSPEC": "39"
+      },
+      "report_extraction_receipt": "2fab7559e005accbac445653df79c42b5031f7e623331c707b7e16ec41bf6903"
+    },
+    {
+      "year": 2018,
+      "sha256": "aa76b7c63f6291ae0ec49f976457625d193d6e6aec191cfdd51a9d48492d58da",
+      "acquisition": "fbec9988fc39d2e665dc93ea825da8f9116f27cbb1821afd0e72d4f4c801ad55",
+      "header_record": 1,
+      "row_count": 8759,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 47,
+        "CPETECOC": 40,
+        "CPETECOP": 37,
+        "CPETSPEC": 44,
+        "CPETSPEP": 95
+      },
+      "report_receipt": "c5bfe24c53dd586b49d8411340acc08823dcdfba0cc24845998293577a464469",
+      "report_sha256": "321cce4883019f590cd9e8c72b16017e4aca45190403bda723d4144e65a796ba",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&year4=2018&year2=18&_debug=0&single=N&title=2018+Texas+Academic+Performance+Reports&_program=perfrept.perfmast.sas&prgopt=2018/tapr/paper_tapr.sas&ptype=P&level=campus&search=campnum&namenum=227901119&campus=227901119&batch=N&app=PUBLIC",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "640",
+        "CPETECOC": "36",
+        "CPETECOP": "5.6",
+        "CPETSPEC": "49"
+      },
+      "report_extraction_receipt": "a8e27ff1aac93c08a9d3f2b682b802c99c883d39e5a580182916c6d8e387e258"
+    },
+    {
+      "year": 2019,
+      "sha256": "b645aa773853a2d137c458e00f2123723b9e0cefe130746a7f63565326587af9",
+      "acquisition": "177a20570b822e42090d5880b94c34b1575f106b20f3374d49f2697f39884736",
+      "header_record": 1,
+      "row_count": 8838,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 47,
+        "CPETECOC": 40,
+        "CPETECOP": 37,
+        "CPETSPEC": 44,
+        "CPETSPEP": 97
+      },
+      "report_receipt": "cf783407b13612c763467994736bd7eb1e49d2493570fd05e6862e4b64ac8c7e",
+      "report_sha256": "8c5817f44ed7a3a0dca66a234b5ec4c45ff50f783d266ce7b814354df6a7e411",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2019&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "651",
+        "CPETECOC": "45",
+        "CPETECOP": "6.9",
+        "CPETSPEC": "54"
+      }
+    },
+    {
+      "year": 2020,
+      "sha256": "1674bab98fafaedca69433dd4dd602c0942ecf95de1a58348e5a98bd4eb360b4",
+      "acquisition": "668a60702e0f0e5d775a319be643ac754458e629db1dbf38ab4d8f4209b47837",
+      "header_record": 1,
+      "row_count": 8866,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 85,
+        "CPETECOC": 79,
+        "CPETECOP": 76,
+        "CPETSPEC": 83,
+        "CPETSPEP": 146
+      },
+      "report_receipt": "46d690ff9fa31dfc522a66ceee45d9b45ce138f8a73535dc9cbee3905318dde8",
+      "report_sha256": "8c2673c19f3fecf26a46aee3df7d6462e23e1b5b2dc12a1fd2af7467a62cf5ff",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2020&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "652",
+        "CPETECOC": "43",
+        "CPETECOP": "6.6",
+        "CPETSPEC": "57",
+        "CPETSPEP": "8.7"
+      }
+    },
+    {
+      "year": 2021,
+      "sha256": "c4e60806fc06c200277d05d8a07785059424ab2e5fd6e2d5e1ed43fd49e6075f",
+      "acquisition": "ed77e371b826c9f13dcd8d5ea5525d888ec34f01c7d23bb91928be6cfa8590f8",
+      "header_record": 1,
+      "row_count": 8840,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 87,
+        "CPETECOC": 81,
+        "CPETECOP": 78,
+        "CPETSPEC": 85,
+        "CPETSPEP": 128
+      },
+      "report_receipt": "604aa5952eb210c4f34c5ef24a78a938a97f5b5b2ce2777ccb77eb3bd6bb4952",
+      "report_sha256": "11761f4ca9d5af601385256c179c8eebfb6cfe78531bc922cfae1bd0fee06081",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2021&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "658",
+        "CPETECOC": "72",
+        "CPETECOP": "10.9",
+        "CPETSPEC": "53",
+        "CPETSPEP": "8.1"
+      }
+    },
+    {
+      "year": 2022,
+      "sha256": "243ecbe637596cded73d65e042bf52d2fd1eb8f713c40d734ab35342fbdfae51",
+      "acquisition": "e776161fa8989e0cd7f2197386dfd6b47fad29c8fc93145c0f5f0e6a4fb4a912",
+      "header_record": 1,
+      "row_count": 8966,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 90,
+        "CPETECOC": 84,
+        "CPETECOP": 81,
+        "CPETSPEC": 88,
+        "CPETSPEP": 134
+      },
+      "report_receipt": "16907d630b66635cd2885f10db994fae1c93c2f849ea2db783a701ab51aeb637",
+      "report_sha256": "042ba977f1552f0c61256b8387d6f4b9e164690da5937fabf6920dd26f9366d9",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2022&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "643",
+        "CPETECOC": "40",
+        "CPETECOP": "6.2",
+        "CPETSPEC": "52",
+        "CPETSPEP": "8.1"
+      }
+    },
+    {
+      "year": 2023,
+      "sha256": "a17daa390e3c84a5ad3aafa9a2e93bfa1429476a0274f55a48c83b4bb955a115",
+      "acquisition": "46a51b9011fba40da27f9a798e8bc04bdcc0b9df333e9f4f02b8392cd5589c3c",
+      "header_record": 1,
+      "row_count": 9044,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 90,
+        "CPETECOC": 84,
+        "CPETECOP": 81,
+        "CPETSPEC": 88,
+        "CPETSPEP": 131
+      },
+      "report_receipt": "cbcc1044088adcca0e3ae62ad24def3d778a592081ba04c0f2fee6923200b4d4",
+      "report_sha256": "2add69d836b4a3b6f949535b26d9cc1a1dc624324beab7caae25bc973e6dd238",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2023&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "638",
+        "CPETECOC": "39",
+        "CPETECOP": "6.1",
+        "CPETSPEC": "71",
+        "CPETSPEP": "11.1"
+      }
+    },
+    {
+      "year": 2024,
+      "sha256": "5d2353215b20469a390e0ff00cad88124088a789a34231941b89cb4ec52282a6",
+      "acquisition": "af6bcd3c1e20ddb4668c733fa331828684272b6c2e878b6b9aae86ed50c74768",
+      "header_record": 2,
+      "row_count": 9082,
+      "positions": {
+        "CAMPUS": 1,
+        "CPETALLC": 17,
+        "CPETECOC": 11,
+        "CPETECOP": 8,
+        "CPETSPEC": 15,
+        "CPETSPEP": 29
+      },
+      "report_receipt": "69ae0056cc034d552033084c9dc404c1d26a2bf7b7b7646f7d687f734a812d09",
+      "report_sha256": "676f17fa6effcc463fd61875ff4be5229b1b2c6ef7e6661692ac1be59f585965",
+      "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2024&id=227901119&lev=C&prgopt=reports/tapr/student.sas",
+      "control_campus": "227901119",
+      "control_values": {
+        "CPETALLC": "651",
+        "CPETECOC": "24",
+        "CPETECOP": "3.7",
+        "CPETSPEC": "80",
+        "CPETSPEP": "12.3"
+      }
+    }
+  ]
+}

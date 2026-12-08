@@ -203,6 +203,17 @@ uv run --offline python -m teadata.scripts.build_tapr_membership_history \
 The builder checks the full campus roster, original header order and tokens,
 and an independently published campus report. Its manifest is a private
 candidate until it is approved and selected in the normal release.
+
+Use `--campus-history` with the retained statewide and named report stores to
+build 2014–15 through 2023–24. The edition registry binds each original
+download and named report by SHA-256. The release qualifies total membership
+and the published economically disadvantaged counts and percentages for
+those years. It includes special education fields in the years where the
+named report independently confirms the corresponding count or percentage.
+Editions ending in 2015 through 2023 have one publisher code header. The
+2024 edition provides a label row and a code row. CSV export restores the
+publisher codes in their original order and preserves the source tokens.
+
 Discovery and planning may read selected catalog metadata, while execution
 opens the data leaf. Online releases can fetch that metadata and the selected
 leaf into their verified cache. Offline releases require those bytes locally.

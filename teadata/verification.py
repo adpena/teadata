@@ -1222,6 +1222,14 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
             partial(native_tapr_membership_history.qualify_campus_tapr_membership_2025, release, retained),
             partial(_native_record_evidence, release, retained, retained, roots))
 
+    if release.manifest_sha256 == "167645cc0f9936b663702ad8c855977a777e5d4337c6482e36ea0cbdf8085526":
+        retained = _retained_store(release.path.parent / "provenance")
+        roots = sorted({receipt for source in native_tapr_membership_history._campus_history()
+                        for receipt in (source.selection.acquisition, *source.selection.witness.values())})
+        return _NativeReview("2014–15 through 2023–24 campus TAPR membership",
+            partial(native_tapr_membership_history.qualify_campus_tapr_membership_history, release, retained),
+            partial(_native_record_evidence, release, retained, retained, roots))
+
     if native_tapr_membership_history.reviewed_membership_projection(release.manifest_sha256):
         processing_store = _retained_store(release.path.parent / "provenance")
         roots = native_tapr_membership_history.membership_witness_roots()

@@ -1,4 +1,4 @@
-"""Build and qualify typed historical TAPR district and statewide membership."""
+"""Build and qualify typed historical TAPR membership."""
 
 from __future__ import annotations
 
@@ -97,6 +97,56 @@ _CAMPUS_2025 = _Selection(
 
 
 @dataclass(frozen=True, slots=True)
+class _CampusSource:
+    selection: _Selection
+    raw_sha256: str
+    fields: dict[str, tuple[str, int, str]]
+    control_campus: str = ""
+    control_values: dict[str, str] | None = None
+    report_sha256: str = ""
+    report_url: str = ""
+
+
+_CAMPUS_LATEST = _CampusSource(_CAMPUS_2025, _CAMPUS_2025_RAW, _CAMPUS_2025_FIELDS)
+
+
+@lru_cache(maxsize=1)
+def _campus_history() -> tuple[_CampusSource, ...]:
+    path = files("teadata").joinpath("reference_cases/tapr_campus_membership_history.json")
+    document = json.loads(path.read_bytes())
+    if document["schema_version"] != 1:
+        raise ContractError("Unsupported reviewed campus membership history registry")
+    result = []
+    for row in document["editions"]:
+        positions = row["positions"]
+        reviewed_fields = {
+            field: (code, positions[code], unit)
+            for field, (code, _, unit) in _CAMPUS_2025_FIELDS.items() if code in row["control_values"]
+        }
+        witness = {"report": row["report_receipt"]}
+        if "report_extraction_receipt" in row:
+            witness["extraction"] = row["report_extraction_receipt"]
+        result.append(_CampusSource(
+            _Selection(row["year"], "campus", "campus_tapr_student_profile", _FIELD, row["acquisition"],
+                       row["header_record"], positions["CPETALLC"], row["row_count"],
+                       witness),
+            row["sha256"], reviewed_fields, row["control_campus"], row["control_values"],
+            row["report_sha256"], row["report_url"],
+        ))
+    if tuple(source.selection.year for source in result) != tuple(range(2015, 2025)):
+        raise ContractError("Reviewed campus membership history must contain each edition from 2015 through 2024")
+    return tuple(result)
+
+
+def _campus_source(edition: EditionKey) -> _CampusSource | None:
+    if (edition.dataset, edition.scope, edition.table) != (_CAMPUS_2025.target_dataset, "campus", _TABLE):
+        return None
+    if edition.edition == "2025":
+        return _CAMPUS_LATEST
+    return next((source for source in _campus_history() if str(source.selection.year) == edition.edition), None)
+
+
+@dataclass(frozen=True, slots=True)
 class _Fact:
     record: int
     literal: str
@@ -116,8 +166,8 @@ def reviewed_membership_projection(pin: str) -> bool:
 def _selection_for(edition: EditionKey) -> _Selection | None:
     if edition.table != _TABLE:
         return None
-    if (edition.dataset, edition.edition, edition.scope) == (_CAMPUS_2025.target_dataset, "2025", "campus"):
-        return _CAMPUS_2025
+    if (campus := _campus_source(edition)) is not None:
+        return campus.selection
     return next((selection for selection in _review()[1] if
                  (edition.scope, edition.edition, edition.dataset) ==
                  (selection.scope, str(selection.year), selection.target_dataset)), None)
@@ -138,11 +188,12 @@ def membership_export_contract(release: DataRelease, artifact: ArtifactRef) -> d
     if selection is None:
         raise ContractError("Original membership headers require a reviewed scope and edition")
     acquisitions = release.catalog.acquisitions(key.dataset, edition=key)
-    acquisition_matches = (len(acquisitions) == 1 and _campus_source_matches(acquisitions[0])
-                           if selection.scope == "campus" else
+    campus = _campus_source(key)
+    acquisition_matches = (len(acquisitions) == 1 and _campus_source_matches(acquisitions[0], campus)
+                           if campus is not None else
                            [record["record_id"] for record in acquisitions] == [selection.acquisition])
     headers = release.catalog.header_records(key.dataset, edition_key=key)
-    expected = ({name: info[0] for name, info in _CAMPUS_2025_FIELDS.items()} if selection.scope == "campus"
+    expected = ({name: info[0] for name, info in campus.fields.items()} if campus is not None
                 else {_FIELD: selection.code})
     if selection.scope != "campus" and _ECONOMIC_COUNT in artifact.public_columns:
         expected.update(zip(_ECONOMIC_FIELDS, selection.economic_codes, strict=True))
@@ -152,8 +203,8 @@ def membership_export_contract(release: DataRelease, artifact: ArtifactRef) -> d
         expected[key_name] = key_name.removesuffix("_number").upper()
         aliases[key_name] = f"tapr_raw_{key_name}"
     header_pairs = [(row["field"], row["code"]) for row in headers]
-    if selection.scope == "campus":
-        publisher_fields = (_CAMPUS, *sorted(_CAMPUS_2025_FIELDS, key=lambda field: _CAMPUS_2025_FIELDS[field][1]))
+    if campus is not None:
+        publisher_fields = (_CAMPUS, *sorted(campus.fields, key=lambda field: campus.fields[field][1]))
         header_matches = header_pairs == [(field, expected[field]) for field in publisher_fields]
     else:
         header_matches = dict(header_pairs) == expected
@@ -431,7 +482,8 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
         declaration = recorder.leaf_contract(
             key, source, native_schema=table.schema.serialize().to_pybytes(), columns=table.column_names,
             key_columns=selection.key_columns, rows=table.num_rows, inputs=[digest], recipe=recipe, toolchain=toolchain,
-            column_support=_column_support(selection, tuple(_CAMPUS_2025_FIELDS) if selection.scope == "campus"
+            column_support=_column_support(selection, tuple(field for field in _CAMPUS_2025_FIELDS
+                                                            if field in table.column_names) if selection.scope == "campus"
                                            else (_FIELD, *_ECONOMIC_FIELDS)))
         encoded = canonical_json(declaration)
         leaf = stage / f"{sha256(encoded.encode()).hexdigest()}.parquet"
@@ -472,25 +524,29 @@ def materialize_tapr_membership_history(parent: DataRelease, *, sources: Sequenc
     return output / "release.json"
 
 
-def _campus_2025_rows(store: ProvenanceStore) -> tuple[list[str], pa.Table]:
+def _campus_rows(store: ProvenanceStore, source: _CampusSource) -> tuple[list[str], pa.Table]:
     import pyarrow as pa
 
-    selection = _CAMPUS_2025
+    selection = source.selection
     path = _input(store, selection.acquisition, selection.year)
-    _require(path.name == _CAMPUS_2025_RAW, "Select the exact retained statewide 2025 campus membership download")
+    _require(path.name == source.raw_sha256, "Select the exact retained statewide campus membership download")
     header, rows = _read_csv(path, selection.header_record)
-    with path.open(encoding="cp1252", newline="") as stream:
-        labels = next(csv.reader(stream, strict=True))
+    labels = header
+    if selection.header_record == 2:
+        with path.open(encoding="cp1252", newline="") as stream:
+            labels = next(csv.reader(stream, strict=True))
     _require(len(labels) == len(header) and len(rows) == selection.row_count and header[0] == "CAMPUS" and
-             all(header[position - 1] == code for code, position, _ in _CAMPUS_2025_FIELDS.values()),
+             all(header[position - 1] == code for code, position, _ in source.fields.values()),
              "Campus membership fields or roster differ from the selected publisher report")
-    keys = [row[0] for row in rows]
-    _require(len(set(keys)) == len(keys) and all(re.fullmatch(r"[0-9]{9}", key) and int(key) for key in keys),
+    raw_keys = [row[0] for row in rows]
+    canonical_keys = [canonical_source_identifier(key, width=9) for key in raw_keys]
+    _require(len(set(canonical_keys)) == len(rows) and None not in canonical_keys and "'000000000" not in canonical_keys,
              "Campus membership must have one valid publisher campus identifier per row")
-    arrays = {_CAMPUS: pa.array(keys, type=pa.string()), "tapr_raw_campus_number": pa.array(keys, type=pa.string()),
+    keys = [key.removeprefix("'") for key in canonical_keys if key is not None]
+    arrays = {_CAMPUS: pa.array(keys, type=pa.string()), "tapr_raw_campus_number": pa.array(raw_keys, type=pa.string()),
               _RECORD: pa.array(range(selection.header_record + 1, selection.header_record + len(rows) + 1),
                                 type=pa.int64())}
-    for field, (_, position, unit) in _CAMPUS_2025_FIELDS.items():
+    for field, (_, position, unit) in source.fields.items():
         tokens = [row[position - 1] for row in rows]
         if unit == "count":
             _require(all(_COUNT.fullmatch(token) for token in tokens), f"Invalid campus membership count in {field}")
@@ -501,18 +557,19 @@ def _campus_2025_rows(store: ProvenanceStore) -> tuple[list[str], pa.Table]:
             arrays[field] = pa.array(list(map(Decimal, tokens)), type=pa.decimal128(4, 1))
         arrays[f"tapr_raw_{field}"] = pa.array(tokens, type=pa.string())
         arrays[f"tapr_status_{field}"] = pa.repeat(pa.scalar("observed"), len(rows))
-    for field in (_ECONOMIC_COUNT, _SPECIAL_COUNT):
+    for field in source.fields.keys() & {_ECONOMIC_COUNT, _SPECIAL_COUNT}:
         _require(all(value <= total for value, total in zip(arrays[field].to_pylist(),
                                                              arrays[_FIELD].to_pylist(), strict=True)),
                  f"Campus subgroup count exceeds membership in {field}")
     return labels, pa.table(arrays)
 
 
-def _campus_source_matches(record: dict) -> bool:
-    return (record["method"] == "local_observation" and record["artifact"]["sha256"] == _CAMPUS_2025_RAW
-            and record["dataset"] == _CAMPUS_2025.target_dataset
-            and record["source_metadata"].get("version") == str(_CAMPUS_2025.year)
-            and record["parameters"].get("original_publisher_receipt") == _CAMPUS_2025.acquisition)
+def _campus_source_matches(record: dict, source: _CampusSource) -> bool:
+    selection = source.selection
+    return (record["method"] == "local_observation" and record["artifact"]["sha256"] == source.raw_sha256
+            and record["dataset"] == selection.target_dataset
+            and record["source_metadata"].get("version") == str(selection.year)
+            and record["parameters"].get("original_publisher_receipt") == selection.acquisition)
 
 
 def _verify_campus_2025_witness(store: ProvenanceStore, table: pa.Table) -> None:
@@ -547,27 +604,101 @@ def _verify_campus_2025_witness(store: ProvenanceStore, table: pa.Table) -> None
             _require(row[1] == "648" and row[5] == "649", "Membership and October enrollment witness must remain distinct")
 
 
-def qualify_campus_tapr_membership_2025(release: DataRelease, store: ProvenanceStore) -> dict:
-    """Replay every selected field plus the independent named campus report."""
-    selection = _CAMPUS_2025
-    _require(release.offline, "Campus TAPR membership qualification requires an offline child release")
-    edition = EditionKey(selection.target_dataset, "2025", EditionKey.source_revision((_CAMPUS_2025_RAW,)),
+def _campus_edition(source: _CampusSource) -> EditionKey:
+    selection = source.selection
+    return EditionKey(selection.target_dataset, str(selection.year), EditionKey.source_revision((source.raw_sha256,)),
                          "campus", _TABLE, "one original publisher row per campus_number")
-    _require([item["edition_id"] for item in release.catalog.editions(include_metadata=False)] == [edition.identity],
-             "Campus membership child does not contain the exact reviewed edition")
-    release.verify()
-    labels, expected = _campus_2025_rows(store)
-    _verify_campus_2025_witness(store, expected)
-    view = release.series(selection.target_dataset, *_CAMPUS_2025_FIELDS, scope="campus", years=(2025,))
+
+
+def _historical_campus_report_cells(report: str, source: _CampusSource, *, pdf_extraction: bool) -> dict[str, str]:
+    year = source.selection.year
+    period = f"{year - 1}-{year % 100:02d}"
+    campus = source.control_campus
+    if pdf_extraction:
+        pages = [page for page in report.split("\f") if "Student Information" in page
+                 and "Economically Disadvantaged" in page and campus in page]
+        _require(len(pages) == 1 and f"{period} Campus" in pages[0],
+                 "Archived TAPR report does not identify the campus and measurement year")
+        page = "\n".join(line.strip() for line in pages[0].splitlines())
+        patterns = {
+            "CPETALLC": r"^Total Students[: ]+([0-9,]+)\s+100\.0%",
+            "CPETECOC": r"^Economically Disadvantaged\s+([0-9,]+)\s+[0-9.]+%",
+            "CPETECOP": r"^Economically Disadvantaged\s+[0-9,]+\s+([0-9.]+)%",
+            "CPETSPEC": r"^Total Students with Disabilities\s+([0-9,]+)\s*$",
+        }
+        return {code: matches[0].replace(",", "") for code, pattern in patterns.items()
+                if len(matches := re.findall(pattern, page, re.MULTILINE)) == 1}
+
+    rows = _Rows(report).rows
+    grid = (["", "Membership", "Enrollment"] if year >= 2020
+            else ["Student Information", "Count", "Percent", "District", "State"])
+    _require(rows[1:2] == [[f"{period} Student Information"]] and len(rows) > 2
+             and any(f"({campus})" in cell for cell in rows[2]) and grid in rows[:8],
+             "Named TAPR report does not identify the campus, measurement year and membership grid")
+    result = {}
+    for label, count, rate in (
+        ("Total Students", "CPETALLC", None),
+        ("Economically Disadvantaged", "CPETECOC", "CPETECOP"),
+        ("Special Education", "CPETSPEC", "CPETSPEP") if year >= 2020
+        else ("Total Students with Disabilities", "CPETSPEC", None),
+    ):
+        matches = [row for row in rows if len(row) >= 3 and row[0] == label]
+        if len(matches) == 1:
+            row, = matches
+            result[count] = row[1].replace(",", "")
+            if rate:
+                result[rate] = row[2].removesuffix("%")
+    return result
+
+
+def _verify_historical_campus_witness(store: ProvenanceStore, source: _CampusSource, table: pa.Table) -> None:
+    import pyarrow.compute as pc
+
+    report_id = source.selection.witness["report"]
+    receipt = store.read_record(report_id)
+    _require(receipt["kind"] == "acquisition" and receipt["method"] == "download"
+             and receipt["requested_url"] == receipt["resolved_url"] == source.report_url
+             and receipt["artifact"]["sha256"] == source.report_sha256,
+             "Campus membership control does not match the reviewed named report")
+    report = store.verify_artifact(source.report_sha256)
+    extraction_id = source.selection.witness.get("extraction")
+    if extraction_id:
+        extraction = store.read_record(extraction_id)
+        _require(extraction["kind"] == "processing" and extraction["inputs"] == [report_id]
+                 and extraction["processor"] == "pdftotext" and extraction["parameters"]["mode"] == "layout",
+                 "Archived TAPR text extraction does not bind its original named PDF")
+        report = store.verify_artifact(extraction["outputs"]["text"]["sha256"])
+    controls = _historical_campus_report_cells(
+        report.read_text(encoding="utf-8" if extraction_id else "cp1252"),
+        source, pdf_extraction=bool(extraction_id),
+    )
+    matches = table.filter(pc.call_function("equal", [table[_CAMPUS], source.control_campus])).to_pylist()
+    values = source.control_values
+    _require(values is not None and len(matches) == 1
+             and all(code in controls and controls[code] == values[code]
+                     and Decimal(matches[0][field]) == Decimal(controls[code])
+                     for field, (code, _, _) in source.fields.items()),
+             "Campus membership values disagree with the reviewed cells in the named report")
+
+
+def _qualify_campus_edition(release: DataRelease, store: ProvenanceStore, source: _CampusSource) -> int:
+    selection = source.selection
+    edition = _campus_edition(source)
+    labels, expected = _campus_rows(store, source)
+    if source is _CAMPUS_LATEST:
+        _verify_campus_2025_witness(store, expected)
+    else:
+        _verify_historical_campus_witness(store, source, expected)
+    view = release.series(selection.target_dataset, *source.fields, scope="campus", years=(selection.year,))
     [binding] = view.provenance()["sources"]
     provenance = binding["provenance"]
     [acquisition] = release.catalog.acquisitions(edition.dataset, edition=edition)
     period = selection.period.to_dict()
     selected = {field["field"]: (field["code"], field["label"], field["unit"], field["period"])
                 for header in provenance["columns"] for field in header["fields"] if field["selected"]}
-    _require(_campus_source_matches(acquisition)
+    _require(_campus_source_matches(acquisition, source)
              and selected == {field: (code, labels[position - 1], unit, period)
-                              for field, (code, position, unit) in _CAMPUS_2025_FIELDS.items()},
+                              for field, (code, position, unit) in source.fields.items()},
              "Campus membership acquisition, codes, units or measurement period differ")
     schema, = (item for item in provenance["source"]["references"] if item["reference_id"] == "membership_projection")
     schema_id, = schema["provenance_ids"]
@@ -579,85 +710,140 @@ def qualify_campus_tapr_membership_2025(release: DataRelease, store: ProvenanceS
     output = io.BytesIO()
     release.table(edition).to_csv(output, restore_original_headers=True)
     reader = csv.DictReader(io.StringIO(output.getvalue().decode("utf-8"), newline=""))
-    ordered_fields = sorted(_CAMPUS_2025_FIELDS.items(), key=lambda item: item[1][1])
+    ordered_fields = sorted(source.fields.items(), key=lambda item: item[1][1])
     expected_columns = {_CAMPUS: "CAMPUS", **{field: info[0] for field, info in ordered_fields}}
     exported = list(reader)
     lookup = {row["CAMPUS"]: row for row in exported}
     _require(reader.fieldnames == list(expected_columns.values()) and len(lookup) == len(exported) == expected.num_rows
-             and all(lookup.get(row[_CAMPUS]) == {code: row[f"tapr_raw_{field}"] for field, code in expected_columns.items()}
-                     for row in expected.to_pylist()), "Campus membership CSV does not preserve the original publisher headers and tokens")
-    return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256, "build_id": release.build_id,
-            "qualification_scope": "2024–25 campus TAPR total, economic disadvantage, and special education membership",
-            "rows": expected.num_rows, "original_header_csv": True, "independent_publisher_witnesses": 1}
+             and all(lookup.get(row["tapr_raw_campus_number"])
+                     == {code: row[f"tapr_raw_{field}"] for field, code in expected_columns.items()}
+                     for row in expected.to_pylist()),
+             "Campus membership CSV does not preserve the original publisher headers and tokens")
+    return expected.num_rows
+
+
+def _qualify_campus_membership(release: DataRelease, store: ProvenanceStore,
+                              sources: Sequence[_CampusSource]) -> dict:
+    _require(release.offline, "Campus TAPR membership qualification requires an offline child release")
+    _require({item["edition_id"] for item in release.catalog.editions(include_metadata=False)}
+             == {_campus_edition(source).identity for source in sources},
+             "Campus membership child does not contain the exact reviewed editions")
+    release.verify()
+    return {
+        "status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256, "build_id": release.build_id,
+        "edition_rows": {source.selection.year: _qualify_campus_edition(release, store, source) for source in sources},
+        "original_header_csv": True, "independent_publisher_witnesses": len(sources),
+    }
+
+
+def qualify_campus_tapr_membership_2025(release: DataRelease, store: ProvenanceStore) -> dict:
+    """Replay every selected field plus the independent named campus report."""
+    result = _qualify_campus_membership(release, store, (_CAMPUS_LATEST,))
+    rows = result.pop("edition_rows")[2025]
+    return {**result, "rows": rows,
+            "qualification_scope": "2024–25 campus TAPR total, economic disadvantage, and special education membership"}
+
+
+def qualify_campus_tapr_membership_history(release: DataRelease, store: ProvenanceStore) -> dict:
+    """Replay each registered campus edition and its independently checked fields."""
+    return _qualify_campus_membership(release, store, _campus_history())
+
+
+def _prepare_campus(stage: Path, store: ProvenanceStore, source: _CampusSource,
+                    stores: Sequence[ProvenanceStore]) -> tuple[
+    dict[str, Any], tuple[_Selection, pa.Table, dict, list[str], str]
+]:
+    selection = source.selection
+    year = selection.year
+    title = f"{year - 1}–{year % 100:02d} TAPR Campus Student Information"
+    closure = [selection.acquisition, *selection.witness.values()]
+    for receipt in closure:
+        _retain(store, stores, receipt)
+    labels, table = _campus_rows(store, source)
+    period = selection.period.to_dict()
+    dataset = selection.target_dataset
+    fields: list[dict[str, Any]] = [
+        {"code": "CAMPUS", "label": labels[0], "field": _CAMPUS, "disposition": "identity",
+         "dictionary_status": "not_applicable", "publisher_type": None, "publisher_description": None},
+    ]
+    fields.extend({"code": code, "label": labels[position - 1], "field": field, "disposition": "fact",
+                   "dictionary_status": "not_documented", "publisher_type": None, "publisher_description": None}
+                  for field, (code, position, _) in sorted(source.fields.items(), key=lambda item: item[1][1]))
+    for position, field in enumerate(fields, 1):
+        field["position"] = position
+    codes = [field["code"] for field in fields]
+    mapping_name = "campus-membership-columns.json" if source is _CAMPUS_LATEST else f"campus-membership-columns-{year}.json"
+    mapping = stage / mapping_name
+    mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
+        "dataset": dataset, "edition": str(year), "source_only": True, "tables": [{
+            "table": _TABLE, "metric_period": period, "fields": fields, "input_sha256": source.raw_sha256,
+            "source_schema_sha256": source_schema_fingerprint([field["label"] for field in fields], codes),
+        }],
+    }]}) + "\n", encoding="utf-8")
+    mapping_id = store.record_acquisition(mapping, ResolvedDataset(
+        f"reference:{dataset}:membership_projection", "reference", year, year, "",
+        DatasetMetadata(title="Reviewed TAPR campus membership columns")))
+    closure.append(mapping_id)
+    raw = store.verify_artifact(source.raw_sha256)
+    bound = store.record_acquisition(raw, ResolvedDataset(dataset, "data_sources", year, year, "",
+        DatasetMetadata(title=title, version=str(year), period=selection.period)),
+        parameters={"original_publisher_receipt": selection.acquisition})
+    closure.append(bound)
+    publisher = store.read_record(selection.acquisition)
+    report = store.read_record(selection.witness["report"])
+    config = {
+        "path": f"provenance/objects/{source.raw_sha256}",
+        "reader": {"encoding": "cp1252", "profiles": {"source": {"column_schema": mapping.name}}},
+        "metadata": {"title": title, "publisher": "Texas Education Agency",
+                     "source_url": f"https://rptsvr1.tea.texas.gov/perfreport/tapr/{year}/index.html",
+                     "version": str(year), "period": period, "identifiers": [_CAMPUS], "provenance_ids": [bound],
+                     "metrics": {field: {"field": field, "unit": unit, "period": period}
+                                 for field, (_, _, unit) in source.fields.items()},
+                     "references": [{"reference_id": "membership_projection", "role": "schema", "path": mapping.name,
+                                     "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mapping_id]},
+                                    {"reference_id": "publisher_download", "role": "source_notes",
+                                     "title": "Original statewide campus data download", "url": publisher["source_metadata"]["source_url"],
+                                     "reviewed_sha256": source.raw_sha256, "provenance_ids": [selection.acquisition]},
+                                    {"reference_id": "publisher_witness", "role": "source_notes",
+                                     "title": "Highland Park Elementary TAPR Student Information",
+                                     "url": report["requested_url"], "reviewed_sha256": report["artifact"]["sha256"],
+                                     "provenance_ids": [selection.witness["report"]]}]},
+    }
+    recipe = {"operation": "typed_tapr_campus_membership", "publisher_csv_header_row": selection.header_record,
+              "publisher_csv_columns": {_CAMPUS: 1, **{field: info[1] for field, info in source.fields.items()}}}
+    return config, (selection, table, recipe, closure, source.raw_sha256)
+
+
+
+def _materialize_campus_membership(*, sources: Sequence[ProvenanceStore], output: Path,
+                                   reviewed: Sequence[_CampusSource]) -> Path:
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    with TemporaryDirectory(prefix=".tapr-campus-membership-", dir=output.parent) as temporary:
+        stage = Path(temporary)
+        store = ProvenanceStore(stage / "provenance")
+        configurations, prepared = {}, []
+        for source in reviewed:
+            config, edition = _prepare_campus(stage, store, source, sources)
+            configurations[source.selection.year] = config
+            prepared.append(edition)
+        manifest = _publish_membership(stage, store, {
+            "data_sources": {_CAMPUS_2025.target_dataset: configurations},
+        }, prepared)
+        release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
+        _qualify_campus_membership(release, store, reviewed)
+        _install_candidate(stage, output)
+    return output / "release.json"
 
 
 def materialize_campus_tapr_membership_2025(*, sources: Sequence[ProvenanceStore], output: Path) -> Path:
     """Build a private one-edition campus membership child from reviewed publisher evidence."""
-    if output.exists() or output.is_symlink():
-        raise FileExistsError(output)
-    selection = _CAMPUS_2025
-    with TemporaryDirectory(prefix=".tapr-campus-membership-", dir=output.parent) as temporary:
-        stage = Path(temporary)
-        store = ProvenanceStore(stage / "provenance")
-        closure = [selection.acquisition, *selection.witness.values()]
-        for receipt in closure:
-            _retain(store, sources, receipt)
-        labels, table = _campus_2025_rows(store)
-        period = selection.period.to_dict()
-        dataset = selection.target_dataset
-        fields: list[dict[str, Any]] = [
-            {"code": "CAMPUS", "label": labels[0], "field": _CAMPUS, "disposition": "identity",
-             "dictionary_status": "not_applicable", "publisher_type": None, "publisher_description": None},
-        ]
-        fields.extend({"code": code, "label": labels[position - 1], "field": field, "disposition": "fact",
-                       "dictionary_status": "not_documented", "publisher_type": None, "publisher_description": None}
-                      for field, (code, position, _) in sorted(_CAMPUS_2025_FIELDS.items(), key=lambda item: item[1][1]))
-        for position, field in enumerate(fields, 1):
-            field["position"] = position
-        codes = [field["code"] for field in fields]
-        mapping = stage / "campus-membership-columns.json"
-        mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
-            "dataset": dataset, "edition": "2025", "source_only": True, "tables": [{
-                "table": _TABLE, "metric_period": period, "fields": fields, "input_sha256": _CAMPUS_2025_RAW,
-                "source_schema_sha256": source_schema_fingerprint([field["label"] for field in fields], codes),
-            }],
-        }]}) + "\n", encoding="utf-8")
-        mapping_id = store.record_acquisition(mapping, ResolvedDataset(
-            f"reference:{dataset}:membership_projection", "reference", 2025, 2025, "",
-            DatasetMetadata(title="Reviewed TAPR campus membership columns")))
-        closure.append(mapping_id)
-        raw = store.verify_artifact(_CAMPUS_2025_RAW)
-        bound = store.record_acquisition(raw, ResolvedDataset(dataset, "data_sources", 2025, 2025, "",
-            DatasetMetadata(title="2024–25 TAPR Campus Student Information", version="2025", period=selection.period)),
-            parameters={"original_publisher_receipt": selection.acquisition})
-        closure.append(bound)
-        publisher = store.read_record(selection.acquisition)
-        report = store.read_record(selection.witness["report"])
-        config = {"data_sources": {dataset: {2025: {
-            "path": f"provenance/objects/{_CAMPUS_2025_RAW}",
-            "reader": {"encoding": "cp1252", "profiles": {"source": {"column_schema": mapping.name}}},
-            "metadata": {"title": "2024–25 TAPR Campus Student Information", "publisher": "Texas Education Agency",
-                         "source_url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/index.html",
-                         "version": "2025", "period": period, "identifiers": [_CAMPUS], "provenance_ids": [bound],
-                         "metrics": {field: {"field": field, "unit": unit, "period": period}
-                                     for field, (_, _, unit) in _CAMPUS_2025_FIELDS.items()},
-                         "references": [{"reference_id": "membership_projection", "role": "schema", "path": mapping.name,
-                                         "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mapping_id]},
-                                        {"reference_id": "publisher_download", "role": "source_notes",
-                                         "title": "Original statewide campus data download", "url": publisher["source_metadata"]["source_url"],
-                                         "reviewed_sha256": _CAMPUS_2025_RAW, "provenance_ids": [selection.acquisition]},
-                                        {"reference_id": "publisher_witness", "role": "source_notes",
-                                         "title": "Highland Park Elementary TAPR Student Information",
-                                         "url": report["requested_url"], "reviewed_sha256": report["artifact"]["sha256"],
-                                         "provenance_ids": [selection.witness["report"]]}]},
-        }}}}
-        recipe = {"operation": "typed_tapr_campus_membership", "publisher_csv_header_row": selection.header_record,
-                  "publisher_csv_columns": {_CAMPUS: 1, **{field: info[1] for field, info in _CAMPUS_2025_FIELDS.items()}}}
-        manifest = _publish_membership(stage, store, config, [(selection, table, recipe, closure, _CAMPUS_2025_RAW)])
-        release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
-        qualify_campus_tapr_membership_2025(release, store)
-        _install_candidate(stage, output)
-    return output / "release.json"
+    return _materialize_campus_membership(sources=sources, output=output, reviewed=(_CAMPUS_LATEST,))
+
+
+def materialize_campus_tapr_membership_history(*, sources: Sequence[ProvenanceStore], output: Path) -> Path:
+    """Build the reviewed 2014–15 through 2023–24 campus TAPR membership editions."""
+    return _materialize_campus_membership(sources=sources, output=output, reviewed=_campus_history())
 
 
 def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore, *,
