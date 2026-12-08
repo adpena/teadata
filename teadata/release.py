@@ -6,7 +6,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from functools import lru_cache, partial
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import errno
 from hashlib import sha256
 import json
@@ -17,7 +17,7 @@ import stat
 import sys
 import tempfile
 from threading import Lock, RLock
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING, BinaryIO, overload
 import unicodedata
 from urllib.parse import urljoin
 from urllib.request import urlopen
@@ -39,7 +39,7 @@ from .manifest import (
 if TYPE_CHECKING:
     from .release_inventory import CatalogDiff, CatalogInventory
     from .source_views import _SourceNameIndex
-    from .source_series import ObservationSeries
+    from .source_series import ObservationSeries, ObservationSeriesCollection
     from .export_provenance import ExportProvenance
     from .entities import Campus, District
     from .source_views import EntitySources, PartitionedSourceTable, SourceTable
@@ -1402,15 +1402,66 @@ class DataRelease:
             return admission
         return _CampusRouteAdmission(index, admission.location, ())
 
+    @overload
     def series(
         self, dataset: str, *fields: str, scope: str, years: Sequence[int | str],
         ids: Sequence[int | str] | None = None, editions: Mapping[int | str, EditionKey] | None = None,
         names: Sequence[str] | None = None, entity_release: DataRelease | None = None,
-    ) -> ObservationSeries:
-        """Plan the selected fields across explicit measurement school years."""
-        from .source_series import ObservationSeries
+    ) -> ObservationSeries: ...
 
-        return ObservationSeries._plan(self, dataset, fields, scope=scope, years=years, ids=ids, editions=editions,
+    @overload
+    def series(
+        self, dataset: Mapping[str, Sequence[str]], *, scope: str,
+        years: Sequence[int | str] | Mapping[str, Sequence[int | str]],
+        ids: Sequence[int | str] | None = None, editions: Mapping[str, Mapping[int | str, EditionKey]] | None = None,
+        names: Sequence[str] | None = None, entity_release: DataRelease | None = None,
+    ) -> ObservationSeriesCollection: ...
+
+    def series(
+        self, dataset: str | Mapping[str, Sequence[str]], *fields: str, scope: str,
+        years: Sequence[int | str] | Mapping[str, Sequence[int | str]],
+        ids: Sequence[int | str] | None = None,
+        editions: Mapping[int | str, EditionKey] | Mapping[str, Mapping[int | str, EditionKey]] | None = None,
+        names: Sequence[str] | None = None, entity_release: DataRelease | None = None,
+    ) -> ObservationSeries | ObservationSeriesCollection:
+        """Plan fields for explicit school years, optionally across several named datasets."""
+        from .source_series import ObservationSeries, ObservationSeriesCollection
+
+        if editions is not None and not isinstance(editions, Mapping):
+            raise TypeError("editions must map requested school years to EditionKey objects.")
+        if isinstance(dataset, Mapping):
+            if fields or not dataset:
+                raise ValueError("Pass a nonempty mapping from dataset names to field sequences without positional fields.")
+            if isinstance(years, Mapping) and years.keys() != dataset.keys():
+                raise ValueError("Pass a school-year sequence for every selected dataset.")
+            if editions is not None and (not set(editions) <= set(dataset) or
+                                         any(not isinstance(value, Mapping) for value in editions.values())):
+                raise ValueError("For multiple datasets, pass edition pins keyed by the selected dataset names.")
+            views: dict[str, ObservationSeries] = {}
+            named_selection: ObservationSeries | None = None
+            for name, selected in dataset.items():
+                if isinstance(selected, (str, bytes)) or not isinstance(selected, Sequence) or not selected:
+                    raise ValueError(f"Select a nonempty sequence of field names for {name!r}.")
+                selected_editions = editions.get(name) if editions is not None else None
+                view = ObservationSeries._plan(
+                    self, name, tuple(selected), scope=scope, years=years[name] if isinstance(years, Mapping) else years,
+                    ids=named_selection.ids if named_selection else ids,
+                    editions=selected_editions if isinstance(selected_editions, Mapping) else None,
+                    names=None if named_selection else names, entity_release=None if named_selection else entity_release,
+                )
+                if named_selection is not None:
+                    view = replace(view, _registry=named_selection._registry)
+                elif names is not None:
+                    named_selection = view
+                views[name] = view
+            return ObservationSeriesCollection(views)
+
+        if editions is not None and any(not isinstance(value, EditionKey) for value in editions.values()):
+            raise ValueError("For one dataset, pass EditionKey pins keyed by school year.")
+        if isinstance(years, Mapping):
+            raise ValueError("For one dataset, pass a sequence of school years, such as [23, 24, 25].")
+        pins = None if editions is None else {year: key for year, key in editions.items() if isinstance(key, EditionKey)}
+        return ObservationSeries._plan(self, dataset, fields, scope=scope, years=years, ids=ids, editions=pins,
                                        names=names, entity_release=entity_release)
 
     def to_csv(self, edition: EditionKey, path_or_buf: str | Path | BinaryIO, *,

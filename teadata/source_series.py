@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from numbers import Integral
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from .dataset_metadata import EditionKey, _parse_school_year, _validate_observation_selection
@@ -393,6 +394,44 @@ class ObservationSeries:
             if len(set(selected)) != len(selected) or not set(selected) <= set(self.years):
                 raise ValueError(f"Select distinct years from {self.years}.")
         return _read_series(self, connection, observations, receipts=receipts, import_id=import_id, years=selected)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class ObservationSeriesCollection(Mapping[str, ObservationSeries]):
+    """One pinned cohort with explicit periods over separately typed sources."""
+
+    _views: Mapping[str, ObservationSeries]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "_views", MappingProxyType(dict(self._views)))
+
+    def __getitem__(self, dataset: str) -> ObservationSeries:
+        return self._views[dataset]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._views)
+
+    def __len__(self) -> int:
+        return len(self._views)
+
+    def iter_batches(self) -> Generator[tuple[str, pa.RecordBatch], None, None]:
+        """Stream dataset-qualified batches without coercing field types."""
+        for dataset, series in self.items():
+            batches = series.iter_batches()
+            try:
+                for batch in batches:
+                    yield dataset, batch
+            finally:
+                batches.close()
+
+    def provenance(self) -> dict[str, Any]:
+        """Return the exact selections before any observation scans."""
+        return {
+            "schema_version": 1,
+            "operation": "school_year_series_collection",
+            "cross_source_comparability": "unassessed",
+            "sources": {dataset: series.provenance() for dataset, series in self.items()},
+        }
 
 
 @dataclass(frozen=True, slots=True)

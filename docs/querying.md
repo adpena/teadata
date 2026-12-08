@@ -203,6 +203,35 @@ frame = series.to_df()
 one_year = series.for_year("2018–19")  # The same pinned SourceTable interface
 ```
 
+Pass a mapping of dataset names to field sequences to plan several sources for
+the same cohort. The result is keyed by dataset, so repeated field
+names retain their identity. The collection streams `(dataset, batch)` pairs.
+Each batch keeps its source's types, raw values, statuses and provenance.
+
+```python
+from contextlib import closing
+
+selected = release.series(
+    {
+        "district_tapr_student_membership": ["total_membership_count"],
+        "peims_special_education_by_primary_disability": ["primary_autism_count"],
+    },
+    scope="district", years=[25], ids=[227901],
+)
+with closing(selected.iter_batches()) as batches:
+    for dataset, batch in batches:
+        print(dataset, batch.num_rows)
+```
+
+Pass `years={"first_dataset": [24, 25], "second_dataset": [25, 26]}` when sources
+cover different periods. The release must contain each selected field for its requested years. For
+ambiguous editions, pass `editions` as a mapping from dataset names to each
+dataset's year-to-`EditionKey` mapping. Use `selected[dataset]` for the existing
+per-source CSV, Excel or transactional SQL export. Each source retains its own
+publisher roster and measurement definitions. To align sources for analysis,
+use the normalized entity ID and measurement year and inspect
+`selected.provenance()` for the selected editions.
+
 For partitioned TPRS campus Student Information and Class Size products, select
 an explicit campus cohort with `ids` or `names`. The same `series()` planner
 uses the publisher's verified report rosters to locate each selected campus;

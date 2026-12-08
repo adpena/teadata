@@ -101,6 +101,7 @@ class _ReleaseMethod(TypedDict):
     result_methods: list[str]
     result_operations: list[_SeriesMethod]
     discovery: list[str]
+    collection_result: NotRequired[dict[str, str | list[str]]]
 
 
 class _EntityAccess(TypedDict):
@@ -1009,17 +1010,18 @@ _SCHOOL_YEAR_INPUT = (
 _RELEASE_METHODS: list[_ReleaseMethod] = [{
     "name": "series",
     "receiver": "DataRelease",
-    "description": "Plan several exact source fields across explicit measurement school years.",
+    "description": "Plan several exact source fields across explicit measurement school years in one or more datasets.",
     "arguments": [
-        {"kind": "positional", **_argument("dataset", "nonblank string")},
-        {"kind": "varargs", **_argument("fields", "one or more distinct nonblank source field names")},
+        {"kind": "positional", **_argument("dataset", "nonblank string or mapping of dataset names to field sequences")},
+        {"kind": "varargs", **_argument("fields", "distinct nonblank source field names for a single dataset")},
         {"kind": "keyword_only", **_argument("scope", "publisher scope string")},
-        {"kind": "keyword_only", **_argument("years", "nonempty sequence of distinct school years",
+        {"kind": "keyword_only", **_argument("years", "sequence of school years or mapping of dataset names to year sequences",
                                              description=_SCHOOL_YEAR_INPUT)},
         {"kind": "keyword_only", **_argument("ids", "sequence of integer or string district or campus IDs",
                                              default=None, nullable=True,
                                              description="IDs are zero-padded. A leading Excel apostrophe is optional.")},
-        {"kind": "keyword_only", **_argument("editions", python_types=("Mapping[school year, EditionKey]",),
+        {"kind": "keyword_only", **_argument("editions", python_types=("Mapping[school year, EditionKey]",
+                                                                    "Mapping[dataset name, Mapping[school year, EditionKey]]"),
                                              default=None, nullable=True)},
         {"kind": "keyword_only", **_argument("names", "sequence of exact district or campus names",
                                              default=None, nullable=True,
@@ -1029,6 +1031,12 @@ _RELEASE_METHODS: list[_ReleaseMethod] = [{
                                              description="Entity directory for names. Required for native-only releases.")},
     ],
     "result": "ObservationSeries",
+    "collection_result": {
+        "type": "ObservationSeriesCollection",
+        "selection": "Pass a mapping for dataset and omit positional fields. Index the result by dataset name.",
+        "iter_batches": "Yields (dataset, RecordBatch) with each source's exact types and provenance.",
+        "methods": ["iter_batches", "provenance"],
+    },
     "result_methods": ["for_year", "iter_batches", "to_arrow", "to_df", "to_csv", "to_csv_bundle", "to_excel", "provenance", "pair_years", "to_sql",
                        "iter_sql_batches"],
     "result_operations": [{

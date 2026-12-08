@@ -1,4 +1,5 @@
 from base64 import b64decode
+from contextlib import closing
 import csv
 from io import BytesIO, StringIO
 import json
@@ -59,6 +60,40 @@ def excel_export(series, target):
         return [row + (None,) * (width - len(row)) for row in data]
     finally:
         book.close()
+
+
+def test_series_collection_keeps_dataset_identity_and_plans_before_reading(tmp_path, monkeypatch):
+    fixture = make_edition_fixture(
+        tmp_path, normalized=True, entity_grain=True,
+        amount_period=DataPeriod("school_year", 2024, 2025).to_dict(),
+    )
+    release = DataRelease(fixture["root"], offline=True)
+    from teadata.source_series import ObservationSeries
+
+    real_scan = ObservationSeries.iter_batches
+    scans = []
+
+    def scan(view):
+        scans.append(view.dataset)
+        yield from real_scan(view)
+
+    monkeypatch.setattr(ObservationSeries, "iter_batches", scan)
+    selection = {"campus_staff": ["amount"], "campus_student": ["amount"]}
+    result = release.series(selection, scope="campus", years=dict.fromkeys(selection, [25]), ids=[2])
+    assert list(result) == list(selection)
+    assert result["campus_student"].ids == ("000000002",)
+    assert result.provenance()["sources"]["campus_staff"] == result["campus_staff"].provenance()
+    assert scans == []
+    with closing(result.iter_batches()) as batches:
+        dataset, batch = next(batches)
+        assert dataset == "campus_staff"
+        assert batch.column("amount").to_pylist() == [None]
+        assert batch.column("amount_status").to_pylist() == ["suppressed"]
+    assert scans == ["campus_staff"]
+    with pytest.raises(ValueError, match="nonempty sequence"):
+        release.series({"campus_staff": "amount"}, scope="campus", years=[25])
+    with pytest.raises(ValueError, match="every selected dataset"):
+        release.series(selection, scope="campus", years={"campus_staff": [25]})
 
 
 def test_series_csv_and_excel_stream_raw_values_statuses_and_selection(tmp_path, monkeypatch):
