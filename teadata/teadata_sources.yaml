@@ -4155,6 +4155,22 @@ data_sources:
           - a71ec45cb4699728ab0e798ea187c339d965d3aabba06d0f4774dc551b38093f
           reviewed_sha256: 70d10c3cf42ef9546ee0dca70db09d856bb9aa92f3f13cead9ae9e222c595b50
         metrics:
+          student_enrollment_economically_disadvantaged_count:
+            field: campus_2025_student_enrollment_economically_disadvantaged_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_enrollment_economically_disadvantaged_percent:
+            field: campus_2025_student_enrollment_economically_disadvantaged_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_count:
+            field: campus_2025_student_membership_econ_disadv_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_percent:
+            field: campus_2025_student_membership_econ_disadv_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
           student_membership_special_ed_count:
             field: campus_2025_student_membership_special_ed_count
             unit: count
@@ -5070,6 +5086,22 @@ data_sources:
           - a71ec45cb4699728ab0e798ea187c339d965d3aabba06d0f4774dc551b38093f
           reviewed_sha256: 70d10c3cf42ef9546ee0dca70db09d856bb9aa92f3f13cead9ae9e222c595b50
         metrics:
+          student_enrollment_economically_disadvantaged_count:
+            field: district_2025_student_enrollment_economically_disadvantaged_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_enrollment_economically_disadvantaged_percent:
+            field: district_2025_student_enrollment_economically_disadvantaged_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_count:
+            field: district_2025_student_membership_econ_disadv_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_percent:
+            field: district_2025_student_membership_econ_disadv_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
           student_membership_special_ed_count:
             field: district_2025_student_membership_special_ed_count
             unit: count
@@ -18976,6 +19008,22 @@ data_sources:
         version: '2025'
         source_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
         metrics:
+          student_enrollment_economically_disadvantaged_count:
+            field: state_2025_student_enrollment_economically_disadvantaged_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_enrollment_economically_disadvantaged_percent:
+            field: state_2025_student_enrollment_economically_disadvantaged_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_count:
+            field: state_2025_student_membership_econ_disadv_count
+            unit: count
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
+          student_membership_economically_disadvantaged_percent:
+            field: state_2025_student_membership_econ_disadv_percent
+            unit: percent
+            period: {kind: school_year, start_year: 2024, end_year: 2025}
           student_membership_attrition_all_students_count:
             field: state_2025_student_membership_2023_24_attrition_all_students_count
             unit: count

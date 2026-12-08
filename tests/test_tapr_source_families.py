@@ -225,7 +225,11 @@ def test_2024_texas_student_binds_exact_codes_and_lagged_periods():
     latest_rows = {row['field']: row for row in cfg.header_records(dataset, edition='2025', reader_profile='source')}
     assert len(rows) == 240 and len(prior.metrics) == 76
     assert prior.period.to_dict() == UNKNOWN and prior.value_policy is None
-    assert prior.metrics.keys() == latest.metrics.keys()
+    assert latest.metrics.keys() == prior.metrics.keys() | {
+        f'student_{population}_economically_disadvantaged_{unit}'
+        for population in ('membership', 'enrollment')
+        for unit in ('count', 'percent')
+    }
     assert {field for field, row in rows.items() if row['period'] != UNKNOWN} == {
         metric.field for metric in prior.metrics.values()
     }

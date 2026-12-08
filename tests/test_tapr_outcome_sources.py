@@ -311,7 +311,7 @@ def test_state_student_profile_binds_corrected_race_labels_and_explicit_populati
     fields = {row['code']: row for row in table['fields']}
     assert len(fields) == 228 and len(table['dictionary_records']) == 241
     assert table['metric_period'] == metadata.period.to_dict() == UNKNOWN
-    assert len(metadata.metrics) == 76
+    assert len(metadata.metrics) == 80
     assert fields['SPNTINDC']['label'] == 'State 2025 Student Enrollment: American Indian Count'
     state_codes = {row['field']: code for code, row in fields.items()}
     for scope in ('district', 'campus'):
@@ -323,6 +323,10 @@ def test_state_student_profile_binds_corrected_race_labels_and_explicit_populati
             assert (local_metric.period, local_metric.unit) == (state_metric.period, state_metric.unit)
             assert local_codes[local_metric.field][1:] == state_codes[state_metric.field][1:]
     for name, code, unit, year in (
+        ('student_membership_economically_disadvantaged_count', 'SPETECOC', 'count', 2025),
+        ('student_membership_economically_disadvantaged_percent', 'SPETECOP', 'percent', 2025),
+        ('student_enrollment_economically_disadvantaged_count', 'SPNTECOC', 'count', 2025),
+        ('student_enrollment_economically_disadvantaged_percent', 'SPNTECOP', 'percent', 2025),
         ('student_membership_special_ed_count', 'SPETSPEC', 'count', 2025),
         ('student_enrollment_special_ed_percent', 'SPNTSPEP', 'percent', 2025),
         ('student_enrollment_asian_count', 'SPNTASIC', 'count', 2025),
