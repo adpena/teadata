@@ -32,6 +32,20 @@ Keep early-October counts and district snapshots identified by their own
 collection, publisher and date.
 [PEIMS Student Program Reports](https://rptsvr1.tea.texas.gov/adhocrpt/adspr.html)
 
+## Historical district and Texas special education membership
+
+The reviewed TAPR attachment adds published special education membership
+counts and percentages for 2014–15 through 2024–25 at district and direct
+Texas scope. All 22 scope and year editions agree with independent TEA
+percentages from Snapshot or a named TAPR report. Exact original counts
+sum from the district rosters to the separately published Texas count in
+all 11 years. The registered projection keeps the publisher column codes,
+raw values and receipt lineage. Percentages come from the publisher's
+membership field. Explorer delivery depends on the selected release and
+index.
+[2014–15 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/index.html) ·
+[2024–25 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2025/index.html)
+
 ## Historical campus October enrollment
 
 `peims_campus_october_enrollment` provides `total_enrollment_count` for Texas

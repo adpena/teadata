@@ -310,5 +310,6 @@
     }
   ],
   "qualified_manifest": "dd65713d7a463e1d1e5889e212495c299f740bd4dc218e9f9f766c6628ad6a0f",
-  "qualified_economic_manifest": "24e37440f81eee149bb0c3fe46074a599717e246c2b279e757f7515d3f39bdec"
+  "qualified_economic_manifest": "24e37440f81eee149bb0c3fe46074a599717e246c2b279e757f7515d3f39bdec",
+  "qualified_special_education_manifest": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795"
 }

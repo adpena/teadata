@@ -36,6 +36,8 @@ _ECONOMIC_PERCENT = "economically_disadvantaged_membership_percent"
 _ECONOMIC_FIELDS = (_ECONOMIC_COUNT, _ECONOMIC_PERCENT)
 _SPECIAL_COUNT = "special_education_membership_count"
 _SPECIAL_PERCENT = "special_education_membership_percent"
+_SPECIAL_FIELDS = (_SPECIAL_COUNT, _SPECIAL_PERCENT)
+_SPECIAL_OPERATION = "typed_tapr_membership_with_economic_disadvantage_and_special_education"
 _RAW = f"tapr_raw_{_FIELD}"
 _STATUS = f"tapr_status_{_FIELD}"
 _RECORD = "tapr_source_record"
@@ -79,6 +81,10 @@ class _Selection:
     @property
     def economic_codes(self) -> tuple[str, str]:
         return self.code[0] + "PETECOC", self.code[0] + "PETECOP"
+
+    @property
+    def special_education_codes(self) -> tuple[str, str]:
+        return self.code[0] + "PETSPEC", self.code[0] + "PETSPEP"
 
     @property
     def period(self) -> DataPeriod:
@@ -154,10 +160,11 @@ class _Fact:
 
 
 @lru_cache(maxsize=1)
-def _review() -> tuple[str, tuple[_Selection, ...], str | None, str]:
+def _review() -> tuple[str, tuple[_Selection, ...], str, str, str | None]:
     document = json.loads(files("teadata").joinpath("reference_cases/tapr_membership_history.json").read_bytes())
     return (document["source_manifest"], tuple(_Selection(**row) for row in document["editions"]),
-            document.get("qualified_manifest"), document["qualified_economic_manifest"])
+            document["qualified_manifest"], document["qualified_economic_manifest"],
+            document.get("qualified_special_education_manifest"))
 
 
 def reviewed_membership_projection(pin: str) -> bool:
@@ -198,6 +205,8 @@ def membership_export_contract(release: DataRelease, artifact: ArtifactRef) -> d
                 else {_FIELD: selection.code})
     if selection.scope != "campus" and _ECONOMIC_COUNT in artifact.public_columns:
         expected.update(zip(_ECONOMIC_FIELDS, selection.economic_codes, strict=True))
+    if selection.scope != "campus" and _SPECIAL_COUNT in artifact.public_columns:
+        expected.update(zip(_SPECIAL_FIELDS, selection.special_education_codes, strict=True))
     fields = tuple(expected)
     aliases = {field: f"tapr_raw_{field}" for field in fields}
     for key_name in selection.key_columns:
@@ -245,8 +254,8 @@ def _read_csv(path: Path, header_record: int = 1) -> tuple[list[str], list[list[
     return header, body
 
 
-def _publisher_rows(path: Path, selection: _Selection, *, economic: bool) -> tuple[
-    list[str], dict[str, _Fact], dict[str, tuple[str, str]],
+def _publisher_rows(path: Path, selection: _Selection, *, economic: bool, special: bool = False) -> tuple[
+    list[str], dict[str, _Fact], dict[str, tuple[str, ...]],
 ]:
     header, body = _read_csv(path, selection.header_record)
     _require(selection.code in header and header.index(selection.code) + 1 == selection.column
@@ -254,9 +263,11 @@ def _publisher_rows(path: Path, selection: _Selection, *, economic: bool) -> tup
     district_column = header.index("DISTRICT") if selection.key_columns else None
     facts = {}
     subgroup = {}
-    _require(not economic or set(selection.economic_codes) <= set(header),
-             "Historical membership is missing the published economic disadvantage fields")
-    positions = tuple(header.index(code) for code in selection.economic_codes) if economic else ()
+    codes = (*selection.economic_codes, *selection.special_education_codes) if special else (
+        selection.economic_codes if economic else ()
+    )
+    _require(set(codes) <= set(header), "Historical membership is missing published subgroup fields")
+    positions = tuple(header.index(code) for code in codes)
     for ordinal, row in enumerate(body, selection.header_record + 1):
         district = row[district_column] if district_column is not None else None
         key = _district(district) if district is not None else ""
@@ -264,12 +275,13 @@ def _publisher_rows(path: Path, selection: _Selection, *, economic: bool) -> tup
         _require(key not in facts and _COUNT.fullmatch(literal) is not None,
                  f"Invalid or duplicate TAPR membership observation at source record {ordinal}")
         facts[key] = _Fact(ordinal, literal, district)
-        if economic:
-            count, percent = (row[position] for position in positions)
+        values = tuple(row[position] for position in positions)
+        for count, percent in zip(values[::2], values[1::2], strict=True):
             _require(_COUNT.fullmatch(count) is not None and int(count) <= int(literal)
                      and _PERCENT.fullmatch(percent) is not None and Decimal(percent) <= 100,
-                     f"Invalid TAPR economic disadvantage observation at source record {ordinal}")
-            subgroup[key] = count, percent
+                     f"Invalid TAPR subgroup membership observation at source record {ordinal}")
+        if values:
+            subgroup[key] = values
     return header, facts, subgroup
 
 
@@ -292,7 +304,7 @@ def _input(store: ProvenanceStore, receipt: str, year: int) -> Path:
 
 
 def _witness(
-    store: ProvenanceStore, selection: _Selection, subgroup: dict[str, tuple[str, str]],
+    store: ProvenanceStore, selection: _Selection, subgroup: dict[str, tuple[str, ...]], *, special: bool = False,
 ) -> dict[str, str]:
     if (report := selection.witness.get("report")) is not None:
         source = _input(store, report, selection.year)
@@ -305,11 +317,12 @@ def _witness(
         counts = [row[1].replace(",", "") for row in rows if len(row) == 5 and row[0] == "Total Students"]
         _require(len(counts) == 1 and _COUNT.fullmatch(counts[0]) is not None,
                  "Named Texas Student Information report must contain one exact membership total")
-        if subgroup:
-            count, percent = subgroup[""]
-            _require(any(len(row) == 5 and row[0] == "Economically Disadvantaged"
+        tokens = subgroup.get("", ())
+        labels = ("Economically Disadvantaged", "Special Education")[:len(tokens) // 2]
+        for label, count, percent in zip(labels, tokens[::2], tokens[1::2], strict=True):
+            _require(any(len(row) == 5 and row[0] == label
                          and row[1].replace(",", "") == count and row[2].removesuffix("%") == percent for row in rows),
-                     "Named Texas report differs from the published economic disadvantage membership count or percentage")
+                     "Named Texas report differs from a published subgroup membership count or percentage")
         return {"": counts[0]}
 
     district = selection.scope == "district"
@@ -325,31 +338,39 @@ def _witness(
              and [(kind, label) for _, code, kind, label in columns if code == "DPETALLC"] == [("Numeric", "TOTAL STUDENTS")],
              "Snapshot membership data does not match its publisher layout")
     position = header.index("DPETALLC")
-    percent_position = header.index("DPETECOP") if subgroup else None
-    if subgroup:
-        _require([(kind, label) for _, code, kind, label in columns if code == "DPETECOP"] ==
-                 [("Numeric", "STUDENTS: % ECONOMICALLY DISADVANTAGED")],
-                 "Snapshot dictionary does not identify the published economic disadvantage percent")
+    percent_codes = (
+        ("DPETECOP", "STUDENTS: % ECONOMICALLY DISADVANTAGED"),
+        ("DPETSPEP", "STUDENTS: % SPECIAL EDUCATION"),
+    )[:2 if special else int(bool(subgroup))]
+    for code, description in percent_codes:
+        _require([(kind, label) for _, field, kind, label in columns if field == code] == [("Numeric", description)],
+                 "Snapshot dictionary does not identify the published subgroup percentage")
+    percent_positions = tuple(header.index(code) for code, _ in percent_codes)
+
+    def subgroup_percent(row: list[str]) -> tuple[Decimal, ...]:
+        return tuple(Decimal(row[index]) for index in percent_positions)
+
     if district:
         key_position = header.index("DISTRICT")
         result = {_district(row[key_position]): row[position] for row in body}
         _require(len(result) == len(body), "Snapshot membership must contain one row per district")
-        if percent_position is not None:
-            witness_percent = {_district(row[key_position]): Decimal(row[percent_position]) for row in body}
-            _require(witness_percent == {key: Decimal(percent) for key, (_, percent) in subgroup.items()},
-                     "TAPR and the independent district snapshot economic disadvantage percentages differ")
+        if percent_positions:
+            witness_percent = {_district(row[key_position]): subgroup_percent(row) for row in body}
+            _require(witness_percent == {key: tuple(map(Decimal, values[1::2])) for key, values in subgroup.items()},
+                     "TAPR and the independent district snapshot subgroup membership percentages differ")
         return result
     positions = [header.index(key) for key in ("CATEGORY", "SUBCAT") if key in header]
     controls = [row for row in body if positions and
                 all(row[index] == "State Total (incl Charters)" for index in positions)]
     _require(len(controls) == 1, "Snapshot must have one direct Texas membership total")
-    if percent_position is not None:
-        _require(Decimal(controls[0][percent_position]) == Decimal(subgroup[""][1]),
-                 "TAPR and the independent Texas snapshot economic disadvantage percentages differ")
+    if percent_positions:
+        _require(subgroup_percent(controls[0]) == tuple(map(Decimal, subgroup[""][1::2])),
+                 "TAPR and the independent Texas snapshot subgroup membership percentages differ")
     return {"": controls[0][position]}
 
 
-def _arrow(facts: dict[str, _Fact], district: bool, subgroup: dict[str, tuple[str, str]]) -> pa.Table:
+def _arrow(facts: dict[str, _Fact], district: bool, subgroup: dict[str, tuple[str, ...]],
+           *, special: bool = False) -> pa.Table:
     import pyarrow as pa
 
     values = {
@@ -362,10 +383,14 @@ def _arrow(facts: dict[str, _Fact], district: bool, subgroup: dict[str, tuple[st
         values[_DISTRICT] = pa.array(list(facts), type=pa.string())
         values[_RAW_DISTRICT] = pa.array([fact.district_literal for fact in facts.values()], type=pa.string())
     if subgroup:
-        counts, raw_rates = zip(*(subgroup[key] for key in facts), strict=True)
-        values[_ECONOMIC_COUNT] = pa.array(list(map(int, counts)), type=pa.int64())
-        values[_ECONOMIC_PERCENT] = pa.array([Decimal(token) for token in raw_rates], type=pa.decimal128(4, 1))
-        for field, tokens in zip(_ECONOMIC_FIELDS, (counts, raw_rates), strict=True):
+        fields = (*_ECONOMIC_FIELDS, *_SPECIAL_FIELDS) if special else _ECONOMIC_FIELDS
+        columns = tuple(zip(*(subgroup[key] for key in facts), strict=True))
+        for index, (field, tokens) in enumerate(zip(fields, columns, strict=True)):
+            if index % 2:
+                values[field] = pa.array([Decimal(token) for token in tokens], type=pa.decimal128(4, 1))
+            else:
+                values[field] = pa.array(list(map(int, tokens)), type=pa.int64())
+        for field, tokens in zip(fields, columns, strict=True):
             values[f"tapr_raw_{field}"] = pa.array(tokens, type=pa.string())
             values[f"tapr_status_{field}"] = values[_STATUS]
     return pa.table(values)
@@ -381,10 +406,27 @@ def _code_mapping(parent: DataRelease, key: EditionKey, code: str) -> dict:
     return field
 
 
+def _special_crosswalk(selection: _Selection, digest: str, header: list[str]) -> tuple[bytes, dict[str, dict]]:
+    if selection.year not in {2024, 2025}:
+        return b"", {}
+    kind = "state-student" if selection.scope == "state" else "student"
+    name = f"schemas/tapr--{selection.year}--{kind}-profile-crosswalk.json"
+    payload = files("teadata").joinpath(name).read_bytes()
+    crosswalk = crosswalk_dataset(parse_column_schema(payload), selection.dataset, str(selection.year))
+    [table] = [item for item in crosswalk["tables"] if item["table"] == "student_profile"]
+    fields = {item["code"]: item for item in table["fields"] if item["code"] in selection.special_education_codes}
+    _require(table["input_sha256"] == digest and fields.keys() == set(selection.special_education_codes)
+             and all(item["position"] == header.index(code) + 1 and item["dictionary_status"] == "documented"
+                     for code, item in fields.items()), "TAPR special education crosswalk differs from the original download")
+    return payload, fields
+
+
 def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[ProvenanceStore],
-             stage: Path, store: ProvenanceStore, *, projected_parent: bool) -> tuple[dict, pa.Table, dict, list[str], str]:
+             stage: Path, store: ProvenanceStore, *, projected_parent: bool,
+             special: bool = False) -> tuple[dict, pa.Table, dict, list[str], str]:
     dataset, field_name = (selection.target_dataset, _FIELD) if projected_parent else (selection.dataset, selection.field)
-    series = parent.series(dataset, field_name, scope=selection.scope, years=(selection.year,))
+    prior_fields = (field_name, *_ECONOMIC_FIELDS) if special else (field_name,)
+    series = parent.series(dataset, *prior_fields, scope=selection.scope, years=(selection.year,))
     [source] = series.provenance()["sources"]
     provenance = source["provenance"]
     [acquisition] = provenance["edition_acquisitions"]
@@ -393,7 +435,7 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
     raw_path = _input(store, selection.acquisition, selection.year)
     digest = raw_path.name
     _require(digest == acquisition["artifact_sha256"], "Historical TAPR membership acquisition hash differs")
-    header, facts, subgroup = _publisher_rows(raw_path, selection, economic=True)
+    header, facts, subgroup = _publisher_rows(raw_path, selection, economic=True, special=special)
     upstream = provenance["artifact"]
     record = _retain(store, sources, upstream["processing_receipt"])
     _require(record["kind"] == "processing" and any(value["sha256"] == upstream["sha256"] for value in record["outputs"].values()),
@@ -403,6 +445,12 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
     expected = dict(zip(keys, map(str, original[field_name].to_pylist()), strict=True))
     _require(len(expected) == original.num_rows and expected == {key: fact.literal for key, fact in facts.items()},
              "TAPR membership source leaf differs from the original publisher counts")
+    if special:
+        old_counts = original[_ECONOMIC_COUNT].to_pylist()
+        old_rates = original[_ECONOMIC_PERCENT].to_pylist()
+        _require(all((count, rate) == (int(subgroup[key][0]), Decimal(subgroup[key][1]))
+                     for key, count, rate in zip(keys, old_counts, old_rates, strict=True)),
+                 "The special education expansion changes previously qualified membership values")
 
     key = EditionKey.from_dict(provenance["edition"])
     field = _code_mapping(parent, key, selection.code)
@@ -413,8 +461,13 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
                 "publisher_type": kind if definition and kind else None,
                 "publisher_description": definition if definition and kind else None,
                 "dictionary_status": "documented" if definition and kind else "not_documented"}]
-    for name, code in zip(_ECONOMIC_FIELDS, selection.economic_codes, strict=True):
-        documented = _code_mapping(parent, key, code) if not projected_parent else {}
+    fields = (*_ECONOMIC_FIELDS, *_SPECIAL_FIELDS) if special else _ECONOMIC_FIELDS
+    codes = (*selection.economic_codes, *selection.special_education_codes) if special else selection.economic_codes
+    dictionary, special_headers = _special_crosswalk(selection, digest, header) if special else (b"", {})
+    for name, code in zip(fields, codes, strict=True):
+        documented = _code_mapping(parent, key, code) if not projected_parent or (
+            special and name in _ECONOMIC_FIELDS
+        ) else special_headers.get(code, {})
         description = documented.get("publisher_description")
         headers.append({"code": code, "label": documented.get("label", code), "field": name,
                         "disposition": "fact", "publisher_type": documented.get("publisher_type") if description else None,
@@ -447,6 +500,15 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
             _retain(store, sources, identifier)
     for receipt in selection.witness.values():
         _retain(store, sources, receipt)
+    if dictionary:
+        path = stage / f"{selection.scope}-{selection.year}-membership-dictionary.json"
+        path.write_bytes(dictionary)
+        dictionary_receipt = store.record_acquisition(path, ResolvedDataset(
+            f"reference:{dataset}:membership_dictionary", "reference", selection.year, selection.year, "",
+            DatasetMetadata(title="Reviewed TAPR Student Information dictionary crosswalk")))
+        references.append({"reference_id": "membership_dictionary", "role": "schema",
+                           "title": "Reviewed Student Information dictionary crosswalk", "path": path.name,
+                           "reviewed_sha256": sha256(dictionary).hexdigest(), "provenance_ids": [dictionary_receipt]})
     references.append({"reference_id": "membership_projection", "title": "TAPR membership projection", "role": "schema",
                        "path": mapping.name, "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mapping_id]})
     source_config = {
@@ -454,16 +516,19 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
         "metadata": {"title": metadata["title"], "version": str(selection.year), "source_url": metadata["url"],
                      "download_url": metadata["download_url"], "publisher": metadata["publisher"],
                      "notes": metadata["notes"], "period": period, "identifiers": selection.key_columns, "references": references,
-                     "metrics": {name: {"field": name, "period": period, "unit": unit}
-                                 for name, unit in zip((_FIELD, *_ECONOMIC_FIELDS), ("count", "count", "percent"), strict=True)}},
+                     "metrics": {name: {"field": name, "period": period,
+                                        "unit": "percent" if name.endswith("_percent") else "count"}
+                                 for name in (_FIELD, *fields)}},
     }
     recipe = {"operation": "typed_tapr_membership_with_economic_disadvantage", "source_manifest": parent.manifest_sha256,
               "input_leaf": upstream["sha256"], "input_processing_receipt": upstream["processing_receipt"],
               "publisher_csv_header_row": selection.header_record,
               "publisher_csv_columns": {item["field"]: header.index(item["code"]) + 1 for item in headers}}
+    if special:
+        recipe["operation"] = _SPECIAL_OPERATION
     closure = list(dict.fromkeys([selection.acquisition, upstream["processing_receipt"], *selection.witness.values(),
                                   *(receipt for reference in references for receipt in reference["provenance_ids"])]))
-    return source_config, _arrow(facts, bool(selection.key_columns), subgroup), recipe, closure, digest
+    return source_config, _arrow(facts, bool(selection.key_columns), subgroup, special=special), recipe, closure, digest
 
 
 def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
@@ -480,12 +545,11 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
         source = cfg.resolve_dataset(dataset, selection.year, exact=True, reader_profile="source")
         key = EditionKey(dataset, str(selection.year), EditionKey.source_revision((digest,)), selection.scope, _TABLE,
                          f"one original publisher row per {selection.key_columns[0]}" if selection.key_columns else STATEWIDE_SINGLETON_GRAIN)
+        metrics = _CAMPUS_2025_FIELDS if selection.scope == "campus" else (_FIELD, *_ECONOMIC_FIELDS, *_SPECIAL_FIELDS)
         declaration = recorder.leaf_contract(
             key, source, native_schema=table.schema.serialize().to_pybytes(), columns=table.column_names,
             key_columns=selection.key_columns, rows=table.num_rows, inputs=[digest], recipe=recipe, toolchain=toolchain,
-            column_support=_column_support(selection, tuple(field for field in _CAMPUS_2025_FIELDS
-                                                            if field in table.column_names) if selection.scope == "campus"
-                                           else (_FIELD, *_ECONOMIC_FIELDS)))
+            column_support=_column_support(selection, tuple(field for field in metrics if field in table.column_names)))
         encoded = canonical_json(declaration)
         leaf = stage / f"{sha256(encoded.encode()).hexdigest()}.parquet"
         artifact = write_leaf_artifact(leaf, table.to_batches(), contract=declaration, batch_bytes=8 * 1024**2)
@@ -502,9 +566,10 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
 def materialize_tapr_membership_history(parent: DataRelease, *, sources: Sequence[ProvenanceStore], output: Path) -> Path:
     """Materialize reviewed membership fields from exact retained sources, offline."""
 
-    source_pin, selections, registered, _ = _review()
-    _require(parent.offline and parent.manifest_sha256 in (source_pin, registered),
+    source_pin, selections, registered, economic_pin, _ = _review()
+    _require(parent.offline and parent.manifest_sha256 in (source_pin, registered, economic_pin),
              "Select the reviewed offline TAPR source composition or its registered membership projection")
+    special = parent.manifest_sha256 == economic_pin
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     with TemporaryDirectory(prefix=".tapr-membership-", dir=output.parent) as temporary:
@@ -514,13 +579,13 @@ def materialize_tapr_membership_history(parent: DataRelease, *, sources: Sequenc
         prepared = []
         for selection in selections:
             source, table, recipe, closure, digest = _prepare(
-                parent, selection, sources, stage, store, projected_parent=parent.manifest_sha256 == registered,
+                parent, selection, sources, stage, store, projected_parent=parent.manifest_sha256 != source_pin, special=special,
             )
             config["data_sources"].setdefault(selection.target_dataset, {})[str(selection.year)] = source
             prepared.append((selection, table, recipe, closure, digest))
         manifest = _publish_membership(stage, store, config, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
-        qualify_tapr_membership_history(release, store, require_registered=False)
+        qualify_tapr_membership_history(release, store, require_registered=False, candidate_special=special)
         _install_candidate(stage, output)
     return output / "release.json"
 
@@ -848,19 +913,24 @@ def materialize_campus_tapr_membership_history(*, sources: Sequence[ProvenanceSt
 
 
 def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore, *,
-                                    require_registered: bool = True) -> dict[str, Any]:
+                                    require_registered: bool = True, candidate_special: bool = False) -> dict[str, Any]:
     """Replay both publisher series and the qualified query and export columns."""
-    _, selections, registered, economic_pin = _review()
-    _require(release.offline and (not require_registered or release.manifest_sha256 in (registered, economic_pin)),
+    _, selections, registered, economic_pin, special_pin = _review()
+    pin = release.manifest_sha256
+    _require(release.offline and (not require_registered or pin in (registered, economic_pin, special_pin)),
              "Select the registered offline historical TAPR membership manifest")
     release.verify()
     editions = release.catalog.editions(include_metadata=False)
     _require({(row["dataset"], row["edition"], row["scope"], row["table"]) for row in editions} ==
              {(selection.target_dataset, str(selection.year), selection.scope, _TABLE) for selection in selections},
              "TAPR historical membership child differs from the reviewed district and state editions")
-    economic = release.manifest_sha256 != registered
-    fields = (_FIELD, *_ECONOMIC_FIELDS) if economic else (_FIELD,)
+    special = pin == special_pin or (not require_registered and candidate_special)
+    economic = pin in {economic_pin, special_pin} or (not require_registered and pin != registered)
+    fields = (_FIELD, *_ECONOMIC_FIELDS, *_SPECIAL_FIELDS) if special else (
+        (_FIELD, *_ECONOMIC_FIELDS) if economic else (_FIELD,)
+    )
     counts = {"district": 0, "state": 0}
+    special_counts: dict[tuple[str, int], int] = {}
     for selection in selections:
         dataset = selection.target_dataset
         series = release.series(dataset, *fields, scope=selection.scope, years=(selection.year,))
@@ -870,17 +940,51 @@ def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore
         columns = {item["field"]: (item["code"], item["unit"], item["period"])
                    for header in provenance["columns"] for item in header["fields"] if item["selected"]}
         codes = (selection.code, *selection.economic_codes) if economic else (selection.code,)
-        units = ("count", "count", "percent") if economic else ("count",)
+        if special:
+            codes = (*codes, *selection.special_education_codes)
+        units = tuple("percent" if field.endswith("_percent") else "count" for field in fields)
         _require(acquisition["record_id"] == selection.acquisition and
                  columns == {field: (code, unit, selection.period.to_dict())
                              for field, code, unit in zip(fields, codes, units, strict=True)},
                  "Historical TAPR membership code, acquisition, unit, or measurement period differs")
         processing = store.verify_record_closure([provenance["artifact"]["processing_receipt"]])
         _require(set(selection.witness.values()) <= set(processing), "Membership leaf does not retain the independent publisher evidence")
-        _, facts, subgroup = _publisher_rows(_input(store, selection.acquisition, selection.year), selection, economic=economic)
-        _require({key: fact.literal for key, fact in facts.items()} == _witness(store, selection, subgroup),
+        raw = _input(store, selection.acquisition, selection.year)
+        header, facts, subgroup = _publisher_rows(raw, selection, economic=economic, special=special)
+        _require({key: fact.literal for key, fact in facts.items()} == _witness(store, selection, subgroup, special=special),
                  f"TAPR and independent TEA membership observations differ for {selection.scope} {selection.year}")
-        expected = _arrow(facts, bool(selection.key_columns), subgroup)
+        if special:
+            special_counts[selection.scope, selection.year] = sum(int(values[2]) for values in subgroup.values())
+            source_receipt = processing[provenance["artifact"]["processing_receipt"]]
+            recipe = source_receipt["parameters"]["recipe"]
+            coordinates = {field: header.index(code) + 1 for field, code in zip(fields, codes, strict=True)}
+            if selection.key_columns:
+                coordinates[_DISTRICT] = header.index("DISTRICT") + 1
+            upstream = processing.get(recipe["input_processing_receipt"], {})
+            _require(recipe["operation"] == _SPECIAL_OPERATION and recipe["source_manifest"] == economic_pin
+                     and recipe["publisher_csv_header_row"] == selection.header_record
+                     and recipe["publisher_csv_columns"] == coordinates
+                     and selection.acquisition in source_receipt["inputs"]
+                     and recipe["input_processing_receipt"] in source_receipt["inputs"]
+                     and upstream.get("kind") == "processing"
+                     and upstream["dataset"] == dataset
+                     and selection.acquisition in upstream["inputs"]
+                     and any(output["sha256"] == recipe["input_leaf"] for output in upstream["outputs"].values()),
+                     "The historical special education leaf differs from its retained source coordinates or parent input")
+            dictionary, documented = _special_crosswalk(selection, raw.name, header)
+            if dictionary:
+                references = provenance["source"]["references"]
+                evidence = next((entry for entry in references if entry["reference_id"] == "membership_dictionary"), None)
+                _require(evidence is not None and evidence["reviewed_sha256"] == sha256(dictionary).hexdigest()
+                         and set(evidence["provenance_ids"]) <= processing.keys(),
+                         "The historical special education leaf must retain its reviewed TEA dictionary crosswalk")
+                key = EditionKey.from_dict(provenance["edition"])
+                projected_headers = {code: _code_mapping(release, key, code) for code in documented}
+                attributes = ("label", "publisher_description", "publisher_type", "dictionary_status")
+                _require(all(all(projected_headers[code][key] == entry[key] for key in attributes)
+                             for code, entry in documented.items()),
+                         "The historical special education leaf differs from the reviewed TEA dictionary")
+        expected = _arrow(facts, bool(selection.key_columns), subgroup, special=special)
         actual = series.to_arrow()
         _require(actual.select(expected.column_names).sort_by(_RECORD).equals(expected.sort_by(_RECORD)),
                  "Historical TAPR query differs from its literal count, source row, or observed status")
@@ -893,6 +997,10 @@ def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore
                  == {fact.district_literal: (fact.literal, *subgroup.get(key, ())) for key, fact in facts.items()},
                  "Historical TAPR original-header CSV did not preserve the reviewed values and source coordinates")
         counts[selection.scope] += len(facts)
+    if special:
+        _require({year: count for (scope, year), count in special_counts.items() if scope == "district"}
+                 == {year: count for (scope, year), count in special_counts.items() if scope == "state"},
+                 "The archived district special education counts differ from direct Texas membership counts")
     if economic:
         for scope in counts:
             years = tuple(sorted(selection.year for selection in selections if selection.scope == scope))
@@ -900,7 +1008,10 @@ def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore
             _require(sum(batch.num_rows for batch in series.iter_batches()) == counts[scope],
                      "Historical TAPR multi-year membership does not preserve each original publisher row")
     return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256, "build_id": release.build_id,
-            "qualification_scope": ("Historical district and Texas TAPR membership counts and economic disadvantage percentages"
-                                    if economic else "Historical district and Texas TAPR all-student membership counts"),
+            "qualification_scope": (
+                "Historical district and Texas TAPR membership, economic disadvantage and special education"
+                if special else "Historical district and Texas TAPR membership counts and economic disadvantage percentages"
+                if economic else "Historical district and Texas TAPR all-student membership counts"
+            ),
             "editions": len(selections), "observations": counts, "independent_publisher_witnesses": len(selections),
             "original_header_csv": True}
