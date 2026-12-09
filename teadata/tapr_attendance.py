@@ -39,7 +39,7 @@ HISTORICAL_LEP_EDITIONS = frozenset({2015, 2017, 2019})
 ARCHIVE_EDITIONS = frozenset(ARCHIVE_EDITION_BY_YEAR.values())
 _REVIEWED_EDITIONS = ARCHIVE_EDITIONS | {2024, 2025}
 _REVIEWED_EDITION_KEYS = frozenset(map(str, _REVIEWED_EDITIONS))
-CHRONIC_ARCHIVE_EDITION_BY_YEAR = {2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2023: 2024}
+CHRONIC_ARCHIVE_EDITION_BY_YEAR = {2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2023: 2024, 2024: 2025}
 _CHRONIC_SUFFIXES = {"N": "students_chronically_absent", "D": "eligible_students", "R": "percent"}
 _COUNT = re.compile(r"[0-9]{1,11}(?:\.0)?")
 
@@ -67,6 +67,9 @@ def chronic_archive_table(year: int) -> str:
 def chronic_archive_scopes(year: int) -> tuple[str, ...]:
     if type(year) is not int or year not in CHRONIC_ARCHIVE_EDITION_BY_YEAR:
         raise ContractError("Select a reviewed TAPR chronic absence measurement year")
+    if year == 2024:
+        # The named TPRS release already supplies Texas and ESC rates.
+        return ("campus", "district")
     # Both regional CSV requests for 2022–23 embed a SAS error after the rows.
     return tuple(scope for scope in TAPR_SOURCE_KEYS if (year, scope) != (2023, "region"))
 
@@ -188,6 +191,7 @@ def _chronic_fields(request: TaprSourceRequest, *, scope: str, year: int) -> tup
             or request.key_field != TAPR_SOURCE_KEYS[scope]):
         raise ContractError("TAPR chronic absence period or geography differs from the reviewed source")
     columns = {field["code"]: field for field in request.mapping["fields"]}
+    legacy_header = int(request.edition) in ARCHIVE_EDITIONS
     selected = []
     for code, population in _POPULATIONS.items():
         if code in {"M0", "F0"}:
@@ -197,9 +201,8 @@ def _chronic_fields(request: TaprSourceRequest, *, scope: str, year: int) -> tup
             source = columns.get(source_code)
             if source is None:
                 raise ContractError(f"TAPR chronic absence source is missing {source_code}")
-            literal = source["label"] if request.edition == "2024" else source["code"]
-            if (request.edition == "2024" and "Chronic Absenteeism" not in literal
-                    or request.edition != "2024" and literal != source["label"]):
+            if (legacy_header and source["code"] != source["label"]
+                    or not legacy_header and "Chronic Absenteeism" not in source["label"]):
                 raise ContractError(f"TAPR chronic absence header differs for {source_code}")
             selected.append({**source, "field": f"chronic_absence_{population}_{measure}",
                              "publisher_field": source["field"], "population": population, "measure": measure})

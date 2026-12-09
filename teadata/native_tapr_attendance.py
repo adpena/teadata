@@ -374,11 +374,12 @@ def _check_chronic_request(record: dict, *, edition: int, scope: str) -> None:
         ]
     else:
         url = _BROKER + "/"
+        measurement = f"{(edition - 1) % 100:02d}"
         controls = [
             ["_service", "marykay"], ["_program", program], ["_debug", "0"], ["tapr", f"all_{letter.lower()}"],
             ["ccyy", str(edition)], ["dsname", "DROP_ATT"], ["sumlev", letter], ["level", scope.title()],
             ["id", ""], ["prgopt", "reports/tapr/dd/dd_tapr_step_7.sas"],
-            ["key", "AT23"], ["key", "0708DR23"], ["key", "CA23"], ["key", "0912DR23"],
+            *[["key", f"{group}{measurement}"] for group in ("AT", "0708DR", "CA", "0912DR")],
             ["var_type", "N"], ["var_type", "D"], ["var_type", "R"], ["datafmt", "csv"],
         ]
     if (record["requested_url"] != url or record["resolved_url"] != url
@@ -544,7 +545,7 @@ def _scope_config(stage, target, store, witness_store, configured, request, scop
     roots.add(receipt)
     group = None if chronic else _GROUP_WITNESSES.get((edition, scope))
     method = []
-    if (edition, scope) in _LOCAL:
+    if not chronic and (edition, scope) in _LOCAL:
         method.append(("attendance_masking", "masking_methodology", "TAPR masking rules", _LEGACY_MASKING))
     if group:
         method.append(("attendance_group_witness", "source_notes", "independent TAPR attendance group download", group))

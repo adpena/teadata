@@ -64,6 +64,10 @@ def test_tapr_chronic_absence_does_not_admit_sas_error_footer():
     assert "region" in chronic_archive_scopes(2022)
 
 
+def test_tapr_2024_chronic_absence_preserves_the_existing_texas_and_esc_sources():
+    assert set(chronic_archive_scopes(2024)) == {"campus", "district"}
+
+
 def test_published_local_rates_keep_both_actual_periods_and_masks():
     result = read_attendance_report(_report(_ROWS), scope="campus", identifier="227901002", url=_URL)
     assert set(result) == {2024, 2025}

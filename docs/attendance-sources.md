@@ -123,6 +123,7 @@ and each edition's independent named report.
 | 2018–19 and 2019–20 | 2020–21 | Texas, ESC, district and campus |
 | 2020–21 and 2021–22 | 2022–23 | Texas, ESC, district and campus |
 | 2022–23 | 2023–24 | Texas, district and campus |
+| 2023–24 | 2024–25 | District and campus |
 
 Chronic absence is the share of K–12 students enrolled for at least ten
 days who missed at least ten percent of their enrolled days. The eligible
@@ -131,8 +132,8 @@ present and days in membership and has separate reporting notes. Review
 the edition's glossary and TEA remote instruction guidance before drawing
 comparisons across school years affected by the pandemic.
 
-The two older downloads use a single code header. The 2023–24 download uses
-descriptive labels and codes. Exports with original headers preserve both
+The two older downloads use a single code header. The 2023–24 and 2024–25
+downloads use descriptive labels and codes. Exports with original headers preserve both
 formats and the positions of the selected columns in the original file.
 The published populations include all students, seven racial and ethnic
 groups, economically disadvantaged students, students receiving special
@@ -145,12 +146,17 @@ leaves both counts suppressed. `-1` is suppressed, a literal period
 is inapplicable, and a blank is missing with unresolved publisher meaning.
 The 2022–23 ESC slice remains on hold because both regional downloads append
 a SAS error. The independent Region 13 report corroborates its one region.
-The historical archive leaves 2023–24 and later periods to their separately
-qualified sources.
+The 2024–25 TAPR download contributes its 2023–24 measurement rows.
+Replay verifies all 1,208 district and 9,084 campus records, with 11
+independent named observations checked at each scope. The all-student
+controls are 26.4% for Austin ISD and 24.3% for Austin High School.
+The separately qualified TPRS editions supply Texas and ESC for 2023–24
+and later periods where available.
 
 [TEA 2020–21 download and masking rules](https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html)
 [TEA 2022–23 attendance dictionary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/ddrop_att.html)
 [TEA 2023–24 advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/2024/Advance%20Download/download-data-adv.html)
+[TEA 2024–25 advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2025)
 
 ### Named TPRS reports
 
