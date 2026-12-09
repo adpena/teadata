@@ -11,7 +11,7 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR, CHRONIC_ARCHIVE_EDI
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=("sof", "chronic", "tapr", "district-rate", "current-tprs"))
+    parser.add_argument("family", choices=("sof", "statewide-sof-final", "chronic", "tapr", "district-rate", "current-tprs"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -48,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
                                              archive_year=args.tapr_archive_year, chronic_year=args.tapr_chronic_year)
     elif args.witness_store is not None:
         parser.error("--witness-store applies only to TAPR")
+    elif args.family == "statewide-sof-final":
+        if any(value is not None for value in (args.dictionary, args.dictionary_origin, args.intake, args.intake_sha256)):
+            parser.error("Archived Final statewide SOF uses the retained store and a separate output")
+        from teadata.native_statewide_refined_ada import prepare_statewide_final_ada
+
+        result = {"prepared": str(prepare_statewide_final_ada(store, args.output))}
     elif args.family == "sof":
         if args.dictionary is None or args.dictionary_origin is None or args.intake is not None or args.intake_sha256 is not None:
             parser.error("SOF requires --dictionary, --dictionary-origin and a separate output")

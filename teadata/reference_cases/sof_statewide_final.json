@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "reports": [
+    {
+      "year": 2013,
+      "run": "31190",
+      "workbook": {
+        "receipt": "66d011f4c85cb20172eda570d1ecbc6add67d3c11d9aa111fc1ec083fc10fa76",
+        "sha256": "1f4fab05ee72dbe10e45deda8ba75d2000235b1ee3d4206db22c7a6c096b7e74",
+        "bytes": 184779,
+        "downloaded_at": "2026-11-06T17:12:00.274677+00:00"
+      },
+      "selector": {
+        "receipt": "08aa816ae9a6271fa258ad9a8f9651f795b67c5353007bd5de6aa4d12ebbcf73",
+        "sha256": "17509ad3c25a67fd1709515a274c797313f66f3157e5a4a145be11a579ce7418",
+        "bytes": 34869,
+        "downloaded_at": null
+      },
+      "last_update": "FEB 25, 2021",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.1ed77f624dd2fp+22"
+      }
+    },
+    {
+      "year": 2014,
+      "run": "45683",
+      "workbook": {
+        "receipt": "2270b89308f534b168af3c18d0200eadfa86e0c0b582435451dd7a59a19204a6",
+        "sha256": "abe68f19ec6249689562cb58cc2507cdcd35c022db7d50e57abc62d845247fd2",
+        "bytes": 184430,
+        "downloaded_at": "2026-11-06T17:12:11.474400+00:00"
+      },
+      "selector": {
+        "receipt": "f9ac1219dc81aa4276fa2c1518eabf6f5a602eedd7429ce3433b54004ff0ac33",
+        "sha256": "b23ca59094ca0550fc2263face4cc7a8ac91cf545d9c67ae9a20026f35f11022",
+        "bytes": 32188,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 27, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.23bf7bba5e354p+22"
+      }
+    },
+    {
+      "year": 2015,
+      "run": "45686",
+      "workbook": {
+        "receipt": "edff10b7e51f735e8cb2aaa59f7d90a325d1873dad2b157d6c8b6dbc24cc8e9f",
+        "sha256": "50dec38553df9e0a823317e20d15615f9e0007ab1c875ea99b23c96e1893b80b",
+        "bytes": 185120,
+        "downloaded_at": "2026-11-06T17:16:52.405366+00:00"
+      },
+      "selector": {
+        "receipt": "8f690e15231090af2bc6e119d7d802e222cd46d8ef8c881b366491028627b990",
+        "sha256": "05ddc5e1606fb8b06bb0351e5ea102d192ac8a460d8722b048e8245a9466986c",
+        "bytes": 32486,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 27, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.285859be76c8bp+22"
+      }
+    },
+    {
+      "year": 2016,
+      "run": "45687",
+      "workbook": {
+        "receipt": "84d3189a914a342bf973bad54677a779a8a5cb2cc22d2cccbada541a0fe56097",
+        "sha256": "12cdb32b436f32756a885f4ebaaa496731f75483764b076361959886e797147f",
+        "bytes": 187037,
+        "downloaded_at": "2026-11-06T17:17:03.656362+00:00"
+      },
+      "selector": {
+        "receipt": "553d5e980278248673fc2475887d86ee9123b824920764c62445e630ab817ce0",
+        "sha256": "2881ba2c2a97ec3612df60d0f20481b3ca065a84d5fd0b018ba3c2c097188008",
+        "bytes": 33683,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 27, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.2c95d829fbe77p+22"
+      }
+    },
+    {
+      "year": 2017,
+      "run": "45688",
+      "workbook": {
+        "receipt": "fae2571a57a44ce8f55ef0177f438b06494ed72796feb86da13e1414cfdafb88",
+        "sha256": "41f997218ac90e65f8d39f7db29182a5d63c0680a0e48121c5474e053666d952",
+        "bytes": 187073,
+        "downloaded_at": "2026-11-06T17:17:13.723882+00:00"
+      },
+      "selector": {
+        "receipt": "6c9b62648401e31102947877aca31e32fa3bd0559541f8168ec8e2d3f4af510b",
+        "sha256": "4f7970761c28a6cfd608dcdbb9c4cbe0f2d2922ecdcef67c43f6e0c07d41937f",
+        "bytes": 30785,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 30, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.2f73721374bc7p+22"
+      }
+    },
+    {
+      "year": 2018,
+      "run": "45690",
+      "workbook": {
+        "receipt": "c13bc71acf3c1740ce76ff5b4ed3cf41d86c82c78cc7c24da33973d4703070b1",
+        "sha256": "5c0ab4a66a0943062ae348735d3da3eaab1ccdc9a7e01bd8257b75bbaafe9002",
+        "bytes": 189590,
+        "downloaded_at": "2026-11-06T17:17:22.701865+00:00"
+      },
+      "selector": {
+        "receipt": "5d6b9a784f2527a99a19f409eedc29abbd2a61a1fdbb838358a2c8b0558d1abf",
+        "sha256": "89c8bbeb35c45b11b2999b0cd7f9e8d3e6afc37bb12d7ee833c630d6f8b1e1a8",
+        "bytes": 30795,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 30, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.317b0f3b645a2p+22"
+      }
+    },
+    {
+      "year": 2019,
+      "run": "45691",
+      "workbook": {
+        "receipt": "871d713486a755549b141b07831105c7ecd80819c235157d93714e41e107337f",
+        "sha256": "a6d29dea6860dbb6453b20b2f10c6de60bc2cd7b1e3ef5978dd258df6af48684",
+        "bytes": 190562,
+        "downloaded_at": "2026-11-06T17:17:32.689946+00:00"
+      },
+      "selector": {
+        "receipt": "53344045acfe401ca42689dea075865c237b0309eaa37f0768ca3aea1d2ab63a",
+        "sha256": "11cae0d3c68912d4cc4904c8ee8032ee33afcc13d7c8df103d6b9ad5c8591738",
+        "bytes": 34488,
+        "downloaded_at": null
+      },
+      "last_update": "JUN 30, 2025",
+      "line_1_final": {
+        "cell": "M13",
+        "binary64": "0x1.32699650e5604p+22"
+      }
+    },
+    {
+      "year": 2020,
+      "run": "47462",
+      "workbook": {
+        "receipt": "cc998e45121fbe2d5ff67041ad86f23b4191519f266f8e5ad387d024d82ed7b3",
+        "sha256": "09cf1d6cddc3a4652de5b9412aa97bc9d049298c28d4701fb0ebc3860710455e",
+        "bytes": 199305,
+        "downloaded_at": "2026-11-06T17:17:41.639026+00:00"
+      },
+      "selector": {
+        "receipt": "1571a43ce1fed9b4cc7dbcbfe3d67d70c30c45311fbc32da941dd50cf2885547",
+        "sha256": "a622a99379f7e67afd700d3ad65f995fb1cec3ce273ecb943695e00bbdd93b00",
+        "bytes": 40180,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 23, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.2b9bdb5916873p+22"
+      }
+    },
+    {
+      "year": 2021,
+      "run": "47465",
+      "workbook": {
+        "receipt": "753a7f6a0b176ae2b01767117e80f91bba21acf036c6aa4d207c95d82e5b39ae",
+        "sha256": "23cc5f7eeaf13ea4031a9258312a4f63bcf30b57244ddf58d92ca80fc4b6f48b",
+        "bytes": 199332,
+        "downloaded_at": "2026-11-06T17:17:49.933022+00:00"
+      },
+      "selector": {
+        "receipt": "e907e1c6e40ff93a09f305d0f7fdb4213904f665a3025133c7b580d4c4ced74b",
+        "sha256": "d68ce5fbb7c3273d7cc361778da21a61367f32ce2d4bc4fba1d8a0be4671ee70",
+        "bytes": 36930,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 23, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.30cb8a8418937p+22"
+      }
+    },
+    {
+      "year": 2022,
+      "run": "47468",
+      "workbook": {
+        "receipt": "b6047cfff9a6ad6fe98a9a27a482b99ac3ba629c97dfb0f2e360a6b14a4bc4e8",
+        "sha256": "3801e63abc83bcc0aea70d90fadf95fa110d4087212c253d346e470daddfd17c",
+        "bytes": 193769,
+        "downloaded_at": "2026-11-06T17:17:58.566517+00:00"
+      },
+      "selector": {
+        "receipt": "db90d0bcfbcafc95640b850729dd5665fc582d19ec4f3537e7a3f0856919ef41",
+        "sha256": "a7bc66b6deaebb1488c9c41cd0f421357c29fd023c658f7baa94454ddd091d97",
+        "bytes": 31918,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 23, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.2f4832116872bp+22"
+      }
+    },
+    {
+      "year": 2023,
+      "run": "47482",
+      "workbook": {
+        "receipt": "ae2a2f3f944dca6d782f93d256426112e9dbde74620a4327638b91a3c562a1a2",
+        "sha256": "e76791bf5fb92b7b354aab6dabbe79c1b74f4d50d63c97cb6191774803731a43",
+        "bytes": 200087,
+        "downloaded_at": "2026-11-06T17:18:06.845177+00:00"
+      },
+      "selector": {
+        "receipt": "c03dca2e8bffae62ecb9fb2b52e61533b14239f3c86832efca3893c5f97e1d5f",
+        "sha256": "914a6f57201cb7c184491486908c3c3f2ca5ee7b0faa1299a97cdb948666d0e1",
+        "bytes": 28818,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 26, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.301740a5e353fp+22"
+      }
+    },
+    {
+      "year": 2024,
+      "run": "47486",
+      "workbook": {
+        "receipt": "47817b99a92400bc7b269e2fe484aa47808ca9bbef39a4488a94e3ec24d1f419",
+        "sha256": "1f63bd2a6bc32cdec999bfca550bc2f63cdf049c94feab39591e67eaf19eca63",
+        "bytes": 211549,
+        "downloaded_at": "2026-11-06T17:12:20.784339+00:00"
+      },
+      "selector": {
+        "receipt": "92a5442a776c79d9962288e4a641930cd08c8c3979d6ad183976297b9cc4edb4",
+        "sha256": "889670feaf9fc55fcc808780f6eef91ce227cce11d4fa9cfef4ad57c52aa410a",
+        "bytes": 24445,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 27, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.32387d78d4fdfp+22"
+      }
+    },
+    {
+      "year": 2025,
+      "run": "47490",
+      "workbook": {
+        "receipt": "d6618b2137879f85960f90b999845a30f32bc21b7d38994e98cf4e1157858b94",
+        "sha256": "416aba3f8bfc6999f6ecf30a777e0d286be531a9d3a9943b549c83a1e492b762",
+        "bytes": 211569,
+        "downloaded_at": "2026-11-06T17:12:32.625923+00:00"
+      },
+      "selector": {
+        "receipt": "eb97c3a2e6393c492ccdc75bf049c948ffc57307d09c78bfe143be294b403337",
+        "sha256": "5affb100eb3a0d18e9228a7bbdb6cad553d137ffb1abd3a308aad2c078e93b17",
+        "bytes": 18833,
+        "downloaded_at": null
+      },
+      "last_update": "OCT 27, 2026",
+      "line_1_final": {
+        "cell": "N14",
+        "binary64": "0x1.337301bb645a2p+22"
+      }
+    }
+  ]
+}

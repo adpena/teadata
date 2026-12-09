@@ -576,3 +576,19 @@ only the 2023–24 measurement field. TEA lists December 17, 2026 for the
 2025–26 TAPR and the standalone TPRS attendance release. Verify both
 supplied measurement periods, roster coverage and year-specific
 definitions before normal release composition. [TEA publishing schedule](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/texas-performance-reporting-system)
+### Historical Final statewide funding attendance
+
+The Final Statewide Summary of Finances archives provide direct Texas Line 1
+refined ADA for each school year from 2012–13 through 2024–25. The source key
+`summary_of_finances_statewide_later_run_final` retains TEA's Final heading,
+school year, publication run, last update, Excel cell and original download
+receipt alongside the run selector. Values use the report's three-decimal
+precision. The original binary64 payload stays in the observation context.
+
+Prepare the archived series offline with
+`uv run --extra scripts python -m teadata.scripts.refresh_attendance statewide-sof-final --store <retained-provenance> --output <candidate>`.
+The edition retains the exact report and selector bytes and links to their
+original receipts. The Final statewide publication run can differ from the
+district workbook run for the same school year. Use a same-run comparison
+when comparing Texas with a district or charter, or show both run labels
+explicitly. [TEA Statewide Summary of Finances](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/dashboard?rpt=StatewideSummaryOfFinances&cat=SummaryOfFinance)

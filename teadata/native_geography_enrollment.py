@@ -289,7 +289,8 @@ def prepare_geography_enrollment(inputs: Path, output: Path, *, historical: bool
 
 def prepare_projection_bundle(
     paths: dict[str, Path], output: Path, registry: dict[str, Any], reviews: tuple[Projection, ...],
-    *, publisher_replay: bool,
+    *, publisher_replay: bool, evidence_store: ProvenanceStore | None = None,
+    crosswalk_source: str = "geography_enrollment", crosswalk_title: str = "Geography enrollment field crosswalk",
 ) -> Path:
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -299,7 +300,7 @@ def prepare_projection_bundle(
         records: dict = {}
         config_data: dict = {}
         schemas: list[dict] = []
-        crosswalk = stage / "geography-enrollment-columns.json"
+        crosswalk = stage / f"{crosswalk_source.replace('_', '-')}-columns.json"
         for projection in reviews:
             dataset, year = projection.dataset, projection.year
             names = projection.names
@@ -307,11 +308,24 @@ def prepare_projection_bundle(
             acquired = []
             for name in names:
                 info = registry[name]
-                when = datetime.fromisoformat(info["downloaded_at"]) if "downloaded_at" in info else None
+                lineage = ()
+                observed = {}
+                if evidence_store is not None:
+                    receipt = info["receipt"]
+                    target_record = evidence_store.read_record(receipt)
+                    _require(target_record["artifact"]["sha256"] == info["sha256"],
+                             "Projection source differs from its original acquisition receipt.")
+                    store.copy_record_from(evidence_store, receipt)
+                    lineage = (receipt,)
+                    observed = {key: target_record.get(key) for key in ("requested_url", "resolved_url", "response_headers")}
+                when = datetime.fromisoformat(info["downloaded_at"]) if info.get("downloaded_at") else None
                 descriptor = ResolvedDataset(dataset, "data", year, year, "", DatasetMetadata(
-                    title=projection.title, publisher="Texas Education Agency", version=str(year), source_url=info["url"]))
+                    title=projection.title, publisher="Texas Education Agency", version=str(year), source_url=info["url"],
+                    provenance_ids=lineage))
                 acquired.append(store.record_acquisition(paths[name], descriptor, downloaded_at=when,
-                    requested_url=info["url"] if when else None, resolved_url=info.get("resolved_url") if when else None,
+                    requested_url=observed.get("requested_url", info["url"]) if when else None,
+                    resolved_url=observed.get("resolved_url", info.get("resolved_url")) if when else None,
+                    response_headers=observed.get("response_headers") if when else None,
                     parameters=info.get("parameters")))
             acquisition_ids = tuple(acquired)
             digests = [registry[name]["sha256"] for name in names]
@@ -333,8 +347,8 @@ def prepare_projection_bundle(
             }
         crosswalk.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": schemas})+"\n")
         crosswalk_id = store.record_acquisition(crosswalk, ResolvedDataset(
-            "reference:geography_enrollment_crosswalk", "reference", 2026, 2026, "",
-            DatasetMetadata(title="Geography enrollment field crosswalk")))
+            f"reference:{crosswalk_source}_crosswalk", "reference", 2026, 2026, "",
+            DatasetMetadata(title=crosswalk_title)))
         reference = {"reference_id": "field_crosswalk", "role": "schema", "path": crosswalk.name,
                      "reviewed_sha256": file_identity(crosswalk)["sha256"], "provenance_ids": [crosswalk_id]}
         for editions in config_data.values():
