@@ -458,3 +458,41 @@ explicit publisher no-data message applies to that report edition. In
 particular, a campus excluded from the 2025–26 report can have a 2024–25
 observation in the 2024–25 report. Campus release qualification needs coverage
 and source evidence for each actual measurement year.
+
+### Campus attendance for 2024–25 and 2025–26
+
+The reviewed campus series ends in 2023–24. Named 2026 TPRS campus reports
+already publish rows for both newer measurement years. For example, Uplift
+Mighty Prep Primary School reports 93.1% in 2024–25 and 93.3% in 2025–26.
+`read_attendance_report` accepts the reviewed `dds_report=D3` URL for this
+edition and scope. It raises `AttendanceReportUnavailable` for a verified 2026
+campus exclusion. That exception describes the report, so the prior report
+remains relevant to the earlier measurement year. [Named TEA campus report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2026&dds_report=D3&id=057803008&lev=C&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+
+The December 8, 2026 audit found two useful cross-checks for 2024–25. The
+2026 campus Distinction Designations download has 9,105 campus IDs and
+publishes 7,828 all-students rates under `CA0AT25R`. The exact published
+student-day operands reproduce every numeric rate to one decimal. Its
+attendance indicator uses a 1,800 membership-day threshold and has
+distinction-specific eligibility rules. The TXschools.gov profile export
+contains a mix of measurement years. Its 2025–26 profile label alone cannot
+date the attendance field. [Accountability data downloads](https://rptsvr1.tea.texas.gov/perfreport/account/acct_download.html?year=2026) ·
+[2026 accountability manual, distinction rules](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/2026-accountability-manual-full-8.pdf#page=76) ·
+[TXschools.gov profile export](https://txschools.gov/data/profile_tab.json)
+
+Across the 9,084 campus IDs in the 2024–25 TAPR roster, both exports show
+the same numeric rate for all 7,720 joint observations. The distinction
+download contributes another 108 rates and the profile export another 816.
+For the remaining 440 campuses, both rates are absent or blank. Named
+TPRS reports can still have data in that group. For example, Coston
+Elementary has a published 93.3% for 2024–25 and is absent from both exports.
+Keep these downloads as corroboration. Campus intake needs the publisher's
+attendance roster for each period, its original disclosure tokens and an
+explicit accounting for unavailable reports, including campuses in only one
+edition. [Coston Elementary report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&ccyy=2025&_program=perfrept.perfmast.sas&lev=C&id=003903123&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+
+On December 8, the public 2024–25 TAPR campus bulk menu still offered
+only the 2023–24 measurement field. TEA lists December 17, 2026 for the
+2025–26 TAPR and the standalone TPRS attendance release. Verify both
+supplied measurement periods, roster coverage and year-specific
+definitions before normal release composition. [TEA publishing schedule](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/texas-performance-reporting-system)

@@ -10,7 +10,7 @@ from hashlib import sha256
 
 import pytest
 
-from teadata.attendance_chronic import read_attendance_report
+from teadata.attendance_chronic import AttendanceReportUnavailable, read_attendance_report
 from teadata.manifest import ContractError
 
 
@@ -104,6 +104,11 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     assert result[2026]["chronic_absence_all_students_percent"] == Decimal("14.7")
     assert result[2026]["attendance_gifted_talented_percent"] == Decimal("96.2")
     assert result[2026]["attendance_status_attendance_american_indian_percent"] == "suppressed"
+    assert read_attendance_report(report, scope="campus", identifier="227901002",
+                                  url=url + "&dds_report=D3", edition="2026") == result
+    for extra in ("&dds_report=D2", "&dds_report=D3&dds_report=D3", "&_debug=0&_debug=0"):
+        with pytest.raises(ContractError, match="scope, identifier or source edition"):
+            read_attendance_report(report, scope="campus", identifier="227901002", url=url + extra, edition="2026")
     with pytest.raises(ContractError, match="different publisher edition or entity"):
         read_attendance_report(report, scope="campus", identifier="227901001",
                                url=url.replace("227901002", "227901001"), edition="2026")
@@ -113,9 +118,22 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     changed_symbol = report.replace(b"<td>*</td><td>Indicates", b"<td>?</td><td>Indicates")
     with pytest.raises(ContractError, match="different publisher disclosure legend"):
         read_attendance_report(changed_symbol, scope="campus", identifier="227901002", url=url, edition="2026")
-    missing = _report([*heading, ["This campus was not considered for Accountability for school year 2025-26."]])
-    with pytest.raises(ContractError, match="Publisher has no attendance table"):
+    exclusion = ["This campus was not considered for Accountability for school year 2025-26."]
+    excluded_rows = [*heading,
+                     ["2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"],
+                     exclusion, ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]]
+    missing = _report(excluded_rows)
+    with pytest.raises(AttendanceReportUnavailable, match="2026 report edition"):
         read_attendance_report(missing, scope="campus", identifier="227901002", url=url, edition="2026")
+    for conflicting in ([*rates, exclusion], [*excluded_rows, exclusion],
+                        [*excluded_rows, ["Attendance Rate", "Unexpected"], ["2025-26", "94.9%"]]):
+        with pytest.raises(ContractError, match="reviewed exclusion layout") as error:
+            read_attendance_report(_report(conflicting), scope="campus", identifier="227901002", url=url, edition="2026")
+        assert not isinstance(error.value, AttendanceReportUnavailable)
+    wrong_scope = _report([*rates, ["There is no data for this district."]])
+    with pytest.raises(ContractError) as error:
+        read_attendance_report(wrong_scope, scope="campus", identifier="227901002", url=url, edition="2026")
+    assert not isinstance(error.value, AttendanceReportUnavailable)
 
 
 def test_generated_attendance_crosswalk_covers_every_source_only_field(tmp_path, monkeypatch):

@@ -36,6 +36,16 @@ _LEGEND = ("Indicates there are no students in the group.",
            "Indicates results are masked due to small numbers to protect student confidentiality.",
            "Indicates that the data for this item were statistically improbable or were reported outside a reasonable range.")
 _CURRENT_LEGEND = dict(zip(("-", "*", "?"), _LEGEND, strict=True))
+_CAMPUS_2026_EXCLUSION = ["This campus was not considered for Accountability for school year 2025-26."]
+_CAMPUS_2026_EXCLUDED_BODY = [
+    [f"{year}-{(year + 1) % 100:02d}" for year in range(2018, 2026)],
+    _CAMPUS_2026_EXCLUSION,
+    ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""],
+]
+
+
+class AttendanceReportUnavailable(ContractError):
+    """The publisher explicitly excludes this campus from the requested report edition."""
 
 
 def definition() -> dict[str, Any]:
@@ -67,8 +77,11 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
     expected = {"_service": ["marykay"], "_program": ["perfrept.perfmast.sas"],
                 "ccyy": [edition], "id": [identifier], "lev": [_SCOPES[scope]],
                 "prgopt": ["reports/tapr/attendgrad.sas"]}
+    if scope == "campus" and edition == "2026" and "dds_report" in query:
+        expected["dds_report"] = ["D3"]
     if (locator.scheme != "https" or locator.netloc != "rptsvr1.tea.texas.gov" or locator.path != "/cgi/sas/broker"
             or locator.fragment or any(query.get(key) != value for key, value in expected.items())
+            or len(query.get("_debug", ())) > 1
             or set(query) - set(expected) - {"_debug"} or len(raw) > 2 * 1024**2):
         raise ContractError("Attendance report request has a different publisher, scope, identifier or source edition")
     rows = _Rows(raw.decode("latin-1")).rows
@@ -84,8 +97,15 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
         measurement_years = (2026, 2025)
         expected_headers += ("G/T",)
         populations += ("gifted_talented",)
-        if (["There is no data for this district."] in rows
-                or ["This campus was not considered for Accountability for school year 2025-26."] in rows):
+        campus_excluded = _CAMPUS_2026_EXCLUSION in rows
+        district_exclusion = ["There is no data for this district."] in rows
+        if scope == "campus" and campus_excluded:
+            if rows[0] != ["", "Texas Education Agency", ""] or rows[3:] != _CAMPUS_2026_EXCLUDED_BODY:
+                raise ContractError("Campus attendance report differs from the reviewed exclusion layout")
+            raise AttendanceReportUnavailable(
+                f"Publisher has no attendance table for campus {identifier} in the 2026 report edition"
+            )
+        if campus_excluded or district_exclusion:
             raise ContractError(f"Publisher has no attendance table for {scope} {identifier} in the 2026 report edition")
         legend = [row for row in rows if len(row) == 2 and (row[0] in _CURRENT_LEGEND or row[1] in _LEGEND)]
         if len(legend) != len(_CURRENT_LEGEND) or dict(legend) != _CURRENT_LEGEND:
