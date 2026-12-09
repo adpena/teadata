@@ -459,6 +459,21 @@ particular, a campus excluded from the 2025–26 report can have a 2024–25
 observation in the 2024–25 report. Campus release qualification needs coverage
 and source evidence for each actual measurement year.
 
+`refresh_attendance current-tprs` prepares the 2025–26 measurement year from
+the direct Texas and 20 ESC reports and the full district report roster. It
+requires an intake file with `schema_version: 1`, a `direct` map keyed by
+`S` and ESC number, a `districts` map keyed by six-digit district number, and
+a `rosters` map keyed by ESC. All map values are original acquisition receipt
+IDs. Supply `--store`, `--intake`, `--intake-sha256`, and `--output`.
+
+The producer checks the district rows against their printed Texas and ESC
+benchmarks in both report periods. Its three output tables contain only
+2025–26 values. They carry local published tokens, precise percentages,
+suppression statuses, acquisition receipts and source coordinates. The
+candidate stage supports technical replay. Scientific admission still needs
+the exact measurement year's publisher methodology and comparisons against
+the eventual standalone publication.
+
 ### Campus attendance for 2024–25 and 2025–26
 
 The reviewed campus series ends in 2023–24. Named 2026 TPRS campus reports
@@ -468,6 +483,11 @@ Mighty Prep Primary School reports 93.1% in 2024–25 and 93.3% in 2025–26.
 edition and scope. It raises `AttendanceReportUnavailable` for a verified 2026
 campus exclusion. That exception describes the report, so the prior report
 remains relevant to the earlier measurement year. [Named TEA campus report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2026&dds_report=D3&id=057803008&lev=C&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+
+The reader also recognizes TEA's explicit no-data notice for both campus
+editions. It checks the publisher heading, entity, period, navigation and
+footer before reporting a missing table. Callers can retain the original
+notice and source row from `AttendanceReportUnavailable`.
 
 The December 8, 2026 audit found two useful cross-checks for 2024–25. The
 2026 campus Distinction Designations download has 9,105 campus IDs and

@@ -136,6 +136,24 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     assert not isinstance(error.value, AttendanceReportUnavailable)
 
 
+@pytest.mark.parametrize("edition", ["2025", "2026"])
+def test_campus_no_data_has_the_exact_notice_identity_and_source_row(edition):
+    period = "2024-25" if edition == "2025" else "2025-26"
+    notice = "There is no data for this campus."
+    rows = [["", "Texas Education Agency", ""], [f"{period} Attendance, Graduation, and Dropout Rates"],
+            ["AUSTIN H S (227901002) - AUSTIN ISD - TRAVIS COUNTY"],
+            ["2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"],
+            [notice], ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]]
+    url = _URL.replace("ccyy=2025", f"ccyy={edition}")
+    with pytest.raises(AttendanceReportUnavailable) as unavailable:
+        read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=url, edition=edition)
+    assert (unavailable.value.notice, unavailable.value.source_row) == (notice, 5)
+    rows[2][0] = rows[2][0].replace("227901002", "227901003")
+    with pytest.raises(ContractError, match="different publisher edition or entity") as invalid:
+        read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=url, edition=edition)
+    assert not isinstance(invalid.value, AttendanceReportUnavailable)
+
+
 def test_generated_attendance_crosswalk_covers_every_source_only_field(tmp_path, monkeypatch):
     from teadata import attendance_chronic as source_module
     from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset

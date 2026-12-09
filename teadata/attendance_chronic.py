@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from hashlib import sha256
 from importlib.resources import files
@@ -36,16 +37,20 @@ _LEGEND = ("Indicates there are no students in the group.",
            "Indicates results are masked due to small numbers to protect student confidentiality.",
            "Indicates that the data for this item were statistically improbable or were reported outside a reasonable range.")
 _CURRENT_LEGEND = dict(zip(("-", "*", "?"), _LEGEND, strict=True))
-_CAMPUS_2026_EXCLUSION = ["This campus was not considered for Accountability for school year 2025-26."]
-_CAMPUS_2026_EXCLUDED_BODY = [
-    [f"{year}-{(year + 1) % 100:02d}" for year in range(2018, 2026)],
-    _CAMPUS_2026_EXCLUSION,
-    ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""],
-]
+_REPORT_NAVIGATION = [f"{year}-{(year + 1) % 100:02d}" for year in range(2018, 2026)]
+_REPORT_FOOTER = ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]
+_REPORT_HEADING = ["", "Texas Education Agency", ""]
+_NO_CAMPUS_DATA = "There is no data for this campus."
+_NO_DISTRICT_DATA = "There is no data for this district."
 
 
 class AttendanceReportUnavailable(ContractError):
-    """The publisher explicitly excludes this campus from the requested report edition."""
+    """TEA published an explicit absence notice instead of an edition's table."""
+
+    def __init__(self, scope: str, identifier: str, edition: str, notice: str) -> None:
+        super().__init__(f"Publisher has no attendance table for {scope} {identifier} in the {edition} report edition")
+        self.notice = notice
+        self.source_row = 5
 
 
 def definition() -> dict[str, Any]:
@@ -66,7 +71,16 @@ def _percent(raw: str, grid: dict[str, Any]) -> tuple[Decimal | None, str]:
 def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
                            edition: str = "2025") -> dict[int, dict[str, Any]]:
     """Bind local populations without turning benchmark columns into local values."""
-    grid = definition()
+    return _read_attendance_report(raw, scope=scope, identifier=identifier, url=url, edition=edition)
+
+
+def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str, edition: str,
+                            district_region: str | None = None,
+                            district_benchmarks: Mapping[tuple[int, str], tuple[str, str]] | None = None,
+                            grid: dict[str, Any] | None = None,
+                            ) -> dict[int, dict[str, Any]]:
+    if grid is None:
+        grid = definition()
     if edition not in {"2025", "2026"}:
         raise ContractError("Attendance requires a reviewed TPRS report edition, 2025 or 2026")
     patterns = {"state": "S", "region": r"(?:0[1-9]|1[0-9]|20)", "district": r"[0-9]{6}", "campus": r"[0-9]{9}"}
@@ -85,28 +99,29 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
             or set(query) - set(expected) - {"_debug"} or len(raw) > 2 * 1024**2):
         raise ContractError("Attendance report request has a different publisher, scope, identifier or source edition")
     rows = _Rows(raw.decode("latin-1")).rows
+    ending = int(edition)
+    period_label = f"{ending - 1}-{ending % 100:02d}"
+    campus_exclusion = f"This campus was not considered for Accountability for school year {period_label}."
+    absent = [notice for notice in (_NO_CAMPUS_DATA, _NO_DISTRICT_DATA, campus_exclusion) if [notice] in rows]
+    named_heading = (rows[1:2] == [[f"{period_label} Attendance, Graduation, and Dropout Rates"]]
+                     and len(rows) >= 3 and len(rows[2]) == 1
+                     and _current_attendance_identity(rows[2][0], scope, identifier))
+    if (edition == "2026" or absent) and not named_heading:
+        raise ContractError("Named attendance report identifies a different publisher edition or entity")
+    if absent:
+        allowed = {"campus": {_NO_CAMPUS_DATA, campus_exclusion}, "district": {_NO_DISTRICT_DATA}}
+        if (len(absent) != 1 or absent[0] not in allowed.get(scope, set())
+                or rows[0] != _REPORT_HEADING or rows[3:] != [_REPORT_NAVIGATION, [absent[0]], _REPORT_FOOTER]):
+            raise ContractError("Named attendance report differs from the reviewed exclusion layout")
+        raise AttendanceReportUnavailable(scope, identifier, edition, absent[0])
     flattened = " ".join(" ".join(row) for row in rows)
     measurement_years = tuple(grid["measurement_years"])
     expected_headers = tuple(grid["population_headers"])
     populations = tuple(grid["populations"])
     if edition == "2026":
-        if (rows[1:2] != [["2025-26 Attendance, Graduation, and Dropout Rates"]]
-                or len(rows) < 3 or len(rows[2]) != 1
-                or not _current_attendance_identity(rows[2][0], scope, identifier)):
-            raise ContractError("Named attendance report identifies a different publisher edition or entity")
         measurement_years = (2026, 2025)
         expected_headers += ("G/T",)
         populations += ("gifted_talented",)
-        campus_excluded = _CAMPUS_2026_EXCLUSION in rows
-        district_exclusion = ["There is no data for this district."] in rows
-        if scope == "campus" and campus_excluded:
-            if rows[0] != ["", "Texas Education Agency", ""] or rows[3:] != _CAMPUS_2026_EXCLUDED_BODY:
-                raise ContractError("Campus attendance report differs from the reviewed exclusion layout")
-            raise AttendanceReportUnavailable(
-                f"Publisher has no attendance table for campus {identifier} in the 2026 report edition"
-            )
-        if campus_excluded or district_exclusion:
-            raise ContractError(f"Publisher has no attendance table for {scope} {identifier} in the 2026 report edition")
         legend = [row for row in rows if len(row) == 2 and (row[0] in _CURRENT_LEGEND or row[1] in _LEGEND)]
         if len(legend) != len(_CURRENT_LEGEND) or dict(legend) != _CURRENT_LEGEND:
             raise ContractError("Attendance report has a different publisher disclosure legend")
@@ -136,6 +151,8 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
                 raise ContractError("Attendance regional column differs from the selected region")
         if scope in {"district", "campus"} and header[local] != scope.title():
             raise ContractError("Attendance local geography role differs")
+        if district_region is not None and not re.fullmatch(rf"Region\s*0?{int(district_region)}", header[2]):
+            raise ContractError("Attendance district benchmark is for a different ESC")
         for offset, year in enumerate(measurement_years, 1):
             if index + offset >= len(rows):
                 raise ContractError("Attendance report is missing a reviewed measurement period")
@@ -143,6 +160,8 @@ def read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str,
             label = f"{year - 1}-{year % 100:02d}"
             if len(row) != len(header) or row[0] != label:
                 raise ContractError("Attendance report has a different actual measurement period or row width")
+            if district_benchmarks is not None and tuple(row[1:3]) != district_benchmarks[year, prefix]:
+                raise ContractError("Attendance district benchmarks disagree with the direct Texas or ESC report")
             for position, population in enumerate(populations):
                 column = local + position
                 field = prefix + "_" + population + "_percent"

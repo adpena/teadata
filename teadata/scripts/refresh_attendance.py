@@ -11,7 +11,7 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=("sof", "chronic", "tapr", "district-rate"))
+    parser.add_argument("family", choices=("sof", "chronic", "tapr", "district-rate", "current-tprs"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -61,7 +61,12 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if args.intake is None or args.intake_sha256 is None or args.dictionary is not None or args.dictionary_origin is not None:
             parser.error("Named TPRS rates require --intake and --intake-sha256")
-        if args.family == "district-rate":
+        if args.family == "current-tprs":
+            from teadata.current_tprs_attendance import materialize_current_attendance
+
+            result = materialize_current_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
+                                                    output=args.output)
+        elif args.family == "district-rate":
             from teadata.named_district_attendance import materialize_named_district_rates
 
             manifest = materialize_named_district_rates(store, args.intake, args.intake_sha256, args.output)
