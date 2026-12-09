@@ -1,20 +1,29 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.204**. This is a
+The packaged selector identifies **normal data release 0.0.205**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.204.json), generated from
-the composed 0.0.204 manifest and current source configuration on December 4,
+The [machine inventory](source-integration-status-0.0.205.json), generated from
+the composed 0.0.205 manifest and current source configuration on December 8,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 117 native attachments covering 88 dataset IDs and
-828 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 119 native attachments covering 88 dataset IDs and
+839 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `b8bb9dd3db28d9cdecdc8e07c90b46292244b524312ef3069968990831cde376`.
+- Manifest: `f5cac4e2351043a182a7e035fb9181005ac90427b08a25101fee82d86dc3dbe1`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Two TAPR campus membership attachments add 11 editions from 2014–15
+through 2024–25. Each edition preserves original headers and publisher tokens.
+Replay compared the complete selected bulk rows with the released observations
+and checked one independent named campus report per edition. The retained
+2012–13 and 2013–14 TAPR editions and the 2025–26 TPRS edition complete
+the all-student membership series. October enrollment and annual attendance
+have their own source coverage.
+[Release and replay archive](https://github.com/adpena/teadata/releases/tag/v0.0.205)
 
 The historical enrollment child adds fall ethnicity counts for 2012–13 through
 2017–18, English learner identification counts for 2012–13 and 2013–14, and
