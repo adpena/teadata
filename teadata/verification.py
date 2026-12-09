@@ -1186,7 +1186,7 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
     )
 
     from teadata import (
-        native_acs_county_participation, native_acs_school_participation, native_state_enrollment,
+        native_acs_county_participation, native_acs_school_participation, native_early_tapr_membership, native_state_enrollment,
         native_tapr_membership, native_tapr_membership_history,
     )
 
@@ -1228,6 +1228,13 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
                         for receipt in (source.selection.acquisition, *source.selection.witness.values())})
         return _NativeReview("2014–15 through 2023–24 campus TAPR membership",
             partial(native_tapr_membership_history.qualify_campus_tapr_membership_history, release, retained),
+            partial(_native_record_evidence, release, retained, retained, roots))
+
+    if release.manifest_sha256 == native_early_tapr_membership.REVIEWED_MANIFEST:
+        retained = _retained_store(release.path.parent / "provenance")
+        roots = native_early_tapr_membership.early_membership_evidence(release)
+        return _NativeReview("Early TAPR economic disadvantage membership rates",
+            partial(native_early_tapr_membership.qualify_early_tapr_membership, release, retained),
             partial(_native_record_evidence, release, retained, retained, roots))
 
     if native_tapr_membership_history.reviewed_membership_projection(release.manifest_sha256):

@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import csv
+
 from decimal import Decimal
 from hashlib import sha256
 from importlib.metadata import version
+from io import BytesIO, StringIO
 from pathlib import Path
 import platform
+import re
+from shutil import which
+from subprocess import check_output
 from tempfile import TemporaryDirectory
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from .analytical import write_leaf_artifact
 from .column_schema import source_schema_fingerprint
-from .dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ResolvedDataset
+from .dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ReferenceDocument, ResolvedDataset
 from .manifest import BuildRecorder, ContractError, canonical_json, file_identity
 from .native_tapr_membership_history import _ECONOMIC_PERCENT, _PERCENT, _read_csv
 from .provenance import ProvenanceStore
@@ -22,6 +29,7 @@ from .release import DataRelease, _install_candidate, publish_release
 from .teadata_config import load_config_bytes
 
 
+REVIEWED_MANIFEST = "3eed2c6ab0eb7acd758e3e1aff985a5aa46de9932230e25ec033fae80613a258"
 EARLY_MEMBERSHIP_PARENT = "b72ff52775e5dc086ae8d2f7824e2e88c1a3e9d20facdf31ac6c87924f96f840"
 _RECORD = "tapr_source_record"
 _RAW = f"tapr_raw_{_ECONOMIC_PERCENT}"
@@ -208,3 +216,100 @@ def materialize_early_tapr_membership(parent: DataRelease, input_store: Provenan
                 raise ContractError("Early TAPR percentage readback differs from the reviewed source tokens.")
         _install_candidate(stage, output)
     return output / "release.json"
+
+
+_WITNESS_IDS = {"state": None, "region": "13", "district": "227901", "campus": "227901002"}
+_WITNESS_LABELS = {"state": "", "region": "REGION 13: AUSTIN", "district": "District Number: 227901",
+                   "campus": "Campus Number: 227901002"}
+
+
+def _named_report(release: DataRelease, key: EditionKey) -> ReferenceDocument:
+    refs = [ref for ref in release.table(key).source_metadata().references if ref.reference_id == "named_report"]
+    if len(refs) != 1 or len(refs[0].provenance_ids) != 1 or not refs[0].url:
+        raise ContractError(f"Missing exact named TAPR publisher report for {key.scope} {key.edition}.")
+    return refs[0]
+
+
+def early_membership_evidence(release: DataRelease) -> list[str]:
+    editions = (release.catalog.artifact_ref(source).edition for source in release.catalog.to_dict()["artifacts"])
+    return sorted({*_ACQUISITIONS.values(), *(_named_report(release, key).provenance_ids[0] for key in editions)})
+
+
+def qualify_early_tapr_membership(release: DataRelease, store: ProvenanceStore) -> dict[str, Any]:
+    """Replay the original CSVs, predecessor leaves, and separate named publisher PDFs."""
+    if not release.offline or release.manifest_sha256 != REVIEWED_MANIFEST:
+        raise ContractError("Select the exact offline early TAPR rate release.")
+    tool = which("pdftotext")
+    if tool is None:
+        raise ContractError("Early TAPR membership qualification requires Poppler pdftotext.")
+    release.verify()
+    keys = [release.catalog.artifact_ref(source).edition for source in release.catalog.to_dict()["artifacts"]]
+    if len(keys) != len(_ACQUISITIONS) or {(key.scope, key.edition) for key in keys} != _ACQUISITIONS.keys():
+        raise ContractError("The early TAPR release must cover both editions for each reviewed scope.")
+    checked = 0
+    for key in keys:
+        view = release.table(key)
+        year = int(key.edition)
+        code = key.scope[0].upper() + "PETECOP"
+        original = view.provenance().to_dict()
+        [acquisition] = original["edition_acquisitions"]
+        processing_id = original["artifact"]["processing_receipt"]
+        closure = store.verify_record_closure([processing_id])
+        processing = closure[processing_id]
+        recipe = processing["parameters"]["recipe"]
+        upstream = closure[recipe["parent_processing_id"]]
+        [previous_file] = upstream["outputs"].values()
+        receipt = _ACQUISITIONS[key.scope, key.edition]
+        if (acquisition["record_id"] != receipt or recipe["parent_manifest"] != EARLY_MEMBERSHIP_PARENT
+                or receipt not in upstream["inputs"] or recipe["parent_processing_id"] not in processing["inputs"]):
+            raise ContractError(f"Broken predecessor or publisher CSV lineage for {key.scope} {key.edition}.")
+        previous = pq.read_table(store.verify_artifact(previous_file["sha256"])).replace_schema_metadata(None)
+        header, rows = _read_csv(store.verify_artifact(acquisition["artifact_sha256"]))
+        expected = _append_publisher_rate(previous, header, rows, code).sort_by(_RECORD)
+        metadata = view.source_metadata()
+        available = metadata.metrics.get(_ECONOMIC_PERCENT)
+        if (available is None or available.unit != "percent" or available.period != metadata.period
+                or (available.period.start_year, available.period.end_year) != (year - 1, year)
+                or recipe["publisher_csv_header_row"] != 1 or recipe["publisher_csv_percent_column"] != header.index(code) + 1
+                or release.observation_years(key.dataset, _ECONOMIC_PERCENT, scope=key.scope) != {_ECONOMIC_PERCENT: (2013, 2014)}):
+            raise ContractError(f"Wrong school year, unit or CSV column for {key.scope} {key.edition}.")
+        actual = view.to_arrow().replace_schema_metadata(None).sort_by(_RECORD)
+        if (set(actual.column_names) != set(expected.column_names)
+                or not actual.select(expected.column_names).equals(expected, check_metadata=False)):
+            raise ContractError(f"Rates or retained observations differ from the originals for {key.scope} {key.edition}.")
+        witness = _named_report(release, key)
+        identity = _WITNESS_IDS[key.scope]
+        reference_ids = {receipt_id for ref in metadata.references for receipt_id in ref.provenance_ids}
+        if receipt not in closure or not reference_ids <= closure.keys():
+            raise ContractError(f"Publisher and mapping evidence is outside the processing closure for {key.scope} {key.edition}.")
+        evidence = closure[witness.provenance_ids[0]]
+        if (evidence["kind"] != "acquisition" or evidence["method"] != "download"
+                or evidence["requested_url"] != witness.url or evidence["resolved_url"] != witness.url
+                or evidence["resolved_year"] != year):
+            raise ContractError(f"Named TAPR report provenance differs for {key.scope} {key.edition}.")
+        pdf = store.verify_artifact(evidence["artifact"]["sha256"])
+        text = check_output([tool, "-layout", str(pdf), "-"], encoding="utf-8", timeout=30)
+        heading = f"{year - 1}-{year % 100:02d} {key.scope.title()} Profile"
+        pages = [page for page in text.split("\f") if heading in page and _WITNESS_LABELS[key.scope] in page
+                 and re.search(r"Student Information\s+Count\s+Percent", page)]
+        if len(pages) != 1:
+            raise ContractError(f"Named TAPR report lacks a unique local membership grid for {key.scope} {key.edition}.")
+        matches = re.findall(r"^\s*Economically Disadvantaged[ \t]+([\d,]+)[ \t]+(\d+\.\d+)%", pages[0], re.MULTILINE)
+        identifier = f"{key.scope}_number"
+        values = actual.to_pylist()
+        controls = [row for row in values if identity is None or row[identifier] == identity]
+        if (len(matches) != 1 or len(controls) != 1 or (controls[0]["economically_disadvantaged_membership_count"],
+                controls[0][_ECONOMIC_PERCENT]) != (int(matches[0][0].replace(",", "")), Decimal(matches[0][1]))):
+            raise ContractError(f"Named TAPR report disagrees with the local count or rate for {key.scope} {key.edition}.")
+        buffer = BytesIO()
+        series = release.observations(key.dataset, _ECONOMIC_PERCENT, school_year=year, scope=key.scope)
+        series.to_csv(buffer, restore_original_headers=True)
+        exported = csv.DictReader(StringIO(buffer.getvalue().decode("utf-8"), newline=""))
+        key_code = key.scope.upper()
+        projected = sorted((row.get(key_code), row.get(code)) for row in exported)
+        if projected != sorted((row.get(f"tapr_raw_{identifier}"), row[_RAW]) for row in values):
+            raise ContractError(f"Original-header export differs for {key.scope} {key.edition}.")
+        checked += actual.num_rows
+    return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256, "build_id": release.build_id,
+            "editions": len(keys), "published_rates_checked": checked, "independent_publisher_witnesses": len(keys),
+            "original_header_csv": True}

@@ -1,17 +1,17 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.206**. This is a
+The packaged selector identifies **normal data release 0.0.207**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.206.json), generated from
-the composed 0.0.206 manifest and current source configuration on December 8,
+The [machine inventory](source-integration-status-0.0.207.json), generated from
+the composed 0.0.207 manifest and current source configuration on December 9,
 2026, records
 128 registered IDs, 341 configured editions,
 13 base inputs and 120 native attachments covering 89 dataset IDs and
 841 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e4f53759e8d4c887164c399b775f5415f0b628c0c2b1710a3c53ef7c43706a90`.
+- Manifest: `585df1a19e9490cca20ea2a4b1859f06da9bbf799e847a9709ccb8fb62d4de34`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
@@ -138,6 +138,14 @@ membership = release.series(
 )
 membership.to_excel("texas-tapr-membership.xlsx")
 ```
+
+Release 0.0.207 restores the published economic disadvantage membership
+percentage for both early years at all four scopes. In campus files the
+original header is `CPETECOP`. The release preserves all prior fields, masks,
+and publisher edition identities. Qualification compares 19,626 original rates
+and eight independently named TEA reports, and checks original-header CSV
+exports. These percentages describe fall membership.
+[Release and replay archive](https://github.com/adpena/teadata/releases/tag/v0.0.207)
 
 The historical membership producer qualifies 22 district and Texas editions
 from 2014–15 through 2024–25. Release 0.0.196 delivered the all-student counts
