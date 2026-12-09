@@ -154,13 +154,14 @@ class _Fact:
 
 
 @lru_cache(maxsize=1)
-def _review() -> tuple[str, tuple[_Selection, ...], str | None]:
+def _review() -> tuple[str, tuple[_Selection, ...], str | None, str]:
     document = json.loads(files("teadata").joinpath("reference_cases/tapr_membership_history.json").read_bytes())
-    return document["source_manifest"], tuple(_Selection(**row) for row in document["editions"]), document.get("qualified_manifest")
+    return (document["source_manifest"], tuple(_Selection(**row) for row in document["editions"]),
+            document.get("qualified_manifest"), document["qualified_economic_manifest"])
 
 
 def reviewed_membership_projection(pin: str) -> bool:
-    return pin == _review()[2]
+    return pin in _review()[2:]
 
 
 def _selection_for(edition: EditionKey) -> _Selection | None:
@@ -501,7 +502,7 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
 def materialize_tapr_membership_history(parent: DataRelease, *, sources: Sequence[ProvenanceStore], output: Path) -> Path:
     """Materialize reviewed membership fields from exact retained sources, offline."""
 
-    source_pin, selections, registered = _review()
+    source_pin, selections, registered, _ = _review()
     _require(parent.offline and parent.manifest_sha256 in (source_pin, registered),
              "Select the reviewed offline TAPR source composition or its registered membership projection")
     if output.exists() or output.is_symlink():
@@ -849,8 +850,8 @@ def materialize_campus_tapr_membership_history(*, sources: Sequence[ProvenanceSt
 def qualify_tapr_membership_history(release: DataRelease, store: ProvenanceStore, *,
                                     require_registered: bool = True) -> dict[str, Any]:
     """Replay both publisher series and the qualified query and export columns."""
-    _, selections, registered = _review()
-    _require(release.offline and (not require_registered or release.manifest_sha256 == registered),
+    _, selections, registered, economic_pin = _review()
+    _require(release.offline and (not require_registered or release.manifest_sha256 in (registered, economic_pin)),
              "Select the registered offline historical TAPR membership manifest")
     release.verify()
     editions = release.catalog.editions(include_metadata=False)
