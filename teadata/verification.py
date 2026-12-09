@@ -1367,7 +1367,8 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
             partial(retained_continuity_evidence, release, processing_store, expected_manifest_sha256=pin))
     if addition is not None and addition[0] in {"sof_attendance", "sof_dpe", "chronic_absence", "tapr_attendance",
                                                  "geography_enrollment", "historical_enrollment", "enrollment_comparison",
-                                                 "longitudinal_enrollment", "named_district_attendance"}:
+                                                 "longitudinal_enrollment", "named_district_attendance",
+                                                 "campus_october_enrollment"}:
         if addition[0] == "sof_attendance":
             from teadata.sof_attendance import qualify_sof_attendance as qualify, retained_sof_evidence as evidence
         elif addition[0] == "sof_dpe":
@@ -1384,6 +1385,9 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         elif addition[0] == "longitudinal_enrollment":
             from teadata.native_geography_enrollment import retained_geography_enrollment as evidence
             from teadata.native_longitudinal_enrollment import qualify_longitudinal_enrollment as qualify
+        elif addition[0] == "campus_october_enrollment":
+            from teadata.native_campus_october_enrollment import qualify_campus_october_enrollment as qualify
+            from teadata.native_geography_enrollment import retained_geography_enrollment as evidence
         elif addition[0] in {"geography_enrollment", "historical_enrollment"}:
             from teadata.native_geography_enrollment import (
                 qualify_geography_enrollment,

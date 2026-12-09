@@ -51,9 +51,12 @@ class ReportingPlace:
 def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, ReportingPlace]:
     period = f"{year - 1}-{year}"
     district = scope == "district"
+    campus = scope == "campus"
     headers = ["Year", "Region", "County Name"]
     if district:
         headers.extend(("District Name", "District Number", "Charter Status"))
+    if campus:
+        headers.extend(("District Name", "District Number", "Campus Name", "Campus Number"))
     headers.extend(_COLUMNS[grouping])
     result: dict[str, ReportingPlace] = {}
     split_counties: set[str] = set()
@@ -81,7 +84,14 @@ def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, Repor
             county, separator, suffix = publisher_county.partition("/")
             regional = re.fullmatch(r"0[1-9]|1[0-9]|20", region) is not None
             _require(county.endswith(" COUNTY"), f"Unknown county at record {rows.line_num} in {path.name}.")
-            if district:
+            if campus:
+                district_name, district_id, name, key = row[3:7]
+                charter_status = ""
+                _require(regional and not separator and bool(name) and bool(district_name)
+                         and re.fullmatch(r"[0-9]{6}", district_id) is not None
+                         and re.fullmatch(r"[0-9]{9}", key) is not None and key.startswith(district_id),
+                         f"Unknown campus at record {rows.line_num} in {path.name}.")
+            elif district:
                 name, key, charter_status = row[3:6]
                 _require(regional and not separator and bool(name) and re.fullmatch(r"[0-9]{6}", key) is not None
                          and bool(charter_status), f"Unknown district at record {rows.line_num} in {path.name}.")

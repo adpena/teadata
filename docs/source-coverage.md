@@ -6,6 +6,37 @@ editions, scopes and remaining gaps. That page and its immutable machine-readabl
 inventory are the authority for current coverage; this page explains source
 definitions, methodological limits and historical releases.
 
+## Historical campus October enrollment
+
+`peims_campus_october_enrollment` provides `total_enrollment_count` for Texas
+public school campuses in 2012–13 and 2013–14. The 2013–14 and 2014–15 Texas
+School Directories report enrollment from the previous fall, including
+students outside membership. The observation year is the fall count year.
+Each citation names the later directory edition and the count period.
+[2013–14 directory key](https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2014/not_tagged/school_list_symbols_and_district_adds.pdf)
+[2014–15 directory key](https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2015/not_tagged/school_list_symbols_and_district_adds.pdf)
+
+| School year | Historical PEIMS campus rows | Exact matches to an unmasked PEIMS breakdown | Published counts with both controls masked | Directory masks | Absent from directory | Conflicting count |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2012–13 | 8,572 | 8,096 | 99 | 307 | 70 | 0 |
+| 2013–14 | 8,590 | 8,143 | 90 | 286 | 70 | 1 |
+
+Exact six-digit district and nine-digit campus identifiers keep the measurement
+year's roster separate from the later directory. We retain a count only as
+printed by TEA and preserve the original dash even when a separate breakdown
+has visible counts. The following year's directories contain 818 and 825 IDs
+absent from the measurement-year PEIMS reports, respectively. These are outside
+the released roster. The 2014–15 directory table has 9,345 distinct campus
+IDs, 11 more regular instructional schools and one more DAEP school than
+the key's grade-based school-type summary of 9,333. The summary has no
+campus IDs. The discrepancy remains unresolved. The released roster is
+checked against the archived measurement-year PEIMS reports by campus ID.
+For Alpha Academy (`015822002`), the 2014–15 directory
+prints zero for fall 2013, while both archived PEIMS breakdowns total 282.
+The value remains unavailable with status `invalid`. The source revision
+retains the printed zero, PDF page and archived PEIMS controls for audit.
+[TEA standard reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
+
 ## County and ESC October enrollment
 
 | Source dataset | Geography | Measurement years | Publisher and method |

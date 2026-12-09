@@ -415,6 +415,10 @@
       "family": "longitudinal_enrollment",
       "references": {}
     },
+    "86397209f3fadbc60696f7fc7bfb5eef8086b73de3dad2eb38dc4eeb08f258fa": {
+      "family": "campus_october_enrollment",
+      "references": {}
+    },
     "bc19fa99b7ddb56fdbb8afbf338bd0fdba55983024d84f47f59cf7a2746ed9ef": {
       "family": "named_district_attendance",
       "references": {}

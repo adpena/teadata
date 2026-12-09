@@ -1,0 +1,166 @@
+{
+  "inputs": {
+    "campus-enrollment-2013-gender.csv": {
+      "bytes": 1616134,
+      "downloaded_at": "2026-12-08T19:01:44.060625+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "13",
+          "format": "C",
+          "grouping": "s ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=s+&format=C",
+      "sha256": "4e1142dc1963919abab515a6c530a36fa0766e6b007f9038da16785bcc2e3a32",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=s+&format=C"
+    },
+    "campus-enrollment-2013-grade.csv": {
+      "bytes": 4702534,
+      "downloaded_at": "2026-12-08T19:02:32.207093+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "13",
+          "format": "C",
+          "grouping": "g ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=g+&format=C",
+      "sha256": "d0a3e218f353a70e14fc3f135501d25fa4de62305f41dc2c16b854e51ba06595",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=g+&format=C"
+    },
+    "campus-enrollment-2014-gender.csv": {
+      "bytes": 1621018,
+      "downloaded_at": "2026-12-08T19:01:44.237389+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "14",
+          "format": "C",
+          "grouping": "s ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=s+&format=C",
+      "sha256": "869824d77e9a4dbffa43653d55b2075c93439074bafa3a223ee5a86dce4c31b0",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=s+&format=C"
+    },
+    "campus-enrollment-2014-grade.csv": {
+      "bytes": 4722989,
+      "downloaded_at": "2026-12-08T19:02:32.634271+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "14",
+          "format": "C",
+          "grouping": "g ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=g+&format=C",
+      "sha256": "4d659adeb8f6d588b2078d0ef3decbd1cc0b20e2aa7fc9daf698a8efdbca8a45",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=g+&format=C"
+    },
+    "peims-about-2013.html": {
+      "bytes": 6328,
+      "downloaded_at": "2026-12-09T00:29:43.696811+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl13&ftype=html",
+      "sha256": "8fbe35516bafe199a5e7b7de8dfb348825bcfd13d87e168d053ee4d37609068c",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl13&ftype=html"
+    },
+    "peims-about-2014.html": {
+      "bytes": 6718,
+      "downloaded_at": "2026-12-09T00:29:43.818904+00:00",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl14&ftype=html",
+      "sha256": "fdc1afe04172db7948604d99c0f6117ecccc6aa650afe459716384bc4d2964cf",
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl14&ftype=html"
+    },
+    "school_list-2014.pdf": {
+      "bytes": 2376139,
+      "downloaded_at": "2026-12-09T00:25:26.358447+00:00",
+      "resolved_url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2014/not_tagged/school_list.pdf",
+      "sha256": "77368a78bee5b60a91d51e8bf195454f7ee7c7c5a0db01dea4634d37f9a28981",
+      "url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2014/not_tagged/school_list.pdf"
+    },
+    "school_list-2015.pdf": {
+      "bytes": 1820776,
+      "downloaded_at": "2026-12-09T00:25:27.403243+00:00",
+      "resolved_url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2015/not_tagged/school_list.pdf",
+      "sha256": "276a4b16ebc1ca2afb373d4749c62665008db89521d40b49bd62e0efe7fd852a",
+      "url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2015/not_tagged/school_list.pdf"
+    },
+    "school_list_symbols_and_district_adds-2014.pdf": {
+      "bytes": 146328,
+      "downloaded_at": "2026-12-09T00:25:26.430951+00:00",
+      "resolved_url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2014/not_tagged/school_list_symbols_and_district_adds.pdf",
+      "sha256": "28f2b932b8497da79f53fdd3495b6fb3420272475dbbe4ac8dd34b6c89b7f10e",
+      "url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2014/not_tagged/school_list_symbols_and_district_adds.pdf"
+    },
+    "school_list_symbols_and_district_adds-2015.pdf": {
+      "bytes": 135244,
+      "downloaded_at": "2026-12-09T00:25:27.471473+00:00",
+      "resolved_url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2015/not_tagged/school_list_symbols_and_district_adds.pdf",
+      "sha256": "88ac8548831d7831d79ea2b2d9f8f552ca8145f124b7e05bf0b934ca0b1264bb",
+      "url": "https://tealprod.tea.state.tx.us/TEA.AskTED.TSD/TSDfiles/tsd2015/not_tagged/school_list_symbols_and_district_adds.pdf"
+    }
+  }
+}
