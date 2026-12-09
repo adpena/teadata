@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-12-09T04:44:58.388820+00:00",
+  "observed_at": "2026-12-09T04:46:55.360034+00:00",
   "generator": {
     "software_version": "0.0.209",
     "working_source_sha256": {
@@ -2601,7 +2601,7 @@
     "schema_version": 1,
     "release": {
       "source": "https://github.com/adpena/teadata/releases/download/v0.0.209/release.json",
-      "manifest_sha256": "38e8dc35327f4d2882d12619dc761b01009700c31cf84b56a484673ec7f43d44",
+      "manifest_sha256": "e088b87ad220571b96fc3ab7342078ac5546b1fdea2ec36e490aaf99caa13d9a",
       "build_id": "02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35",
       "core_manifest_sha256": "8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02"
     },
@@ -10242,9 +10242,9 @@
         ]
       },
       {
-        "location": "native-b271b59f6aad748060ec1ad8ccbee2531d56ae9defc66653daaf147e885c3f19.json",
-        "manifest_sha256": "b271b59f6aad748060ec1ad8ccbee2531d56ae9defc66653daaf147e885c3f19",
-        "build_id": "ef3ebb21fc694d23c09d815471e33424a65a83bd9d151f7f0bbd14961b9304ac",
+        "location": "native-7958477e5363520a3cb422a3db0f59335346e878f772ce33041be3861a95d09c.json",
+        "manifest_sha256": "7958477e5363520a3cb422a3db0f59335346e878f772ce33041be3861a95d09c",
+        "build_id": "21e9331d8e26e88cf339ca890b5aec79df2472218aa9afa76a0932fb1d054231",
         "editions": [
           {
             "dataset": "tprs_attendance_chronic_absence",

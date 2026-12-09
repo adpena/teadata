@@ -194,20 +194,21 @@ def test_generated_attendance_crosswalk_covers_every_source_only_field(tmp_path,
 
 
 def test_district_overlap_selects_prior_measurement_and_preserves_explicit_absence():
-    from teadata.attendance_chronic import _LEGEND
+    from teadata.attendance_chronic import _LEGEND, definition
     from teadata.named_district_attendance import _local_rate
 
+    grid = definition()
     heading = ["2025-26 Attendance, Graduation, and Dropout Rates"]
     identity = ["Test district (227901)"]
     columns = ["", "State", "Region 13", "District", *_HEADERS[4:], "G/T"]
     newer = ["2025-26", "94.1%", "93.8%", "92.8%", *(["95.1%"] * 11)]
     older = ["2024-25", "93.9%", "93.5%", "92.3%", "*", "-", *(["0.0%"] * 8), "98.8%"]
     rows = [heading, identity, columns, ["Attendance Rate"], newer, older, *[[rule] for rule in _LEGEND]]
-    tokens, source_row, benchmark = _local_rate(_report(rows), "227901", "13")
+    tokens, source_row, benchmark = _local_rate(_report(rows), "227901", "13", grid)
     assert source_row == 6 and benchmark == ("93.9%", "93.5%")
     assert tokens == ["92.3%", "*", "-", *(["0.0%"] * 8)]
     absent = [heading, identity, ["There is no data for this district."]]
-    tokens, source_row, benchmark = _local_rate(_report(absent), "227901", "13")
+    tokens, source_row, benchmark = _local_rate(_report(absent), "227901", "13", grid)
     assert source_row == 3 and benchmark is None and set(tokens) == {"There is no data for this district."}
     with pytest.raises(ContractError, match="different district"):
-        _local_rate(_report(rows), "227902", "13")
+        _local_rate(_report(rows), "227902", "13", grid)

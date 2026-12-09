@@ -382,13 +382,14 @@ def qualify_named_district_rates(release: DataRelease, store: ProvenanceStore) -
     processing = records[ref.processing_id]
     original = json.loads(store.verify_artifact(document["artifact"]["sha256"]).read_bytes())
     chronic = original["schema_version"] == 2
-    grid = _grid()
     if chronic:
         methodologies = [record for record in records.values() if record["dataset"] == _GRID_REFERENCE]
         _require(len(methodologies) == 1 and methodologies[0]["artifact"]["sha256"] == _GRID_SHA256
                  and processing["parameters"]["recipe"].get("semantic_grid_sha256") == _GRID_SHA256,
                  "District chronic absence release lacks its exact semantic grid")
         grid = json.loads(store.verify_artifact(_GRID_SHA256).read_bytes())
+    else:
+        grid = _grid()
     metric_fields = _fields(grid, chronic=chronic)
     operation = "named_district_attendance_chronic_overlap" if chronic else "named_district_rate_overlap"
     metadata_bytes = release.catalog.edition_metadata_bytes(ref.edition.identity)
