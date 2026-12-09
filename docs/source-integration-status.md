@@ -1,20 +1,24 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.208**. This is a
+The packaged selector identifies **normal data release 0.0.209**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.208.json), generated from
-the composed 0.0.208 manifest and current source configuration on December 9,
+The [machine inventory](source-integration-status-0.0.209.json), generated from
+the composed 0.0.209 manifest and current source configuration on December 9,
 2026, records
 128 registered IDs, 341 configured editions,
 13 base inputs and 120 native attachments covering 89 dataset IDs and
 841 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `5bf03aa8040f7efdc60183c123580947362e2a39f9a21f24387d3c8fd832aa50`.
+- Manifest: `38e8dc35327f4d2882d12619dc761b01009700c31cf84b56a484673ec7f43d44`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+The district attendance successor adds published 2024–25 chronic absence
+rates for the recorded 1,202-district roster. Each observation retains its
+original disclosure token and source coordinates. [Attendance methodology](attendance-sources.md#district-rates-for-school-year-202425)
 
 One historical October enrollment attachment adds two campus editions, for
 2012–13 and 2013–14. The primary sources are the Texas School Directories,

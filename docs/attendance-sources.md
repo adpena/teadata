@@ -124,8 +124,7 @@ Neighboring state, region or district benchmark columns remain in the original
 report; they are not relabeled as local subgroup observations. Student groups
 may overlap. The 2025 edition qualifies direct Texas and all 20 ESC regions.
 See [the later district rate attachment](#district-rates-for-school-year-202425)
-for the overlap in the 2026 edition. Named campus rates and district chronic
-absence continue to require separate qualification.
+for the overlap in the 2026 edition. Named campus rates continue to require separate qualification.
 
 Chronic absence describes unduplicated K–12 students enrolled for at least ten
 days who were absent at least ten percent of their enrolled days. Attendance
@@ -426,9 +425,9 @@ District rates carry no reconstructed membership days or days present.
 Admission replays the complete 20-ESC district roster, the original district
 HTML, exact prior Texas and ESC benchmarks, and six prior-edition district
 controls. The district check compares 55 rate cells and one no-data report.
-It is a sampled cross-edition check. The newer measurement row, additional
-G/T group, district chronic absence, and campus scope are outside this
-attachment. Use `tprs_attendance_chronic_absence` with district geography
+It is a sampled cross-edition check. The original attachment covers attendance. Its successor adds the same
+2024–25 row’s district chronic absence rates. The newer measurement row,
+additional G/T group and campus scope are outside both attachments. Use `tprs_attendance_chronic_absence` with district geography
 and the measurement year ending in 2025.
 
 The retained 2025–26 district HTML already contains chronic absence. A
@@ -443,8 +442,9 @@ sixth control reported no data in both editions. TEA's direct Texas report
 shows 16.5% for 2025–26. Fresh direct Texas and all 20 ESC reports matched
 all 9,608 attendance and chronic absence benchmark cells shown beside the
 retained district values in the two years. The direct reports are archived
-with acquisition receipts. This evidence checks source agreement. The data
-still require native-leaf replay and normal release verification. Source-cited
+with acquisition receipts. The historical row passed native leaf replay in the
+0.0.209 district attachment. The newer row still requires methodology
+and release verification. Source-cited
 campus reports also publish the rate, with their own local column and roster.
 These observations can use the existing attendance source family.
 [Austin ISD report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&ccyy=2026&id=227901&lev=D&prgopt=reports%2Ftapr%2Fattendgrad.sas) ·
@@ -510,6 +510,16 @@ Keep these downloads as corroboration. Campus intake needs the publisher's
 attendance roster for each period, its original disclosure tokens and an
 explicit accounting for unavailable reports, including campuses in only one
 edition. [Coston Elementary report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&ccyy=2025&_program=perfrept.perfmast.sas&lev=C&id=003903123&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+
+The historical district chronic absence qualification uses the 2024–25
+measurement row in the named 2025–26 TPRS edition. It checks the exact
+20-ESC district roster of 1,202 IDs and the contemporary Texas and ESC
+benchmarks. The five retained prior-edition numeric witnesses agree across
+all 55 historical chronic absence cells. One district, 111801, has an
+explicit “There is no data for this district” notice in both editions.
+Rate tokens, disclosure status and publisher report coordinates remain
+attached to the observed measurement. The newer measurement row and the
+G/T column are outside this qualification.
 
 On December 8, the public 2024–25 TAPR campus bulk menu still offered
 only the 2023–24 measurement field. TEA lists December 17, 2026 for the
