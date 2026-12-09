@@ -104,6 +104,43 @@ Use `release.catalog.editions()`, `release.catalog.variables()` and
 `release.observation_years()` to find datasets, fields and periods in your
 selected release.
 
+### Find dictionaries and methods for a data point
+
+For a quick inventory, use `release.catalog_inventory()`. Narrow field
+discovery by dataset and geography through `release.catalog.variables()`.
+To find documentation for an actual result, select the measure and school
+year first. The selection’s provenance identifies the exact publisher
+edition and its references without reading observation rows.
+
+```python
+from teadata.release import current_release
+
+release = current_release()
+dataset = "campus_tapr_dropout_attendance"
+field = "chronic_absence_all_students_percent"
+scope = "campus"
+print(release.observation_years(dataset, field, scope=scope)[field])
+
+selection = release.observations(dataset, field, school_year="2023-24", scope=scope)
+description = selection.provenance().to_dict()
+print("Publisher edition", description["edition"]["edition"])
+roles = {"data_dictionary", "glossary", "masking_methodology", "methodology"}
+for reference in description["source"]["references"] or ():
+    if reference["role"] in roles and reference["status"] == "available" and reference.get("url"):
+        print(reference.get("title", reference["reference_id"]), reference["url"])
+```
+
+The URL links to the publisher’s copy. When available, the reviewed checksum
+and acquisition receipt identify the copy used by the pinned release.
+Where a release supplies a source replay archive, its provenance
+records and objects provide the retained copy. The `schema` and
+`source_notes` roles can also identify TEA Data crosswalks, source notes
+and independent report checks.
+
+Cite the original publisher report or download and the measurement school
+year first. Add the pinned TEA Data version for a result accessed through
+the library. Include the exact hashes in the result’s provenance for replay.
+
 ## School years and source editions
 
 Select by ending year. `2025`, `"2025"`, `25`, `"25"`, `"2024-25"`
