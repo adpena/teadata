@@ -12,6 +12,7 @@ import pytest
 
 from teadata.attendance_chronic import AttendanceReportUnavailable, read_attendance_report
 from teadata.manifest import ContractError
+from teadata.tapr_attendance import _parse_chronic, chronic_archive_scopes
 
 
 _URL = ("https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas"
@@ -35,6 +36,32 @@ _ROWS = [
 def _report(rows):
     return ("<table>" + "".join("<tr>" + "".join("<td>" + cell + "</td>" for cell in row)
                                + "</tr>" for row in rows) + "</table>").encode("latin-1")
+
+
+@pytest.mark.parametrize(("tokens", "statuses", "expected"), [
+    (("-3", "-3", "0.0"), ("suppressed", "suppressed", "observed"), (None, None, Decimal("0.0"))),
+    (("-3", "-3", "32.1"), ("suppressed", "suppressed", "observed"), (None, None, Decimal("32.1"))),
+    (("-1", "-1", "-1"), ("suppressed",) * 3, (None,) * 3),
+    ((".", ".", "."), ("not_applicable",) * 3, (None,) * 3),
+    (("", "", ""), ("missing",) * 3, (None,) * 3),
+    (("1", "16", "6.3"), ("observed",) * 3, (Decimal(1), Decimal(16), Decimal("6.3"))),
+])
+def test_tapr_chronic_absence_statuses_preserve_the_publisher_tokens(tokens, statuses, expected):
+    assert _parse_chronic(tokens) == (statuses, expected)
+
+
+@pytest.mark.parametrize("tokens", [
+    ("-3", "16", "6.3"), ("1", "-3", "6.3"), ("-3", "-3", "100.1"),
+    ("1", "16", "6.2"), ("1", "4", "25"), ("0", "0", "0"), ("1", "6", "-1"),
+])
+def test_tapr_chronic_absence_rejects_unreviewed_tuples(tokens):
+    with pytest.raises(ContractError, match="chronic absence"):
+        _parse_chronic(tokens)
+
+
+def test_tapr_chronic_absence_does_not_admit_sas_error_footer():
+    assert "region" not in chronic_archive_scopes(2023)
+    assert "region" in chronic_archive_scopes(2022)
 
 
 def test_published_local_rates_keep_both_actual_periods_and_masks():

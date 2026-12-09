@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from .citations import citation
 from .dataset_metadata import DataPeriod, EditionKey, validate_http_url
 from .manifest import ContractError, canonical_json
-from .tapr_attendance import is_archive_attendance
+from .tapr_attendance import is_archive_attendance, is_archive_chronic_absence
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -77,7 +77,7 @@ def describe_export(release: DataRelease, artifact: ArtifactRef, fields: tuple[s
     key_columns = set(artifact.contract["key_columns"])
     for column, definition in definitions.items():
         definition.update(field=column, selected=column in requested, policy_id=source.value_policy)
-    archive_attendance = is_archive_attendance(edition)
+    archive_attendance = is_archive_attendance(edition) or is_archive_chronic_absence(edition)
     if archive_attendance:
         from .native_tapr_attendance import archive_export_contract
 

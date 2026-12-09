@@ -1053,9 +1053,9 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
         from .peims_course_sources import DATASET as course_dataset
         from .rda_native import NATIVE_DATASET as rda_dataset
         from .tapr import TAPR_SOURCE_KEYS, qualified_tapr_family
-        from .tapr_attendance import is_archive_attendance
+        from .tapr_attendance import is_archive_attendance, is_archive_chronic_absence
 
-        if is_archive_attendance(edition):
+        if is_archive_attendance(edition) or is_archive_chronic_absence(edition):
             from .native_tapr_attendance import archive_export_contract
 
             positions, raw = archive_export_contract(release, artifact)
@@ -1064,7 +1064,7 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
                              key=lambda row: positions[row["field"]])
             publisher_columns = tuple(row["field"] for row in headers)
             columns = tuple(raw[field] for field in publisher_columns)
-            header_kinds = ("code",)
+            header_kinds = release.catalog._source_header_kinds(edition)
         elif is_historical_membership_projection(edition):
             raw = membership_export_contract(release, artifact)
             headers = [row for row in headers if row["field"] in projected]

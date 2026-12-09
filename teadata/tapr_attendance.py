@@ -39,6 +39,9 @@ HISTORICAL_LEP_EDITIONS = frozenset({2015, 2017, 2019})
 ARCHIVE_EDITIONS = frozenset(ARCHIVE_EDITION_BY_YEAR.values())
 _REVIEWED_EDITIONS = ARCHIVE_EDITIONS | {2024, 2025}
 _REVIEWED_EDITION_KEYS = frozenset(map(str, _REVIEWED_EDITIONS))
+CHRONIC_ARCHIVE_EDITION_BY_YEAR = {2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2023: 2024}
+_CHRONIC_SUFFIXES = {"N": "students_chronically_absent", "D": "eligible_students", "R": "percent"}
+_COUNT = re.compile(r"[0-9]{1,11}(?:\.0)?")
 
 
 def archival_download_selection(edition: int) -> str:
@@ -55,6 +58,43 @@ def is_archive_attendance(edition: EditionKey) -> bool:
             and edition.dataset == f"{edition.scope}_tapr_dropout_attendance"
             and any(edition.edition == str(report) and edition.table == attendance_table_name(report, year)
                     for year, report in ARCHIVE_EDITION_BY_YEAR.items()))
+
+
+def chronic_archive_table(year: int) -> str:
+    return f"historical_chronic_absence_{year}"
+
+
+def chronic_archive_scopes(year: int) -> tuple[str, ...]:
+    if type(year) is not int or year not in CHRONIC_ARCHIVE_EDITION_BY_YEAR:
+        raise ContractError("Select a reviewed TAPR chronic absence measurement year")
+    # Both regional CSV requests for 2022–23 embed a SAS error after the rows.
+    return tuple(scope for scope in TAPR_SOURCE_KEYS if (year, scope) != (2023, "region"))
+
+
+def is_archive_chronic_absence(edition: EditionKey) -> bool:
+    return (edition.dataset == f"{edition.scope}_tapr_dropout_attendance"
+            and any(edition.edition == str(published) and edition.table == chronic_archive_table(year)
+                    and edition.scope in chronic_archive_scopes(year)
+                    for year, published in CHRONIC_ARCHIVE_EDITION_BY_YEAR.items()))
+
+
+def _parse_chronic(raw: tuple[str, str, str]) -> tuple[tuple[str, str, str], tuple[Decimal | None, Decimal | None, Decimal | None]]:
+    numerator, denominator, rate_token = raw
+    if raw in (_SUPPRESSED, _MISSING, _NO_MEMBERSHIP):
+        status = {_SUPPRESSED: "suppressed", _MISSING: "missing", _NO_MEMBERSHIP: "not_applicable"}[raw]
+        return (status, status, status), (None, None, None)
+    if not _NUMERIC.fullmatch(rate_token) or not 0 <= (rate := Decimal(rate_token)) <= 100:
+        raise ContractError("TAPR chronic absence rate has an unreviewed token or is outside 0–100")
+    if (numerator, denominator) == ("-3", "-3"):
+        return ("suppressed", "suppressed", "observed"), (None, None, rate)
+    if not _COUNT.fullmatch(numerator) or not _COUNT.fullmatch(denominator):
+        raise ContractError("TAPR chronic absence operands contain an unreviewed mixed-status tuple")
+    absent, eligible = Decimal(numerator), Decimal(denominator)
+    tenths = int(rate * 10)
+    if not (0 <= absent <= eligible and eligible >= 5
+            and (2 * tenths - 1) * eligible <= 2000 * absent < (2 * tenths + 1) * eligible):
+        raise ContractError("TAPR chronic absence rate and its published operands disagree")
+    return ("observed", "observed", "observed"), (absent, eligible, rate)
 
 
 def _parse(raw: tuple[str, str, str], *, legacy_grad: bool = False) -> tuple[str, tuple[Decimal | None, Decimal | None, Decimal | None]]:
@@ -141,6 +181,31 @@ def _attendance_fields(
     return tuple(selected)
 
 
+def _chronic_fields(request: TaprSourceRequest, *, scope: str, year: int) -> tuple[dict, ...]:
+    if (scope not in chronic_archive_scopes(year)
+            or request.edition != str(CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
+            or request.dataset != f"{scope}_tapr_dropout_attendance"
+            or request.key_field != TAPR_SOURCE_KEYS[scope]):
+        raise ContractError("TAPR chronic absence period or geography differs from the reviewed source")
+    columns = {field["code"]: field for field in request.mapping["fields"]}
+    selected = []
+    for code, population in _POPULATIONS.items():
+        if code in {"M0", "F0"}:
+            continue
+        for suffix, measure in _CHRONIC_SUFFIXES.items():
+            source_code = f"{scope[0].upper()}{code}CA{year % 100:02d}{suffix}"
+            source = columns.get(source_code)
+            if source is None:
+                raise ContractError(f"TAPR chronic absence source is missing {source_code}")
+            literal = source["label"] if request.edition == "2024" else source["code"]
+            if (request.edition == "2024" and "Chronic Absenteeism" not in literal
+                    or request.edition != "2024" and literal != source["label"]):
+                raise ContractError(f"TAPR chronic absence header differs for {source_code}")
+            selected.append({**source, "field": f"chronic_absence_{population}_{measure}",
+                             "publisher_field": source["field"], "population": population, "measure": measure})
+    return tuple(selected)
+
+
 def attendance_batches(
     input_dir: Path, *, scope: str, edition: int = 2025, measurement_year: int | None = None,
 ) -> Iterator[pa.RecordBatch]:
@@ -149,12 +214,26 @@ def attendance_batches(
     The underlying reader verifies the source hash, declared headers and keys
     at EOF. A producer must exhaust this iterator before admitting an output.
     """
+    request = _reviewed_request(input_dir, scope, edition=edition)
+    fields = _attendance_fields(request, scope=scope, measurement_year=measurement_year)
+    yield from _projection_batches(request, fields, scope=scope, chronic=False)
+
+
+def chronic_absence_batches(input_dir: Path, *, scope: str, year: int) -> Iterator[pa.RecordBatch]:
+    """Stream the reviewed TAPR chronic absence fields and separate disclosure status by field."""
+    if scope not in chronic_archive_scopes(year):
+        raise ContractError("TAPR chronic absence scope has unresolved source evidence")
+    request = _reviewed_request(input_dir, scope, edition=CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
+    fields = _chronic_fields(request, scope=scope, year=year)
+    yield from _projection_batches(request, fields, scope=scope, chronic=True)
+
+
+def _projection_batches(request: TaprSourceRequest, fields: tuple[dict, ...], *, scope: str,
+                        chronic: bool) -> Iterator[pa.RecordBatch]:
     import pyarrow as pa
     import pyarrow.compute as pc
 
-    request = _reviewed_request(input_dir, scope, edition=edition)
-    fields = _attendance_fields(request, scope=scope, measurement_year=measurement_year)
-    code_only = edition in ARCHIVE_EDITIONS
+    code_only = int(request.edition) in ARCHIVE_EDITIONS
     key = request.key_field
     layout = request.mapping["layout"]
     first_record = layout["first_data_record"]
@@ -180,16 +259,21 @@ def attendance_batches(
                 rows = []
                 for record, raw in enumerate(tokens, first_record):
                     try:
-                        rows.append(_parse(raw, legacy_grad=code_only))
+                        if chronic:
+                            statuses, values = _parse_chronic(raw)
+                        else:
+                            status, values = _parse(raw, legacy_grad=code_only)
+                            statuses = (status, status, status)
+                        rows.append((statuses, values))
                     except ContractError as error:
                         raise ContractError(f"{request.dataset} record {record}, {group[0]['population']}: {error}") from error
-                statuses = pa.array([status for status, _ in rows], type=pa.string())
                 for column, (field, raw_array) in enumerate(zip(group, raw_columns, strict=True)):
                     name = field["field"]
                     precision = 4 if field["measure"] == "percent" else 12
-                    arrays[name] = pa.array([values[column] for _, values in rows], type=pa.decimal128(precision, 1))
+                    scale = 0 if chronic and field["measure"] != "percent" else 1
+                    arrays[name] = pa.array([values[column] for _, values in rows], type=pa.decimal128(precision, scale))
                     arrays[f"attendance_raw_{name}"] = raw_array
-                    arrays[f"attendance_status_{name}"] = statuses
+                    arrays[f"attendance_status_{name}"] = pa.array([status[column] for status, _ in rows], type=pa.string())
             yield pa.RecordBatch.from_pydict(arrays)
             first_record += batch.num_rows
         if first_record - request.mapping["layout"]["first_data_record"] != reader.summary.rows:

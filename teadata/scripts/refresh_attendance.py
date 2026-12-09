@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR
+from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR, CHRONIC_ARCHIVE_EDITION_BY_YEAR
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,8 +25,11 @@ def main(argv: list[str] | None = None) -> int:
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
     coverage.add_argument("--tapr-archive-year", type=int, choices=tuple(ARCHIVE_EDITION_BY_YEAR),
                           help="Select a reviewed attendance measurement school year from a legacy TAPR download.")
+    coverage.add_argument("--tapr-chronic-year", type=int, choices=tuple(CHRONIC_ARCHIVE_EDITION_BY_YEAR),
+                          help="Select a reviewed chronic absence measurement school year from a TAPR download.")
     args = parser.parse_args(argv)
-    if (args.expand_tapr_coverage or args.tapr_archive_year is not None) and args.family != "tapr":
+    if (args.expand_tapr_coverage or args.tapr_archive_year is not None
+            or args.tapr_chronic_year is not None) and args.family != "tapr":
         parser.error("TAPR coverage options apply only to TAPR")
     if args.sof_revision is not None and args.family != "sof":
         parser.error("--sof-revision applies only to SOF")
@@ -42,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
         result = materialize_tapr_attendance(store, witness_store=ProvenanceStore(args.witness_store),
                                              output=args.output, expand_coverage=args.expand_tapr_coverage,
-                                             archive_year=args.tapr_archive_year)
+                                             archive_year=args.tapr_archive_year, chronic_year=args.tapr_chronic_year)
     elif args.witness_store is not None:
         parser.error("--witness-store applies only to TAPR")
     elif args.family == "sof":

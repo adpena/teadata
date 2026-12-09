@@ -110,6 +110,50 @@ downloads. Invalid reference types now fail before report parsing or staging.
 
 ## Named attendance and chronic absence
 
+### Historical TAPR chronic absence
+
+The normal release provides the original TAPR chronic absence rates, counts,
+and disclosure tokens through the `{scope}_tapr_dropout_attendance` datasets.
+Pass the measurement school year to `DataRelease.series()`. The catalog
+identifies the exact report edition, original CSV fields, download receipt,
+and each edition's independent named report.
+
+| Measurement school years | TAPR report edition | Scopes |
+| --- | --- | --- |
+| 2018–19 and 2019–20 | 2020–21 | Texas, ESC, district and campus |
+| 2020–21 and 2021–22 | 2022–23 | Texas, ESC, district and campus |
+| 2022–23 | 2023–24 | Texas, district and campus |
+
+Chronic absence is the share of K–12 students enrolled for at least ten
+days who missed at least ten percent of their enrolled days. The eligible
+population comes from the original TAPR report. Attendance rate uses days
+present and days in membership and has separate reporting notes. Review
+the edition's glossary and TEA remote instruction guidance before drawing
+comparisons across school years affected by the pandemic.
+
+The two older downloads use a single code header. The 2023–24 download uses
+descriptive labels and codes. Exports with original headers preserve both
+formats and the positions of the selected columns in the original file.
+The published populations include all students, seven racial and ethnic
+groups, economically disadvantaged students, students receiving special
+education services, the edition's English learner group, and the at risk
+group. See the year-specific field descriptions for the original labels.
+
+A published rate can remain visible when TEA masks both operands with
+`-3`. The library retains that rate, including observed zero, and
+leaves both counts suppressed. `-1` is suppressed, a literal period
+is inapplicable, and a blank is missing with unresolved publisher meaning.
+The 2022–23 ESC slice remains on hold because both regional downloads append
+a SAS error. The independent Region 13 report corroborates its one region.
+The historical archive leaves 2023–24 and later periods to their separately
+qualified sources.
+
+[TEA 2020–21 download and masking rules](https://rptsvr1.tea.texas.gov/perfreport/tapr/2021/download/DownloadData.html)
+[TEA 2022–23 attendance dictionary](https://rptsvr1.tea.texas.gov/perfreport/tapr/2023/download/ddrop_att.html)
+[TEA 2023–24 advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/2024/Advance%20Download/download-data-adv.html)
+
+### Named TPRS reports
+
 The qualified `tprs_attendance_chronic_absence` source uses TEA's named **2025**
 Attendance and Graduation reports, which explicitly publish **2024–25** and
 **2023–24** attendance/chronic-absence rows. The similarly named retained bulk

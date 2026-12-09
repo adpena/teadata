@@ -1,20 +1,27 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.209**. This is a
+The packaged selector identifies **normal data release 0.0.210**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.209.json), generated from
-the composed 0.0.209 manifest and current source configuration on December 9,
+The [machine inventory](source-integration-status-0.0.210.json), generated from
+the composed 0.0.210 manifest and current source configuration on December 9,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 120 native attachments covering 89 dataset IDs and
-841 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 125 native attachments covering 89 dataset IDs and
+860 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `e088b87ad220571b96fc3ab7342078ac5546b1fdea2ec36e490aaf99caa13d9a`.
+- Manifest: `2d792e32e706937d5b1b3904fedf44e79f11db44730c0b0f873402dc4c65e886`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Five historical TAPR chronic absence attachments add nineteen measurement
+year and scope combinations. Texas, district and campus rates cover
+2018–19 through 2022–23. ESC rates cover 2018–19 through 2021–22. Each
+selected rate and both of its operands retain original disclosure tokens.
+The 2022–23 ESC file still has a publisher error.
+[Attendance methodology](attendance-sources.md#historical-tapr-chronic-absence)
 
 The district attendance successor adds published 2024–25 chronic absence
 rates for the recorded 1,202-district roster. Each observation retains its

@@ -6,6 +6,16 @@ editions, scopes and remaining gaps. That page and its immutable machine-readabl
 inventory are the authority for current coverage; this page explains source
 definitions, methodological limits and historical releases.
 
+## Historical chronic absence
+
+The original TAPR tables cover 2018–19 through 2022–23 for Texas, districts
+and campuses, and 2018–19 through 2021–22 for ESCs. Select
+`chronic_absence_all_students_percent` or a published subgroup to query the
+rate. Counts and their individual statuses are available in the same
+table. The 2022–23 ESC source remains on hold due to a publisher
+download error. The report edition can lag the measurement period.
+[Scope, year, sources and masking rules](attendance-sources.md#historical-tapr-chronic-absence)
+
 ## Historical campus October enrollment
 
 `peims_campus_october_enrollment` provides `total_enrollment_count` for Texas
