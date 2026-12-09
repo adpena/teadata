@@ -17,6 +17,21 @@ table. The 2022–23 ESC source remains on hold due to a publisher
 download error. The report edition can lag the measurement period.
 [Scope, year, sources and masking rules](attendance-sources.md#historical-tapr-chronic-absence)
 
+## PEIMS October enrollment snapshots
+
+Starting in 2026–27, TEA collects two snapshots. The new PEIMS Fall Enrollment
+Submission includes the first Friday in October (October 2, 2026) and separate
+grades 7–12 school start window records. The existing PEIMS Fall Submission
+retains the last-Friday snapshot (October 30, 2026). Its first submission and
+resubmission deadlines are December 10, 2026 and January 21, 2027.
+[TEA submission timeline](https://tea2.tea.texas.gov/taa-letters/early-notice-tsds-peims-submission-timeline-changes)
+
+Record the collection and snapshot date alongside the school year. Use the
+late-October series when the comparable PEIMS Standard Reports are published.
+Keep early-October counts and district snapshots identified by their own
+collection, publisher and date.
+[PEIMS Student Program Reports](https://rptsvr1.tea.texas.gov/adhocrpt/adspr.html)
+
 ## Historical campus October enrollment
 
 `peims_campus_october_enrollment` provides `total_enrollment_count` for Texas
