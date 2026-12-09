@@ -1,20 +1,26 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.211**. This is a
+The packaged selector identifies **normal data release 0.0.212**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.211.json), generated from
-the composed 0.0.211 manifest and current source configuration on December 9,
+The [machine inventory](source-integration-status-0.0.212.json), generated from
+the composed 0.0.212 manifest and current source configuration on December 9,
 2026, records
 128 registered IDs, 341 configured editions,
 13 base inputs and 126 native attachments covering 89 dataset IDs and
 862 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `77bf8ffdd13bef91c62cab039223dc151e8a725aa2ffe5b537e92e2bed2b4a4c`.
+- Manifest: `ed59e5880673b5f9cb32a78b448abc5bc78ee98c5c2b12f9dd43e54ecf92a068`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+The 0.0.212 release adds TEA's published special education membership counts
+and percentages for Texas and districts from 2014–15 through 2024–25. The
+selected historical TAPR attachment retains the original acquisitions and
+previously qualified economic disadvantage fields.
+[Source coverage](source-coverage.md) · [Previous inventory](source-integration-status-0.0.211.json)
 
 Six historical TAPR chronic absence attachments cover twenty-one measurement
 year and scope combinations. Texas rates cover 2018–19 through 2022–23,

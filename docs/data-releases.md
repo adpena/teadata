@@ -23,7 +23,19 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.200
+## Current normal data release 0.0.212
+
+Adds published TAPR special education membership counts and percentages for
+Texas and districts for 2014–15 through 2024–25. The original count and
+percentage tokens, publisher row coordinates and receipts remain available. Each of the
+22 state and district reporting editions was checked against a separate
+publisher source for the percentage. The entity core and other native
+attachments retain their identities.
+
+[Release and replay archive](https://github.com/adpena/teadata/releases/tag/v0.0.212) ·
+[Coverage inventory](source-integration-status-0.0.212.json)
+
+## Normal data release 0.0.200
 
 Adds October public school enrollment for 253 reporting counties and all 20
 education service center regions. County counts cover 2018–19 through 2025–26.
