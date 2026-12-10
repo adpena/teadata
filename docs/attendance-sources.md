@@ -561,6 +561,18 @@ attendance roster for each period, its original disclosure tokens and an
 explicit accounting for unavailable reports, including campuses in only one
 edition. [Coston Elementary report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_debug=0&ccyy=2025&_program=perfrept.perfmast.sas&lev=C&id=003903123&prgopt=reports%2Ftapr%2Fattendgrad.sas)
 
+The offline attendance preparation command accepts a separate
+`campus-distinction` family. Its intake names the retained `csv`,
+`dictionary` and `methodology` acquisition receipts. Pass the intake SHA-256 using
+`--intake-sha256` and use a new output directory. The native candidate keeps
+all 9,105 original campus rows, three literal attendance fields, the original
+physical row and column coordinates, and 1,277 publisher blank triples.
+The 2026 edition identifies the distinction publication. Its attendance
+measurement period is 2024–25. The candidate retains the original dictionary
+and Chapter 6 of the accountability manual. It can be queried directly. Normal
+library and application selection require a qualified release that includes
+the edition. [Distinction designation methodology](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/chapter-6-2026-distinction-designations-1.pdf)
+
 The historical district chronic absence qualification uses the 2024–25
 measurement row in the named 2025–26 TPRS edition. It checks the exact
 20-ESC district roster of 1,202 IDs and the contemporary Texas and ESC

@@ -11,7 +11,8 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR, CHRONIC_ARCHIVE_EDI
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=("sof", "statewide-sof-final", "chronic", "tapr", "district-rate", "current-tprs"))
+    parser.add_argument("family", choices=("sof", "statewide-sof-final", "chronic", "tapr", "district-rate",
+                                           "current-tprs", "campus-distinction"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -69,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
                                            output=args.output, revision=revision)
     else:
         if args.intake is None or args.intake_sha256 is None or args.dictionary is not None or args.dictionary_origin is not None:
-            parser.error("Named TPRS rates require --intake and --intake-sha256")
+            parser.error("This attendance family requires --intake and --intake-sha256")
         if args.family == "current-tprs":
             from teadata.current_tprs_attendance import materialize_current_attendance
 
@@ -80,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
 
             manifest = materialize_named_district_rates(store, args.intake, args.intake_sha256, args.output)
             result = {"prepared": str(manifest)}
+        elif args.family == "campus-distinction":
+            from teadata.native_distinction_attendance import prepare_distinction_attendance
+
+            result = prepare_distinction_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
+                                                   output=args.output)
         else:
             from teadata.attendance_chronic import materialize_attendance_chronic
 
