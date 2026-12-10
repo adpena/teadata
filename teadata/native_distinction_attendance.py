@@ -1,4 +1,4 @@
-"""Prepare the exact 2026 DDES campus attendance edition for 2024–25."""
+"""Prepare and qualify the 2026 DDES campus attendance edition for 2024–25."""
 
 from __future__ import annotations
 
@@ -51,6 +51,9 @@ _NOTES = (
     "Blank source cells identify no reason. "
     "This edition has its own reporting roster and does not replace general TAPR or TPRS attendance."
 )
+_SOURCE_DIGESTS = (SOURCE_SHA256, DICTIONARY_SHA256, MANUAL_SHA256)
+_EDITION_KEY = EditionKey(DATASET, str(EDITION), EditionKey.source_revision(_SOURCE_DIGESTS), "campus", TABLE,
+                          "one row per campus_number")
 
 
 def _read_projection(raw: bytes, dictionary: bytes) -> tuple[pa.Table, list[dict], dict, int]:
@@ -124,7 +127,7 @@ def prepare_distinction_attendance(store: ProvenanceStore, *, intake: Path, inta
     if not isinstance(receipts, dict) or receipts.keys() != {"csv", "dictionary", "methodology"}:
         raise ContractError("Supply the retained DDES CSV, dictionary and methodology acquisition receipts.")
     originals = (receipts["csv"], receipts["dictionary"], receipts["methodology"])
-    digests = (SOURCE_SHA256, DICTIONARY_SHA256, MANUAL_SHA256)
+    digests = _SOURCE_DIGESTS
     sources = tuple(store.read_record(receipt) for receipt in originals)
     for record, digest in zip(sources, digests, strict=True):
         if record["kind"] != "acquisition" or record["artifact"]["sha256"] != digest:
@@ -175,8 +178,7 @@ def prepare_distinction_attendance(store: ProvenanceStore, *, intake: Path, inta
         }}}}).encode(), path=stage / "source-config.json")
         source = config.resolve_dataset(DATASET, EDITION, exact=True, reader_profile="source")
         recorder = BuildRecorder(config, target)
-        key = EditionKey(DATASET, str(EDITION), EditionKey.source_revision(digests), "campus", TABLE,
-                         "one row per campus_number")
+        key = _EDITION_KEY
         recipe = {"operation": "campus_distinction_attendance", "measurement_period": PERIOD.to_dict()}
         toolchain = {"python": platform.python_version(), "pyarrow": version("pyarrow")}
         contract = recorder.leaf_contract(key, source, native_schema=table.schema.serialize().to_pybytes(),
@@ -198,3 +200,47 @@ def prepare_distinction_attendance(store: ProvenanceStore, *, intake: Path, inta
         _install_candidate(stage, output)
     return {"status": "PREPARED_DDES_ATTENDANCE", "manifest_sha256": release.manifest_sha256,
             "edition": key.to_dict(), "observations": 7828, "blank_rows": 1277}
+
+
+def qualify_distinction_attendance(release: DataRelease, store: ProvenanceStore) -> dict:
+    """Replay the retained publisher bytes and confirm the exact offline edition."""
+    if not release.offline:
+        raise ContractError("Select the offline campus distinction attendance edition.")
+    artifact_ids = release.verify()
+    if len(artifact_ids) != 1:
+        raise ContractError("Campus distinction attendance requires one reviewed campus leaf.")
+    artifact_id, = artifact_ids
+    ref = release.catalog.artifact_ref(artifact_id)
+    if ref.edition != _EDITION_KEY or ref.contract["inputs"] != list(_SOURCE_DIGESTS):
+        raise ContractError("Campus distinction attendance edition or source revision differs.")
+    view = release.table(_EDITION_KEY)
+    original = view.provenance().to_dict()
+    source = original["source"]
+    acquisitions = {entry["record_id"]: entry["artifact_sha256"] for entry in original["edition_acquisitions"]}
+    references = {entry["reference_id"]: entry for entry in source["references"]}
+    if (sorted(acquisitions.values()) != sorted(_SOURCE_DIGESTS)
+            or source["report_period"] != PERIOD.to_dict() or source["notes"] != _NOTES
+            or source["url"] != SOURCE_PAGE):
+        raise ContractError("Campus distinction attendance source or reporting scope differs.")
+    for name, url, digest in (("source_dictionary", DICTIONARY_URL, DICTIONARY_SHA256),
+                               ("designation_rules", MANUAL, MANUAL_SHA256)):
+        reference = references.get(name, {})
+        if (reference.get("url") != url or reference.get("reviewed_sha256") != digest
+                or [acquisitions.get(receipt) for receipt in reference.get("provenance_ids", [])] != [digest]):
+            raise ContractError(f"The reviewed DDES {name} link or acquisition differs.")
+    records = store.verify_record_closure([ref.processing_id])
+    embedded = json.loads(release.catalog.edition_metadata_bytes(_EDITION_KEY.identity))["provenance"]
+    if records != embedded:
+        raise ContractError("Retained DDES processing evidence differs from the edition.")
+    payloads = tuple(store.verify_artifact(digest).read_bytes() for digest in _SOURCE_DIGESTS)
+    if tuple(sha256(payload).hexdigest() for payload in payloads) != _SOURCE_DIGESTS:
+        raise ContractError("Retained DDES source bytes changed during replay.")
+    table, _, support, observed = _read_projection(payloads[0], payloads[1])
+    if (table.num_rows, observed) != (9105, 7828) or ref.contract["column_support"] != support:
+        raise ContractError("DDES report coverage or raw evidence fields differ.")
+    if not (release.analytical_dataset(artifact_id).to_table().replace_schema_metadata(None).equals(table)
+            and view.to_arrow().replace_schema_metadata(None).equals(table)):
+        raise ContractError("DDES source values, raw tokens or coordinates differ from replay.")
+    return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256,
+            "build_id": release.build_id, "campus_rows": table.num_rows,
+            "observed_rows": observed, "blank_rows": table.num_rows - observed}

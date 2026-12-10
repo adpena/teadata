@@ -70,6 +70,36 @@ def test_tprs_native_dispatch_uses_same_source_and_evidence_gate(monkeypatch,pin
     assert seen==['qualify','evidence']
 
 
+def test_distinction_attendance_uses_retained_store_for_qualification_and_evidence(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from teadata import attendance_chronic, native_distinction_attendance, verification
+
+    pin = "2552dbe09623432cb8bdef8b4d6091724e83cd646908a59696bb4cb02f6bba4e"
+    release = SimpleNamespace(manifest_sha256=pin, path=tmp_path / "release.json")
+    retained = tmp_path / "provenance"
+    (retained / "records").mkdir(parents=True)
+    (retained / "objects").mkdir()
+    seen = []
+
+    def qualify(selected, store):
+        assert selected is release and store.root == retained
+        seen.append("qualify")
+        return {"status": "PASS_REVIEWED_NATIVE"}
+
+    def evidence(selected, store):
+        assert selected is release and store.root == retained
+        seen.append("evidence")
+        return ["publisher-evidence"]
+
+    monkeypatch.setattr(native_distinction_attendance, "qualify_distinction_attendance", qualify)
+    monkeypatch.setattr(attendance_chronic, "retained_attendance_evidence", evidence)
+    review = verification._native_review(release, object())
+    assert review.label == "distinction_attendance"
+    assert review.qualify()["status"] == "PASS_REVIEWED_NATIVE"
+    assert review.evidence() == ["publisher-evidence"]
+    assert seen == ["qualify", "evidence"]
+
+
 @pytest.mark.parametrize("kind,override,expected", [
     ("library", None, 3600), ("app", None, 900), ("library", "42", 42),
 ])

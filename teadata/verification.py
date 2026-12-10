@@ -1375,7 +1375,7 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
     if addition is not None and addition[0] in {"sof_attendance", "sof_dpe", "chronic_absence", "tapr_attendance",
                                                  "geography_enrollment", "historical_enrollment", "enrollment_comparison",
                                                  "longitudinal_enrollment", "named_district_attendance",
-                                                 "campus_october_enrollment", "statewide_sof_final"}:
+                                                 "campus_october_enrollment", "statewide_sof_final", "distinction_attendance"}:
         if addition[0] == "sof_attendance":
             from teadata.sof_attendance import qualify_sof_attendance as qualify, retained_sof_evidence as evidence
         elif addition[0] == "sof_dpe":
@@ -1383,6 +1383,9 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         elif addition[0] == "named_district_attendance":
             from teadata.attendance_chronic import retained_attendance_evidence as evidence
             from teadata.named_district_attendance import qualify_named_district_rates as qualify
+        elif addition[0] == "distinction_attendance":
+            from teadata.attendance_chronic import retained_attendance_evidence as evidence
+            from teadata.native_distinction_attendance import qualify_distinction_attendance as qualify
         elif addition[0] == "tapr_attendance":
             from teadata.native_tapr_attendance import qualify_tapr_attendance as qualify, retained_tapr_attendance_evidence as evidence
 
