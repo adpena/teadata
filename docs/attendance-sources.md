@@ -571,9 +571,8 @@ The 2026 edition identifies the distinction publication. Its attendance
 measurement period is 2024–25. The candidate retains the original dictionary
 and Chapter 6 of the accountability manual. The scientific check for the
 reviewed manifest replays the full CSV and dictionary and verifies the
-methodology and provenance chain. With that standalone manifest selected,
-query `campus_distinction_designations_attendance`. Normal library and
-application selection require a qualified release containing the edition.
+methodology and provenance chain. The normal library release 0.0.213
+includes this edition as `campus_distinction_designations_attendance`.
 General campus attendance continues to use TAPR or TPRS. [Distinction designation methodology](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/chapter-6-2026-distinction-designations-1.pdf)
 
 The historical district chronic absence qualification uses the 2024–25

@@ -23,7 +23,20 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.212
+## Current normal data release 0.0.213
+
+Adds the campus attendance fields from the 2026 TEA Distinction Designations
+publication, which measures school year 2024–25. The release preserves all
+9,105 campus records, including 7,828 reported rates and 1,277 blank triples.
+The published rate, day counts, and provenance are available through
+`campus_distinction_designations_attendance`. General campus attendance
+continues to use TAPR or TPRS.
+
+[Release](https://github.com/adpena/teadata/releases/tag/v0.0.213) ·
+[Coverage inventory](source-integration-status-0.0.213.json) ·
+[Publisher methodology and limitations](attendance-sources.md#campus-attendance-for-202425-and-202526)
+
+## Normal data release 0.0.212
 
 Adds published TAPR special education membership counts and percentages for
 Texas and districts for 2014–15 through 2024–25. The original count and
