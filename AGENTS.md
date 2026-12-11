@@ -1,5 +1,26 @@
 # Repository Guidelines
 
+## Assign work by outcome
+
+Define success against a specific input. For behavior changes, include a
+case that should fail. Challenge assumptions with evidence. If blocked,
+try another approach within scope, finish independent work and report the
+missing prerequisite. Ask before changing the requested outcome.
+
+When authorized and useful, delegate to one subagent, or two for independent
+tasks with disjoint files. Honor lower limits. Reviewers count toward the cap and
+work one at a time. No nested delegation. The coordinator owns shared files
+and integration.
+Give each agent the goal, base revision, allowed paths, constraints and check.
+Return findings or a diff with evidence, limitations and any needed decision.
+
+For example, trace a published campus percentage from its measurement year
+and dictionary through the [normal release](docs/source-integration-status.md)
+to a [query](docs/querying.md) and export. Preserve the nine-digit ID, original
+header, status and source. A masked percentage must survive the round trip
+even when the counts could produce a number. Discover fields from metadata
+and load only selected observations.
+
 ## Main Authority and Task Closeout
 
 - `origin/main` is the sole integration authority. Start by inspecting live remote main, local branches/worktrees, dirty changes and existing work ownership. Prefer parallel work in one checkout with disjoint file ownership. Create a temporary branch/worktree only when isolation is necessary; record its owner, base and purpose before use. Do not build chains of dependent review branches or create another checkout to recover existing work.
@@ -12,7 +33,7 @@
 ## Project Structure & Module Organization
 - Core engine lives in `teadata/engine.py`, `entities.py`, `query.py`, and `geometry.py`; they define the `DataEngine`, entity models, query operators, and spatial helpers.
 - Enrichment logic sits in `teadata/enrichment/`; database bridges are under `teadata/persistence/`; utility runners live in `teadata/scripts/`.
-- Config and sample data references are in `teadata/teadata_sources.yaml` and `teadata/data/`. Snapshots are written to `.cache/` and are committed; keep `.cache` artifacts in version control.
+- Config and sample data references are in `teadata/teadata_sources.yaml` and `teadata/data/`. Keep tracked `teadata/.cache/` artifacts in version control. Select retained snapshots explicitly.
 - Tests reside in `tests/` (e.g., `tests/test_snapshot_loading.py`), and example notebooks/scripts are in `examples/`. Packaging artifacts land in `build/` and `teadata.egg-info/`.
 
 ## Build, Test, and Development Commands
@@ -34,12 +55,11 @@ Python 3.14 and 3.15 are required compatibility targets alongside supported earl
 - Python 3.11+, PEP 8 defaults, 4-space indents, and type hints preferred (modules use `from __future__ import annotations`).
 - Modules and functions use `snake_case`; classes use `PascalCase`; keep public attributes stable for pickled snapshots.
 - Keep data loaders/enrichers deterministic: avoid implicit network calls and prefer explicit file paths resolved via config helpers.
-- Use `uv run ruff check .` and `uv run ty check .` when available; keep formatting minimal and readable.
 
 ## Testing Guidelines
 - Add pytest cases under `tests/` with `test_*.py` naming; exercise both happy paths and failure branches (e.g., gzip/no-extension snapshot handling).
 - Use `tmp_path`/fixtures to avoid touching real data; prefer lightweight synthetic inputs over large datasets.
-- For coverage when changing core logic: `pytest --cov=teadata --cov-report=term-missing`.
+- For coverage when changing core logic: `uv run pytest --cov=teadata --cov-report=term-missing`.
 - Keep assertions specific (types, counts, and key fields) to guard query/enrichment regressions.
 
 ## Dependency & Tooling Updates
@@ -114,7 +134,9 @@ Require independent adversarial review of the exact landing diff. After each rep
 
 ## Local Verification
 
-Run heavy checks and profiling on Tertiary's shared checkout. Its project
+Run heavy checks and profiling on Tertiary's shared checkout. Before large
+runs, budget disk for expanded inputs and temporary copies. After retaining
+evidence, remove only your disposable outputs and check free space again. Its project
 `.venv` can contain old dependencies; do not use it or synchronize over it to
 recover a check. Reuse the canonical cached environment: copy the interpreter
 and all extra flags from `scripts/check`, adding `--offline` for retained work.
