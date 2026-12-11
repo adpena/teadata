@@ -211,6 +211,16 @@ enrollment series introduced in 0.0.194.
 [2013–14 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html) ·
 [TEA statewide enrollment, Table 2](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf#page=18)
 
+Release 0.0.214 extends campus TAPR published special education
+counts to 2014–15 and 2015–16 and published percentages from 2014–15
+through 2018–19. Its bulk inputs are the original campus Student
+Information files. The named campus report checks use the student
+program rows and their published counts and percentages. These percentages
+are published TAPR membership fields, distinct from PEIMS October enrollment.
+The previously released campus child retains its original fields and receipts.
+[2014–15 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2015/index.html) ·
+[2018–19 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2019/index.html)
+
 ## Checking whether a publisher file changed
 
 Use a retained HTTP acquisition receipt to recheck the exact public request

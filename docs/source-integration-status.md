@@ -1,20 +1,25 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.213**. This is a
+The packaged selector identifies **normal data release 0.0.214**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.213.json), generated from
-the composed 0.0.213 manifest and current source configuration on December 10,
+The [machine inventory](source-integration-status-0.0.214.json), generated from
+the composed 0.0.214 manifest and current source configuration on December 11,
 2026, records
 128 registered IDs, 341 configured editions,
 13 base inputs and 127 native attachments covering 90 dataset IDs and
 863 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `63d28bba23f299d5335e56bf7ab2241e1e03784e62db3edb5104298bc2f8144c`.
+- Manifest: `1760b38c9f10ffd5110d3f4965057aee0d2bf73256d8eb15d7b59ccb8d1d1816`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+The 0.0.214 release expands the existing ten campus TAPR membership
+editions. Coverage of published special education counts and percentages
+now begins in 2014–15. All other attachments keep their original sources.
+[Source coverage](source-coverage.md) · [Previous inventory](source-integration-status-0.0.213.json)
 
 The 0.0.213 release adds 2024–25 campus attendance as published in the
 2026 Distinction Designations download. It keeps the distinction program's

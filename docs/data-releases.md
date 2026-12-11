@@ -23,7 +23,21 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.213
+## Current normal data release 0.0.214
+
+The ten campus TAPR editions for 2014–15 through 2023–24 contain 88,471
+campus records. Each now includes TEA's special education membership count
+(`CPETSPEC`) and percentage (`CPETSPEP`). The separate 2024–25 edition
+already has both fields. Use `campus_tapr_student_membership` with
+`special_education_membership_count` and `special_education_membership_percent`.
+The latter is the published value, including TEA's rounding. Keep the
+release pin when reproducing an earlier export with fewer columns.
+
+[Release](https://github.com/adpena/teadata/releases/tag/v0.0.214) ·
+[Coverage inventory](source-integration-status-0.0.214.json) ·
+[Publisher checks](source-coverage.md)
+
+## Normal data release 0.0.213
 
 Adds the campus attendance fields from the 2026 TEA Distinction Designations
 publication, which measures school year 2024–25. The release preserves all

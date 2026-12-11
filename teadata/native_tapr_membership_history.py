@@ -49,6 +49,8 @@ _LAYOUT_COLUMN = re.compile(r"^\s*([0-9]+)\s+(\w+)\s+(Numeric|Character)\s+[0-9]
 _COUNT = re.compile(r"0|[1-9][0-9]*")
 _PERCENT = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9])?")
 _CAMPUS_2025_RAW = "9d66d01634c607b8aef24788c45ef71e229513a6b532c76a7387d97ab3318c3e"
+_CAMPUS_HISTORY_ORIGINAL = "167645cc0f9936b663702ad8c855977a777e5d4337c6482e36ea0cbdf8085526"
+_CAMPUS_HISTORY_EXPANDED = "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb"
 _CAMPUS_2025_FIELDS = {
     _FIELD: ("CPETALLC", 17, "count"),
     _ECONOMIC_COUNT: ("CPETECOC", 11, "count"),
@@ -116,8 +118,8 @@ class _CampusSource:
 _CAMPUS_LATEST = _CampusSource(_CAMPUS_2025, _CAMPUS_2025_RAW, _CAMPUS_2025_FIELDS)
 
 
-@lru_cache(maxsize=1)
-def _campus_history() -> tuple[_CampusSource, ...]:
+@lru_cache(maxsize=2)
+def _campus_history(*, original: bool = False) -> tuple[_CampusSource, ...]:
     path = files("teadata").joinpath("reference_cases/tapr_campus_membership_history.json")
     document = json.loads(path.read_bytes())
     if document["schema_version"] != 1:
@@ -125,31 +127,36 @@ def _campus_history() -> tuple[_CampusSource, ...]:
     result = []
     for row in document["editions"]:
         positions = row["positions"]
+        control_values = row["control_values"] if original else row["control_values"] | row.get("program_values", {})
+        report = row if original else row | row.get("program_report", {})
         reviewed_fields = {
             field: (code, positions[code], unit)
-            for field, (code, _, unit) in _CAMPUS_2025_FIELDS.items() if code in row["control_values"]
+            for field, (code, _, unit) in _CAMPUS_2025_FIELDS.items() if code in control_values
         }
-        witness = {"report": row["report_receipt"]}
-        if "report_extraction_receipt" in row:
-            witness["extraction"] = row["report_extraction_receipt"]
+        witness = {"report": report["report_receipt"]}
+        if "report_extraction_receipt" in report:
+            witness["extraction"] = report["report_extraction_receipt"]
+        if report["report_receipt"] != row["report_receipt"]:
+            witness["prior_report"] = row["report_receipt"]
         result.append(_CampusSource(
             _Selection(row["year"], "campus", "campus_tapr_student_profile", _FIELD, row["acquisition"],
                        row["header_record"], positions["CPETALLC"], row["row_count"],
                        witness),
-            row["sha256"], reviewed_fields, row["control_campus"], row["control_values"],
-            row["report_sha256"], row["report_url"],
+            row["sha256"], reviewed_fields, row["control_campus"], control_values,
+            report["report_sha256"], report["report_url"],
         ))
     if tuple(source.selection.year for source in result) != tuple(range(2015, 2025)):
         raise ContractError("Reviewed campus membership history must contain each edition from 2015 through 2024")
     return tuple(result)
 
 
-def _campus_source(edition: EditionKey) -> _CampusSource | None:
+def _campus_source(edition: EditionKey, *, original: bool = False) -> _CampusSource | None:
     if (edition.dataset, edition.scope, edition.table) != (_CAMPUS_2025.target_dataset, "campus", _TABLE):
         return None
     if edition.edition == "2025":
         return _CAMPUS_LATEST
-    return next((source for source in _campus_history() if str(source.selection.year) == edition.edition), None)
+    return next((source for source in _campus_history(original=original)
+                 if str(source.selection.year) == edition.edition), None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,7 +203,7 @@ def membership_export_contract(release: DataRelease, artifact: ArtifactRef) -> d
     if selection is None:
         raise ContractError("Original membership headers require a reviewed scope and edition")
     acquisitions = release.catalog.acquisitions(key.dataset, edition=key)
-    campus = _campus_source(key)
+    campus = _campus_source(key, original=release.manifest_sha256 == _CAMPUS_HISTORY_ORIGINAL)
     acquisition_matches = (len(acquisitions) == 1 and _campus_source_matches(acquisitions[0], campus)
                            if campus is not None else
                            [record["record_id"] for record in acquisitions] == [selection.acquisition])
@@ -692,8 +699,30 @@ def _historical_campus_report_cells(report: str, source: _CampusSource, *, pdf_e
             "CPETECOP": r"^Economically Disadvantaged\s+[0-9,]+\s+([0-9.]+)%",
             "CPETSPEC": r"^Total Students with Disabilities\s+([0-9,]+)\s*$",
         }
-        return {code: matches[0].replace(",", "") for code, pattern in patterns.items()
-                if len(matches := re.findall(pattern, page, re.MULTILINE)) == 1}
+        result = {code: matches[0].replace(",", "") for code, pattern in patterns.items()
+                  if len(matches := re.findall(pattern, page, re.MULTILINE)) == 1}
+        # Older profiles print program counts and percentages on a different
+        # page. The teacher table also has a Special Education row.
+        program_rows = []
+        campus_number = re.compile(rf"^\s*Campus Number:[ \t]*{re.escape(campus)}(?=[ \t]|$)", re.MULTILINE)
+        for program_page in report.split("\f"):
+            if f"{period} Campus" not in program_page or not campus_number.search(program_page):
+                continue
+            _, heading, grid = program_page.partition("Student Enrollment by Program:")
+            if heading:
+                student_rows, boundary, _ = grid.partition("Teachers by Program")
+                _require(bool(boundary), "Archived TAPR report lacks the end of the student program table")
+                program_rows.extend(re.findall(
+                    r"^\s*Special Education[ \t]+([0-9,]+)[ \t]+([0-9.]+)%", student_rows, re.MULTILINE,
+                ))
+        _require(len(program_rows) <= 1, "Archived TAPR report has multiple Special Education program rows")
+        if program_rows:
+            raw_count, rate = program_rows[0]
+            count = raw_count.replace(",", "")
+            _require(result.get("CPETSPEC", count) == count,
+                     "Archived TAPR student and program sections disagree on special education membership")
+            result.update(CPETSPEC=count, CPETSPEP=rate)
+        return result
 
     rows = _Rows(report).rows
     grid = (["", "Membership", "Enrollment"] if year >= 2020
@@ -812,7 +841,9 @@ def qualify_campus_tapr_membership_2025(release: DataRelease, store: ProvenanceS
 
 def qualify_campus_tapr_membership_history(release: DataRelease, store: ProvenanceStore) -> dict:
     """Replay each registered campus edition and its independently checked fields."""
-    return _qualify_campus_membership(release, store, _campus_history())
+    return _qualify_campus_membership(
+        release, store, _campus_history(original=release.manifest_sha256 == _CAMPUS_HISTORY_ORIGINAL),
+    )
 
 
 def _prepare_campus(stage: Path, store: ProvenanceStore, source: _CampusSource,

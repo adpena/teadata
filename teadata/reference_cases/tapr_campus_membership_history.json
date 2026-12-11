@@ -24,6 +24,10 @@
         "CPETECOC": "37",
         "CPETECOP": "5.8"
       },
+      "program_values": {
+        "CPETSPEC": "40",
+        "CPETSPEP": "6.3"
+      },
       "report_extraction_receipt": "688f1821a6075931fc503039d89c2f3d1537383ef9e9246dcd2b18e3c594cfaa"
     },
     {
@@ -48,6 +52,10 @@
         "CPETALLC": "621",
         "CPETECOC": "30",
         "CPETECOP": "4.8"
+      },
+      "program_values": {
+        "CPETSPEC": "39",
+        "CPETSPEP": "6.3"
       },
       "report_extraction_receipt": "84a8d396b87633711265d2386a1d2702d16c2e8526b91d53c19d32dddad7653a"
     },
@@ -75,6 +83,9 @@
         "CPETECOP": "4.5",
         "CPETSPEC": "39"
       },
+      "program_values": {
+        "CPETSPEP": "6.0"
+      },
       "report_extraction_receipt": "2fab7559e005accbac445653df79c42b5031f7e623331c707b7e16ec41bf6903"
     },
     {
@@ -101,6 +112,9 @@
         "CPETECOP": "5.6",
         "CPETSPEC": "49"
       },
+      "program_values": {
+        "CPETSPEP": "7.7"
+      },
       "report_extraction_receipt": "a8e27ff1aac93c08a9d3f2b682b802c99c883d39e5a580182916c6d8e387e258"
     },
     {
@@ -126,6 +140,15 @@
         "CPETECOC": "45",
         "CPETECOP": "6.9",
         "CPETSPEC": "54"
+      },
+      "program_values": {
+        "CPETSPEP": "8.3"
+      },
+      "program_report": {
+        "report_receipt": "af2fae5a2fd43132f6584532c8fb11d6431ab74b7e9e6aa1546d818fdba70746",
+        "report_sha256": "c3e62bd9a347fd765e2cfcfa3d123afbc5a5e202cbbe74ff97822f486676e620",
+        "report_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_debug=0&_program=perfrept.perfmast.sas&_service=marykay&batch=N&app=PUBLIC&level=campus&namenum=227901119&campus=227901119&prgopt=2019%2Ftapr%2Fpaper_tapr.sas&ptype=H&paper=N&search=campnum&single=N&title=2019+Texas+Academic+Performance+Reports&year2=19&year4=2019",
+        "report_extraction_receipt": "cb28bb30cd8a6aec66fab82d75a046d408bdff2f8546016eedc7e9cfce3730d0"
       }
     },
     {
