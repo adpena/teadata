@@ -1,0 +1,351 @@
+{
+  "inputs": {
+    "campus-enrollment-2013-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=13&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "612151d95112c65089d2c80159e8ee18c021190f652d2a7dcd49256d23a6a5da",
+      "sha256": "dfbd279c6d7e21ec4ec7cd83dfb332aa10d132f94cd8122783414d859f61f896",
+      "downloaded_at": "2026-12-11T23:01:04.838007+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "13",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 4856952
+    },
+    "peims-about-2013.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl13&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl13&ftype=html",
+      "receipt": "155eb031b8f63b7bef0596176eec94ebd8b9d6e4726de3cc264561f91bfc7bff",
+      "sha256": "8fbe35516bafe199a5e7b7de8dfb348825bcfd13d87e168d053ee4d37609068c",
+      "downloaded_at": "2026-12-09T00:29:43.696811+00:00",
+      "parameters": {},
+      "bytes": 6328
+    },
+    "campus-enrollment-2014-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=14&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "77746fc000a37a4c218dff8d5c52f79f673d34107e8f133c73ac650b5ff83903",
+      "sha256": "e112197c69b524822d9d00cd31506dd1a70f891a1989977415b576af7922fc64",
+      "downloaded_at": "2026-12-11T23:01:18.440155+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "14",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 4862225
+    },
+    "peims-about-2014.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl14&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl14&ftype=html",
+      "receipt": "ac798d8fc23b511a626fc9f08ffc02bf0edd1fcb3b0e8092e27355e2b2296a07",
+      "sha256": "fdc1afe04172db7948604d99c0f6117ecccc6aa650afe459716384bc4d2964cf",
+      "downloaded_at": "2026-12-09T00:29:43.818904+00:00",
+      "parameters": {},
+      "bytes": 6718
+    },
+    "campus-enrollment-2015-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "ec471b4a276be2d862531511eae0b58a85eddbeddb24002dc7b801216419701d",
+      "sha256": "ff71a307be9f05f17db5c0825d96749b3590a2e0be4a23613f777c0ae60d029a",
+      "downloaded_at": "2026-12-11T23:01:32.100303+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "15",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 4923928
+    },
+    "peims-about-2015.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl15&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl15&ftype=html",
+      "receipt": "bbe7f1ab0a4c90d050725c62ad38ec190ece837a089221ef65f30f966984bc66",
+      "sha256": "6f6ca43f385d55721df82ac23fc97a5c13dfb1353a7cda38b5c347f88babf539",
+      "downloaded_at": "2026-12-11T23:04:44.575565+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_program": "adhoc.std_download_selected_report.sas",
+          "_service": "marykay",
+          "fname": "abtenrl15",
+          "ftype": "html",
+          "rpt_subject": "about"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 6798
+    },
+    "campus-enrollment-2016-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "96ce897ef707e072eafe910e9b52ec436fdf8f1d6fc15f1badee275da5bc1039",
+      "sha256": "952f3a507f6887356ae74cf96a12065187636d7bc441fde8850c71681df49630",
+      "downloaded_at": "2026-12-11T23:01:45.466154+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "16",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 4945883
+    },
+    "peims-about-2016.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl16&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl16&ftype=html",
+      "receipt": "8ef85bb56d4a9d99bc3e7e8580ddb3d7836003ceae0fbedf08cad5b247a29697",
+      "sha256": "9292b326d4f0f711a0705e804a8cbd96783b0d2a9df3160b29d68daff16778ba",
+      "downloaded_at": "2026-12-11T23:04:47.711322+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_program": "adhoc.std_download_selected_report.sas",
+          "_service": "marykay",
+          "fname": "abtenrl16",
+          "ftype": "html",
+          "rpt_subject": "about"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 6585
+    },
+    "campus-enrollment-2017-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "2337b900ea38e6df93e6aca55698584e48a8186c22ad29dadcc4bafed05daf36",
+      "sha256": "f07222034adb192308094a149b744d287b0836e9bdcfc980dc7578c2f5415aa2",
+      "downloaded_at": "2026-12-11T23:02:46.944628+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "17",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 5682259
+    },
+    "peims-about-2017.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl17&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl17&ftype=html",
+      "receipt": "795f68b76b59a3b94216269de6c519c303959e2f4641d23e9feee0973573d8ff",
+      "sha256": "4587d89f42e9e46ef286551651e02cf28ed2dc66968de63285a26d8266da4ac6",
+      "downloaded_at": "2026-12-11T23:04:50.834014+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_program": "adhoc.std_download_selected_report.sas",
+          "_service": "marykay",
+          "fname": "abtenrl17",
+          "ftype": "html",
+          "rpt_subject": "about"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 6579
+    },
+    "campus-enrollment-2018-ethnicity.csv": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sc&key=&grouping=e+&format=C",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sc&key=&grouping=e+&format=C",
+      "receipt": "4edc406519b3a5db8128657f84766ee4b924c787808ec00763c672ca4bc98d84",
+      "sha256": "3eb1357d7ee70574482413943e0bdf45fefc396fed5c86539c9e2667057ff730",
+      "downloaded_at": "2026-12-11T23:03:03.090711+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_debug": "0",
+          "_program": "adhoc.addispatch.sas",
+          "_service": "marykay",
+          "charsln": "120",
+          "countykey": "",
+          "endyear": "18",
+          "format": "C",
+          "grouping": "e ",
+          "key": "",
+          "linespg": "60",
+          "loop": "1",
+          "major": "st",
+          "minor": "e",
+          "oldnew": "new",
+          "selsumm": "sc"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 5719061
+    },
+    "peims-about-2018.html": {
+      "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl18&ftype=html",
+      "resolved_url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.std_download_selected_report.sas&rpt_subject=about&fname=abtenrl18&ftype=html",
+      "receipt": "e1c607953fd433dab9e61abf5e768bd16c22c85417115f6ce23c72d84b3fc276",
+      "sha256": "efb1ce42cceb19437645ce4d5203abfdc87cf005a792fc309d84c3895151e159",
+      "downloaded_at": "2026-12-11T23:04:53.973099+00:00",
+      "parameters": {
+        "acquisition_client_sha256": "2968bd1b5283a9c0e268d745ad4f3c290773d89e86f90757b3512e4ccf1339ea",
+        "controls": {
+          "_program": "adhoc.std_download_selected_report.sas",
+          "_service": "marykay",
+          "fname": "abtenrl18",
+          "ftype": "html",
+          "rpt_subject": "about"
+        },
+        "http_method": "GET",
+        "http_status": 200,
+        "transport_attempts": 1
+      },
+      "bytes": 5056
+    }
+  },
+  "control_manifest_sha256": "8d8f5bbcc829047131390647a6b5d296ae965f2da67a8b9e388a0437238d94d9",
+  "controls": {
+    "2013": {
+      "campuses": 8572,
+      "roster_sha256": "ba05ef7d25f2a7c0226ce937208dd0ecf382e629306c051ee984fb1a482e5448",
+      "campus_totals": 139,
+      "campus_totals_sha256": "f01abc6b1eb6f2cafcded760db652db8a625e320cb591db5fc683232ebf40655",
+      "district_groups": 2681,
+      "district_groups_sha256": "69b9fd0f67728b0743e275bb123567d8d24f0bc2e366fff5b22255e22a15a647"
+    },
+    "2014": {
+      "campuses": 8590,
+      "roster_sha256": "eee7525ca84ce849d394dbd850e8ecb5c5ae1193a5138a39ba8f02a0bc705d5f",
+      "campus_totals": 132,
+      "campus_totals_sha256": "1ca5f49901051d0a4ba3f809e52f6a921ed071ef995bd5deae05216e40a2b3fe",
+      "district_groups": 2747,
+      "district_groups_sha256": "5af7ee02306855d7f1c69c89c31fe3d03d0f81c2badd866b04a8027ccddd4526"
+    },
+    "2015": {
+      "campuses": 8656,
+      "roster_sha256": "e2f46fb0cae3f20cf2d49a34cb56570212bff35b700eef4898f4fa475ad0419f",
+      "campus_totals": 157,
+      "campus_totals_sha256": "deff8a5b1640519ae875d10b3f63678168fdbd5e1be76972dc96d1127ef4d7b8",
+      "district_groups": 2686,
+      "district_groups_sha256": "16a494bc1610ef38a4562e7eb677facdff1bbcd1ebf113eeab1ce4ebd680c862"
+    },
+    "2016": {
+      "campuses": 8685,
+      "roster_sha256": "46a829c8c1bbb6508e010cfe2e9b628e60b5aa984a60e9e8aa82f325c6e59666",
+      "campus_totals": 142,
+      "campus_totals_sha256": "8fdf7df9c81126ad98e45addcca94f8ff9479733b9c73c3933f236e4c89579cc",
+      "district_groups": 2738,
+      "district_groups_sha256": "0642c4c4c63073078957bce1d2224883febe294714febc1570a6fb2c7cfe2201"
+    },
+    "2017": {
+      "campuses": 8771,
+      "roster_sha256": "fc0f1c1c217e84aa0bc92d9376703ad5b09c71ef2e37289188478679380b5f86",
+      "campus_totals": 161,
+      "campus_totals_sha256": "119f34f338d9c12d2239967b130e2b8e08fa726302584cd66e7f5256b1fccca1",
+      "district_groups": 2751,
+      "district_groups_sha256": "b76b7af55a245c0cd3183138cf0fdf31a1885eec18bd0bb6f350acfa68635f4e"
+    },
+    "2018": {
+      "campuses": 8766,
+      "roster_sha256": "d12a84a3fbcf6033915107d7a36b5f7b3d9dd4e10ad58023e5129d95479684cf",
+      "campus_totals": 157,
+      "campus_totals_sha256": "591f3687c9fabee06171493a3a25ac5e80144aaf2c3d76aa762d8966b65c2049",
+      "district_groups": 2816,
+      "district_groups_sha256": "9fe2b67e93e7f594c6dcbde4d87fbd5e88b0f83323acdd32fce47dbe824a836c"
+    }
+  },
+  "district_report_sha256": {
+    "2013": "20f6280215c3530ab470903539772ef28c6cdc877aa53f4ba9a9cc82a8f7bd90",
+    "2014": "3a88f9bb6c06d754b71627d1602b2413666340be830f07747866957ce54bf213",
+    "2015": "177f139d00aa2c819901616f2aea820418afac332db26d0e58392a830ed38ba0",
+    "2016": "e3d3d33aff6e918657a53b29401290d181688e8a8f32f28a761be571a86110f1",
+    "2017": "689446e19efd8f8bf51d9fcf75ac4e15f2336dbcc92f324b583b96c343e93998",
+    "2018": "cbe8b2d56cffa7b32f9e856be76495561b0b1891dda08234bf48a59c17134134"
+  }
+}

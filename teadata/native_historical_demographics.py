@@ -39,7 +39,7 @@ _MASKED_EL = {"-999", "-9999999"}
 class Count:
     raw: str | None
     value: int | None
-    record: int
+    record: int | None
 
 
 class _EnrollmentRows(_Rows):
@@ -53,7 +53,8 @@ class _EnrollmentRows(_Rows):
 def _counts(table: dict[str, pa.Array], field: str, entries: list[Count]) -> None:
     table[field] = pa.array([item.value for item in entries], type=pa.int64())
     table[f"{field}_raw"] = pa.array([item.raw for item in entries], type=pa.string())
-    table[f"{field}_status"] = pa.array(["observed" if item.value is not None else "suppressed" for item in entries])
+    table[f"{field}_status"] = pa.array(["missing" if item.record is None else
+                                      "observed" if item.value is not None else "suppressed" for item in entries])
     table[f"{field}_publisher_record"] = pa.array([item.record for item in entries], type=pa.int64())
 
 

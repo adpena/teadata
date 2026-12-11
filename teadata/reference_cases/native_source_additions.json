@@ -458,6 +458,10 @@
     "c2d1f440c64458d0873c3c6ce87058ace589ed9e18e559fd56084e4f9a434d19": {
       "family": "statewide_sof_final",
       "references": {}
+    },
+    "deb6c1d3c15ff0cfd4707f2b68b53db09de24e93937ca41b2388daa54ccbf7c3": {
+      "family": "campus_ethnicity",
+      "references": {}
     }
   }
 }

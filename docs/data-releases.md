@@ -23,7 +23,17 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.215
+## Current normal data release 0.0.216
+
+TEA Data adds seven October enrollment counts by ethnicity at the campus level
+for 2012–13 through 2017–18. Query the six editions together with
+`release.series("campus_peims_historical_ethnicity", "hispanic_count", "asian_count", scope="campus", ids=["108902006"], years=tuple(range(2013, 2019)))`.
+An omitted category and a masked count have different statuses. Neither means zero.
+
+[Release](https://github.com/adpena/teadata/releases/tag/v0.0.216) ·
+[Inventory](source-integration-status-0.0.216.json) · [Source checks](source-coverage.md)
+
+## Data release 0.0.215
 
 TEA Data 0.0.215 adds the published special education membership percentages for 2012–13 and 2013–14 in Texas, all 20 education service center regions, districts and campuses. The eight early TAPR files cover 19,626 observations. The established TAPR series for Texas, districts and campuses now includes published percentages from 2012–13 through 2024–25. TPRS supplies separate 2025–26 measures.
 

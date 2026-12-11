@@ -42,6 +42,8 @@ class ReportingPlace:
     charter_status: str
     cells: dict[str, tuple[str, int]] = field(default_factory=dict)
 
+    grade_group: str = ""
+
     @property
     def total(self) -> int | None:
         tokens = [token for token, _ in self.cells.values()]
@@ -57,6 +59,9 @@ def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, Repor
         headers.extend(("District Name", "District Number", "Charter Status"))
     if campus:
         headers.extend(("District Name", "District Number", "Campus Name", "Campus Number"))
+    grouped = campus and grouping == "ethnicity" and year in (2017, 2018)
+    if grouped:
+        headers.append("Grade Group")
     headers.extend(_COLUMNS[grouping])
     result: dict[str, ReportingPlace] = {}
     split_counties: set[str] = set()
@@ -108,9 +113,15 @@ def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, Repor
                     countywide.add(county)
                 name = key = county
                 charter_status = ""
-            place = result.setdefault(key, ReportingPlace(region, name, county, charter_status))
+            grade_group = row[7] if grouped else ""
+            if grouped:
+                _require(grade_group in {"ELEMENTARY", "HIGH SCHOOL", "MIDDLE SCHOOL", "ELEMENTARY / SECONDARY",
+                                         "JUNIOR HIGH SCHOOL", "OTHER GRADE GROUP"},
+                         f"Unknown grade group at record {rows.line_num} in {path.name}.")
+            place = result.setdefault(key, ReportingPlace(region, name, county, charter_status, grade_group=grade_group))
             _require((place.region, place.name, place.county, place.charter_status)
-                     == (region, name, county, charter_status) and category not in place.cells,
+                     == (region, name, county, charter_status) and category not in place.cells
+                     and place.grade_group == grade_group,
                      f"Conflicting or duplicate PEIMS observations at record {rows.line_num} in {path.name}.")
             place.cells[category] = token, rows.line_num
     _require(seen_mask_note and split_counties == countywide, f"Missing historical PEIMS reporting evidence in {path.name}.")
