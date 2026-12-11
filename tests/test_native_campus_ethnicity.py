@@ -35,7 +35,7 @@ def _fixture(tmp_path, year):
 def test_pivot_preserves_reported_zero_mask_and_omission(tmp_path, year):
     sources, report = _fixture(tmp_path, year)
     controls = _controls(_report(report, year, "campus", "ethnicity"))
-    projection = _projection(sources, year, controls)
+    projection = _projection(sources, year, {"checks": controls})
     first, second = projection.table.to_pylist()
     assert first["campus_number"] == "001902001"
     assert first["hispanic_count"] == 0 and first["hispanic_count_raw"] == "0"
@@ -48,18 +48,21 @@ def test_pivot_preserves_reported_zero_mask_and_omission(tmp_path, year):
     assert ("publisher_grade_group" in first) == (year >= 2017)
     assert f"Enrollment by Ethnicity in column {10 if year >= 2017 else 9}" in projection.notes
     with pytest.raises(ContractError, match="controls"):
-        _projection(sources, year, controls | {"district_groups": 0})
+        _projection(sources, year, {"checks": controls | {"district_groups": 0}})
 
 
-@pytest.mark.parametrize(("old", "new"), [
-    ("Grade Group,", ""), ("HIGH SCHOOL", "ELEMENTARY"), ("Hispanic", "Unknown"),
-    ("001902001", "001903001"), ("-9999999", "-999"), ("White", "Hispanic"),
+@pytest.mark.parametrize(("old", "new", "diagnostic"), [
+    ("Grade Group,", "", "heading"), ("HIGH SCHOOL", "ELEMENTARY", "Conflicting"),
+    ("Hispanic", "Unknown", "categories"),
+    ("001902001", "001903001", "Unknown campus"), ("-9999999", "-999", "count token"),
+    ("White", "Hispanic", "duplicate"),
 ])
-def test_inconsistent_group_or_unreviewed_source_fails(tmp_path, old, new):
+def test_inconsistent_group_or_unreviewed_source_fails(tmp_path, old, new, diagnostic):
     sources, report = _fixture(tmp_path, 2017)
+    checks = _controls(_report(report, 2017, "campus", "ethnicity"))
     report.write_text(report.read_text().replace(old, new, 1))
-    with pytest.raises(ContractError):
-        _projection(sources, 2017, {})
+    with pytest.raises(ContractError, match=diagnostic):
+        _projection(sources, 2017, {"checks": checks})
 
 
 def test_component_based_learner_counts_can_have_no_single_raw_token():

@@ -78,6 +78,16 @@ class Projection:
     table_name: str = TABLE
     operation: str = ""
     metrics: tuple[ProjectedMetric, ...] = ()
+    evidence: dict[str, Any] | None = None
+
+    def recipe(self) -> dict[str, Any]:
+        is_ada = any(metric.unit == "attendance_equivalent" for metric in self.metric_specs)
+        operation = self.operation or ("read_statewide_sof_line_1" if is_ada else "reconcile_tea_october_enrollment")
+        result: dict[str, Any] = {"operation": operation, "scope": self.scope, "period_end": self.year,
+                                  "population": "Texas funding attendance equivalents" if is_ada else _POPULATION}
+        if self.evidence is not None:
+            result["evidence"] = self.evidence
+        return result
 
     @property
     def metric_specs(self) -> tuple[ProjectedMetric, ...]:
@@ -364,10 +374,7 @@ def prepare_projection_bundle(
             acquired, digests = records[dataset, year]
             key = EditionKey(dataset, str(year), EditionKey.source_revision(tuple(digests)), projection.scope, projection.table_name,
                              f"one row per {projection.identifiers}")
-            is_ada = any(metric.unit == "attendance_equivalent" for metric in projection.metric_specs)
-            operation = projection.operation or ("read_statewide_sof_line_1" if is_ada else "reconcile_tea_october_enrollment")
-            recipe = {"operation": operation, "scope": projection.scope, "period_end": year,
-                      "population": "Texas funding attendance equivalents" if is_ada else _POPULATION}
+            recipe = projection.recipe()
             fields = {metric.field: {"raw": metric.field + "_raw",
                        **({"status": metric.field + "_status"} if metric.unit != "text" else {})}
                       for metric in projection.metric_specs}
@@ -422,6 +429,9 @@ def qualify_projection_bundle(
         ref = refs.get((spec.dataset, spec.year))
         if ref is None:
             raise ContractError("Geography enrollment is missing a reviewed edition.")
+        if spec.evidence is not None:
+            _require(ref.contract["recipe_sha256"] == sha256(canonical_json(spec.recipe()).encode()).hexdigest(),
+                     "Projection layout or control witness differs from reviewed evidence.")
         view = release.table(ref.edition)
         original = view.provenance().to_dict()
         inputs = [registry[name]["sha256"] for name in spec.names]

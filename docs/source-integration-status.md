@@ -11,7 +11,7 @@ the composed 0.0.216 manifest and current source configuration on December 11,
 869 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `ea6256bf4c613d0e33e9cc80bee25cea13b665fcfb3553c5a4ae24d4f99c87ea`.
+- Manifest: `ceb77583833586206f5ba5a9fe6243ad0d21660584c56b726baf1355198833a3`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.

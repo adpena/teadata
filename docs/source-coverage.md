@@ -77,6 +77,28 @@ The value remains unavailable with status `invalid`. The source revision
 retains the printed zero, PDF page and archived PEIMS controls for audit.
 [TEA standard reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
 
+## Historical campus October ethnicity
+
+Release 0.0.216 preserves 195,967 observed counts and 80,149 masked cells
+from six TEA PEIMS October campus ethnicity reports. Another 88,164 categories
+have no printed row. A missing row carries no token or locator. Each reported
+category retains the original CSV line and token. Field positions describe
+the pivot. In the original CSV, Ethnicity Name and Enrollment by Ethnicity
+are columns 8 and 9 through 2015–16 and columns 9 and 10 thereafter.
+Grade Group is a campus attribute in the last two reports.
+
+The [input register](../teadata/reference_cases/campus_ethnicity.json)
+links the annual reports and methodology. Independent controls use the
+0.0.215 campus roster and October totals and the matching district reports.
+The checks compare sorted identifiers, 888 fully disclosed campus totals
+and 16,419 district categories with fully disclosed campus counts against
+frozen fingerprints. They do not estimate suppressed values or publish shares.
+
+Run `uv run python scripts/check_campus_ethnicity.py CACHE CHILD/provenance`
+with the retained 0.0.215 control release cache and new attachment evidence
+to reconstruct the fingerprints independently. The processing recipe binds
+the control release, per-year district report hash, checks and CSV layout.
+
 ## County and ESC October enrollment
 
 | Source dataset | Geography | Measurement years | Publisher and method |
@@ -210,21 +232,6 @@ enrollment series introduced in 0.0.194.
 [2012–13 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/download/DownloadData.html) ·
 [2013–14 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html) ·
 [TEA statewide enrollment, Table 2](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf#page=18)
-
-Release 0.0.216 preserves 195,967 observed counts and 80,149 masked cells
-from six TEA PEIMS October campus ethnicity reports. Another 88,164 categories
-have no printed row. A missing row carries no token or locator. Each reported
-category retains the original CSV line and token. Field positions describe
-the pivot. In the original CSV, Ethnicity Name and Enrollment by Ethnicity
-are columns 8 and 9 through 2015–16 and columns 9 and 10 thereafter.
-Grade Group is a campus attribute in the last two reports.
-
-The [input register](../teadata/reference_cases/campus_ethnicity.json)
-links the annual reports and methodology. Independent controls use the
-0.0.215 campus roster and October totals and the matching district reports.
-The checks compare sorted identifiers, 888 fully disclosed campus totals
-and 16,419 district categories with fully disclosed campus counts against
-frozen fingerprints. They do not estimate suppressed values or publish shares.
 
 Release 0.0.215 uses the original special education percentage columns
 `SPETSPEP`, `RPETSPEP`, `DPETSPEP` and `CPETSPEP` for 2012–13 and 2013–14.

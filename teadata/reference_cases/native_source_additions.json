@@ -462,6 +462,10 @@
     "deb6c1d3c15ff0cfd4707f2b68b53db09de24e93937ca41b2388daa54ccbf7c3": {
       "family": "campus_ethnicity",
       "references": {}
+    },
+    "5f7184c9ab63de47cc71598d2bd640700658089d7048020a95e1befadce71de3": {
+      "family": "campus_ethnicity",
+      "references": {}
     }
   }
 }

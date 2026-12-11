@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-12-11T23:24:36.899326+00:00",
+  "observed_at": "2026-12-11T23:26:17.189357+00:00",
   "generator": {
     "software_version": "0.0.216",
     "working_source_sha256": {
@@ -2601,7 +2601,7 @@
     "schema_version": 1,
     "release": {
       "source": "https://github.com/adpena/teadata/releases/download/v0.0.216/release.json",
-      "manifest_sha256": "ea6256bf4c613d0e33e9cc80bee25cea13b665fcfb3553c5a4ae24d4f99c87ea",
+      "manifest_sha256": "ceb77583833586206f5ba5a9fe6243ad0d21660584c56b726baf1355198833a3",
       "build_id": "02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35",
       "core_manifest_sha256": "8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02"
     },
@@ -12436,6 +12436,61 @@
         ]
       },
       {
+        "location": "native-5f7184c9ab63de47cc71598d2bd640700658089d7048020a95e1befadce71de3.json",
+        "manifest_sha256": "5f7184c9ab63de47cc71598d2bd640700658089d7048020a95e1befadce71de3",
+        "build_id": "b638f738bb962271e23f802e36499ff0d5fe2283f39001ce0eb8df6b8e4de4f7",
+        "editions": [
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2018",
+            "revision_sha256": "a72c6e78ad55f373dc5e2b137f0d326ca829ab22345022322fc2875714a98361",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          },
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2017",
+            "revision_sha256": "0475157cfdd58b3440533d897008b588254cbf1df0d483a36083199e6781d014",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          },
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2013",
+            "revision_sha256": "c12f5b6dbd499aac2c899eb8545b3498cfa1765f01691ae832a8e6d4bd6cedbf",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          },
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2014",
+            "revision_sha256": "ead15edef287c4edb48597e0748596e059bfee748195fe1502217588cb95d81d",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          },
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2015",
+            "revision_sha256": "c20db3e8a48d43c0c4b2820d0f95e81cb8ecc83d71775d894d2898ef7521dab4",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          },
+          {
+            "dataset": "campus_peims_historical_ethnicity",
+            "edition": "2016",
+            "revision_sha256": "d7e11dba2fcaae63f95ecdf9a5fe16d22fb7a94e210871b642e8b48ddc5485ad",
+            "scope": "campus",
+            "table": "ethnicity",
+            "grain": "one row per campus_number"
+          }
+        ]
+      },
+      {
         "location": "native-6f466968708b31ec1d0ec283d55fdbf5e40530873962428e1b451b3a0dcc81ef.json",
         "manifest_sha256": "6f466968708b31ec1d0ec283d55fdbf5e40530873962428e1b451b3a0dcc81ef",
         "build_id": "a171ed1dba3d892423476933651c0756080e7db208248fdcbed1f6d5dc01bebf",
@@ -12557,61 +12612,6 @@
             "scope": "district",
             "table": "district",
             "grain": "one publisher row per district_number and staff_category and staff_role"
-          }
-        ]
-      },
-      {
-        "location": "native-deb6c1d3c15ff0cfd4707f2b68b53db09de24e93937ca41b2388daa54ccbf7c3.json",
-        "manifest_sha256": "deb6c1d3c15ff0cfd4707f2b68b53db09de24e93937ca41b2388daa54ccbf7c3",
-        "build_id": "e0e6136e5b6f8ae324d05d4235ca7c8ba0f12267ec9eb0a6119762e618926d8a",
-        "editions": [
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2018",
-            "revision_sha256": "a72c6e78ad55f373dc5e2b137f0d326ca829ab22345022322fc2875714a98361",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
-          },
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2017",
-            "revision_sha256": "0475157cfdd58b3440533d897008b588254cbf1df0d483a36083199e6781d014",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
-          },
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2013",
-            "revision_sha256": "c12f5b6dbd499aac2c899eb8545b3498cfa1765f01691ae832a8e6d4bd6cedbf",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
-          },
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2014",
-            "revision_sha256": "ead15edef287c4edb48597e0748596e059bfee748195fe1502217588cb95d81d",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
-          },
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2015",
-            "revision_sha256": "c20db3e8a48d43c0c4b2820d0f95e81cb8ecc83d71775d894d2898ef7521dab4",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
-          },
-          {
-            "dataset": "campus_peims_historical_ethnicity",
-            "edition": "2016",
-            "revision_sha256": "d7e11dba2fcaae63f95ecdf9a5fe16d22fb7a94e210871b642e8b48ddc5485ad",
-            "scope": "campus",
-            "table": "ethnicity",
-            "grain": "one row per campus_number"
           }
         ]
       }
