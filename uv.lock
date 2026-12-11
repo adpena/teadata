@@ -3797,7 +3797,7 @@ wheels = [
 
 [[package]]
 name = "teadata"
-version = "0.0.214"
+version = "0.0.215"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },

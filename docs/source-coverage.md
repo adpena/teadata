@@ -211,6 +211,15 @@ enrollment series introduced in 0.0.194.
 [2013–14 TAPR downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html) ·
 [TEA statewide enrollment, Table 2](https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2025-26.pdf#page=18)
 
+Release 0.0.215 uses the original special education percentage columns
+`SPETSPEP`, `RPETSPEP`, `DPETSPEP` and `CPETSPEP` for 2012–13 and 2013–14.
+The source labels the relevant grid Student Enrollment by Program. The
+control for each edition checks the local student count and percentage
+before the separate teacher rows. These are published TAPR percentages.
+For example, Austin ISD in 2012–13 has 8,597 students in special education.
+The district file records `10` and the report displays 10.0%. The export
+retains the exact CSV token. Earlier releases retain their original columns.
+
 Release 0.0.214 extends campus TAPR published special education
 counts to 2014–15 and 2015–16 and published percentages from 2014–15
 through 2018–19. Its bulk inputs are the original campus Student

@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from teadata.manifest import canonical_json, file_identity
-from teadata.native_early_tapr_membership import EARLY_MEMBERSHIP_PARENT, materialize_early_tapr_membership
+from teadata.native_early_tapr_membership import EARLY_MEMBERSHIP_PARENT, REVIEWED_MANIFEST, materialize_early_tapr_membership
 from teadata.native_tapr_membership_history import (
     materialize_campus_tapr_membership_2025,
     materialize_campus_tapr_membership_history,
@@ -36,7 +36,7 @@ def main() -> None:
     if args.source_manifest is None or args.source_sha256 is None:
         parser.error("Pass the retained source manifest and --source-sha256.")
     source = DataRelease(args.source_manifest, expected_sha256=args.source_sha256, offline=True, cache_dir=args.cache_dir)
-    if source.manifest_sha256 == EARLY_MEMBERSHIP_PARENT:
+    if source.manifest_sha256 in (EARLY_MEMBERSHIP_PARENT, REVIEWED_MANIFEST):
         if len(stores) != 1:
             parser.error("Pass the original early TAPR projection's retained provenance store.")
         result = materialize_early_tapr_membership(source, stores[0], args.output)

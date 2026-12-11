@@ -1232,10 +1232,15 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
             partial(native_tapr_membership_history.qualify_campus_tapr_membership_history, release, retained),
             partial(_native_record_evidence, release, retained, retained, roots))
 
-    if release.manifest_sha256 == native_early_tapr_membership.REVIEWED_MANIFEST:
+    if release.manifest_sha256 in (
+        native_early_tapr_membership.REVIEWED_MANIFEST, native_early_tapr_membership.special_membership_manifest(),
+    ):
         retained = _retained_store(release.path.parent / "provenance")
         roots = native_early_tapr_membership.early_membership_evidence(release)
-        return _NativeReview("Early TAPR economic disadvantage membership rates",
+        label = ("Early TAPR economic disadvantage membership rates"
+                 if release.manifest_sha256 == native_early_tapr_membership.REVIEWED_MANIFEST
+                 else "Early TAPR published special education membership rates")
+        return _NativeReview(label,
             partial(native_early_tapr_membership.qualify_early_tapr_membership, release, retained),
             partial(_native_record_evidence, release, retained, retained, roots))
 

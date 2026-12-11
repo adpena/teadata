@@ -23,7 +23,18 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.214
+## Current normal data release 0.0.215
+
+TEA Data 0.0.215 adds the published special education membership percentages for 2012–13 and 2013–14 in Texas, all 20 education service center regions, districts and campuses. The eight early TAPR files cover 19,626 observations. The established TAPR series for Texas, districts and campuses now includes published percentages from 2012–13 through 2024–25. TPRS supplies separate 2025–26 measures.
+
+Select `special_education_membership_percent` on the corresponding TAPR student membership table. Original-header exports preserve TEA's exact tokens. The existing counts, economic disadvantage percentages and acquisition records are unchanged.
+
+[Source checks](https://github.com/adpena/teadata/blob/v0.0.215/docs/source-coverage.md) · [2012–13 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2013/download/DownloadData.html) · [2013–14 TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/2014/download/DownloadData.html)
+
+[Release](https://github.com/adpena/teadata/releases/tag/v0.0.215) ·
+[Inventory](source-integration-status-0.0.215.json)
+
+## Normal data release 0.0.214
 
 The ten campus TAPR editions for 2014–15 through 2023–24 contain 88,471
 campus records. Each now includes TEA's special education membership count
