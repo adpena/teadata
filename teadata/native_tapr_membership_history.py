@@ -94,7 +94,7 @@ class _Selection:
 
     @property
     def key_columns(self) -> list[str]:
-        return {"district": [_DISTRICT], "campus": [_CAMPUS], "state": []}[self.scope]
+        return {"district": [_DISTRICT], "campus": [_CAMPUS], "state": [], "region": ["region_number"]}[self.scope]
 
 
 _CAMPUS_2025 = _Selection(
@@ -552,7 +552,7 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
         source = cfg.resolve_dataset(dataset, selection.year, exact=True, reader_profile="source")
         key = EditionKey(dataset, str(selection.year), EditionKey.source_revision((digest,)), selection.scope, _TABLE,
                          f"one original publisher row per {selection.key_columns[0]}" if selection.key_columns else STATEWIDE_SINGLETON_GRAIN)
-        metrics = _CAMPUS_2025_FIELDS if selection.scope == "campus" else (_FIELD, *_ECONOMIC_FIELDS, *_SPECIAL_FIELDS)
+        metrics = tuple(source.metadata.metrics)
         declaration = recorder.leaf_contract(
             key, source, native_schema=table.schema.serialize().to_pybytes(), columns=table.column_names,
             key_columns=selection.key_columns, rows=table.num_rows, inputs=[digest], recipe=recipe, toolchain=toolchain,
@@ -565,7 +565,7 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
             parameters={"recipe": recipe, "leaf_contract_sha256": leaf.stem, "toolchain": toolchain},
             validation={"rows": table.num_rows, "observed": table.num_rows})
         reference = ArtifactRef(key, artifact["sha256"], artifact["size_bytes"], leaf.name, encoded, processing, "leaf")
-        acquisitions = source.metadata.provenance_ids if selection.scope == "campus" else (selection.acquisition,)
+        acquisitions = (source.metadata.provenance_ids if selection.scope == "campus" else ()) or (selection.acquisition,)
         recorder.record_edition(key, source, artifacts=[reference], acquisition_ids=acquisitions)
     return publish_release(stage, recorder.catalog(schema_version=4), schema_version=4)
 

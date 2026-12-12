@@ -1,0 +1,502 @@
+{
+  "editions": {
+    "campus-2013": {
+      "control": "227901002",
+      "dictionary": "bb6371d549e371d42f39aa7f7326b25dbfeb29ff032f09624c27fd45a9dac4b6",
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "0cd1de70f95a0b3f7138177fd30036b5ea964d2d1620bbb101434df4ea915f08",
+      "raw": "fb21f502e5a41c7cfc99e7a8d455de85ba4b0abc4d8f6bb61e8fd2edf2ddfd3c",
+      "report": "dd591b26f477885f3a34c49ff18eb16555752986e7c152f81e893c33c05a37b0",
+      "rows": 8555,
+      "upstream": "91daa4ac9eda70dece52887b357a1f9cfa654de07953214a1f558feee8f29636"
+    },
+    "campus-2014": {
+      "control": "227901002",
+      "dictionary": "6036660eec0acd8a9a88a985b3340ad39dacceb2a197da3216b1f293e701e4f2",
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "259ba25b2c6011bb37ae5f3160ef14c6056589aca91b0b08c702238902a05004",
+      "raw": "ba5e83f5ce9e2fb9c6e8177c762dce703846ae996e3673d263085654c4767e7f",
+      "report": "f8f9c4e60f975e848512aff368a59fe9c469882f31e7a488985d3f15cce48996",
+      "rows": 8574,
+      "upstream": "d841b8f833e8d1e619103add18efbdbc9309b89c4386dc0252cafb257cb1fe48"
+    },
+    "campus-2015": {
+      "control": "227901119",
+      "dictionary": "6be70bf3e672ce050f6675405d179fb6e8da761601f0c0153afd723e33f2e53b",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "da1fe0aabd02e2d17b1d704b49124d70bda4236e736b88eb02b5cf730403fd01",
+      "raw": "fb1a9e1243159e388f9bce48f19b1f3c35c09341cf0e4f3b1c478dff8b934f25",
+      "report": "cb2f4eb68cb6c7c8dcdce39c1875ac72e2c6c700c554ffee32c28682221987e1",
+      "rows": 8646,
+      "upstream": "8364d15f07889db7efa1ab0a12cbe1805bc7e040777e74cec984ef7add93e128"
+    },
+    "campus-2016": {
+      "control": "227901119",
+      "dictionary": "a0c8856610abc8b8c03ac3b66a8739d1f6eef2803001aadfae5e3718c29ee2bb",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "0d26bdde6476bbbb389c38d1cf2f2699269c72d3d080c1645518c4fcad6ac67c",
+      "raw": "8c6b334dfe1b967d4180b4d3592e14c21a474156eeb08da96f862dfec32e7a2f",
+      "report": "61974f9826af184dd78a9718d610b209c19ed9c12270d488ba3d972b98ea6ce9",
+      "rows": 8673,
+      "upstream": "7507bb0a37946cbe29f38ce96a2a4bca15b3b3f32d57473df4524edd030fdfc5"
+    },
+    "campus-2017": {
+      "control": "227901119",
+      "dictionary": "c29a497bd52cf290f7e47140eb35a92ffd95960f6ed03092da1585ac69468a3f",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "851f6ed99207595b5173748d95744b1f45a8f4aa8ee26ce0b4326f5fe642f3e2",
+      "raw": "bf578bf70e911db3cfb2443009742d076af2a7c9d2892eaf7aad707ae7e61401",
+      "report": "2ae94ee8414a466f863c8f7dc90393512a6b99ce10acccc9b6cd62b7b163a073",
+      "rows": 8757,
+      "upstream": "5d6204ca092debaf4d83a9b31d70ac9aa421e03c46a1a331166ae73347c153a1"
+    },
+    "campus-2018": {
+      "control": "227901119",
+      "dictionary": "0377d372122d9899c667f3cf4fd6232f36e31c9831f96115669f2ab1bac3d064",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "2107a1a147c021c56454efd3a3d2448c819e50234dbd1b92c41487d2afa4c969",
+      "raw": "aa76b7c63f6291ae0ec49f976457625d193d6e6aec191cfdd51a9d48492d58da",
+      "report": "c5bfe24c53dd586b49d8411340acc08823dcdfba0cc24845998293577a464469",
+      "rows": 8759,
+      "upstream": "aa03d031370234a5a0905a3189d512648694656578176da958b31bc9bad73e64"
+    },
+    "campus-2019": {
+      "control": "227901119",
+      "dictionary": "8f819d8e56de026be39eb48c8061bcb857e2bf8a1e454807811e0da773166586",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "36e8bdbf4e789571df09e6c15b423d71bc578ca35efe429d3e564e853f1cfcfa",
+      "raw": "b645aa773853a2d137c458e00f2123723b9e0cefe130746a7f63565326587af9",
+      "report": "af2fae5a2fd43132f6584532c8fb11d6431ab74b7e9e6aa1546d818fdba70746",
+      "rows": 8838,
+      "upstream": "b5688ca6c20ca272176f9d79f7ffad9548d91b7654601ec056ca07b1a3eb1f2f"
+    },
+    "campus-2020": {
+      "control": "227901119",
+      "dictionary": "9707d77fa072f836982839ba313409cdf5f8c54c907f91c9c112a8ac9af89161",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "87826732c81a4f66f88df369b727a21c6f36cee4f8929eec1a4fb6a4b1b6b4dd",
+      "raw": "1674bab98fafaedca69433dd4dd602c0942ecf95de1a58348e5a98bd4eb360b4",
+      "report": "46d690ff9fa31dfc522a66ceee45d9b45ce138f8a73535dc9cbee3905318dde8",
+      "rows": 8866,
+      "upstream": "5c6ca9b518c62e2eb685be2552222cf0076eaa0eae3a406d5d4880d02875cc45"
+    },
+    "campus-2021": {
+      "control": "227901119",
+      "dictionary": "ba2092fe329d12c6c1daf677d5fb50e8d8fc4cceec0190548fd57c9c889497da",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "9b1d8f602e54f8315f383e6bc1f1e94bc35007a14a7426ab2695a40dccb49ee0",
+      "raw": "c4e60806fc06c200277d05d8a07785059424ab2e5fd6e2d5e1ed43fd49e6075f",
+      "report": "604aa5952eb210c4f34c5ef24a78a938a97f5b5b2ce2777ccb77eb3bd6bb4952",
+      "rows": 8840,
+      "upstream": "5365e39f5e3022cdff8ab8d46deb28d00526f1a168be93d1f1ef4fc9139e5346"
+    },
+    "campus-2022": {
+      "control": "227901119",
+      "dictionary": "bee63cc952e0af915a811feac3f526d3fcd8ab55eb1036c9bd2a0d9c6523d892",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "df5dde6d6191f92bef9c9c6f2d56b0ff5558e361cd8c5fe3f8685262684bbc09",
+      "raw": "243ecbe637596cded73d65e042bf52d2fd1eb8f713c40d734ab35342fbdfae51",
+      "report": "16907d630b66635cd2885f10db994fae1c93c2f849ea2db783a701ab51aeb637",
+      "rows": 8966,
+      "upstream": "5cfe46369616ee88445334132563623899000b359e6a1d148de8288740931265"
+    },
+    "campus-2023": {
+      "control": "227901119",
+      "dictionary": "cf6171cfee576a0842b6118b261134e7c3d1b9533248daba11dbe8ca11181396",
+      "header": 1,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "e8c00cb1839e08fa2a97e4d4dcc67823c247c595c6a6ee2d1dd311e01fb4cad7",
+      "raw": "a17daa390e3c84a5ad3aafa9a2e93bfa1429476a0274f55a48c83b4bb955a115",
+      "report": "cbcc1044088adcca0e3ae62ad24def3d778a592081ba04c0f2fee6923200b4d4",
+      "rows": 9044,
+      "upstream": "e496d4995d65d8ba5987866a7260bc9f16a19a296c0912d9749da0b0ae35d814"
+    },
+    "campus-2024": {
+      "control": "227901119",
+      "dictionary": "05dabb250418ce9f4604403d9f76eb2bf796045e457678a3d8a297c8a6f1a1a6",
+      "header": 2,
+      "parent": "54b1d1aaeea85d39301c9dab89bf0ef20012c34a8478e59b54e4a17a248518eb",
+      "previous": "bae34b4f3a76223d980cc87f303de116b40393f0f92d1e08da8122fb085bdf4e",
+      "raw": "aef5b236db52dbc4a2ce7d73814556ed0a24931389ef24fab211cf0a5e6e4854",
+      "replacement": "76bbdf0342844df71dde66c108053518de743a48622fc5a23fd0bb9354cb4318",
+      "report": "69ae0056cc034d552033084c9dc404c1d26a2bf7b7b7646f7d687f734a812d09",
+      "rows": 9082,
+      "upstream": "a08d6d99edbd545c6840f905fd77828272399507446b9a5bfde14d3637c12c90"
+    },
+    "campus-2025": {
+      "control": "227901119",
+      "dictionary": "8c6ab062f42a418968bbd70f1a0e3282d40b7615379e9e641469c4c9bd65dd33",
+      "header": 2,
+      "parent": "c61fd02a2a9a1d8e78604dc06ce8d1f7cdef2e103903593ea26a47b7ca89f368",
+      "previous": "8fc0cb08716a68fb77826c8491055836939c031d49b7789f288529cb8593e256",
+      "raw": "9b030bb6736ffaa4b334be60555358634a82d87bd0628d50aeecd33f5d59f4ba",
+      "replacement": "5fbc5a2a5a4fbbd93495579fd54b40422ca6023a4d4ae4b0fc83fd7f8b0ef6b6",
+      "report": "b7405cf94a0fc80f3b9f5faa44610870acfcc4ff1e18a68d8bddfac08e254176",
+      "rows": 9084,
+      "upstream": "a08961468ad655703361b3c2691c526ae7683c51117c068287dfe67c52fe3fc4"
+    },
+    "district-2013": {
+      "control": "227901",
+      "dictionary": "76eb13fd07f1da4b058857a7ce4d1975a28bdca8c97d763dc0b999596bcf8329",
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "2c36446a8aea3b6d52195cb80fe39f1374cad1ca450105a890bea948cc834828",
+      "raw": "8d10d33a1988f7c0dcf34f9f06f36ae16ff357268febe2d6fd06f413b93532b8",
+      "report": "e8edf93ecc1c6a06e102ce14a1ed7e46fc429c26f0df93af0e2873882bb7d0d7",
+      "rows": 1228,
+      "upstream": "f5b843b16acc97370148bd59675635d97638e6ed15ac4b7dcc61605a91a0f086"
+    },
+    "district-2014": {
+      "control": "227901",
+      "dictionary": "dc6d49ed959da6295a4e361ed467ae57bcef2edaf72f4bf7213052ed0b95b511",
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "7f37a93b8b05d6a4d4848d7cf94792ad78ee1e93ec662fe5e653e7e9acbb363b",
+      "raw": "ace5a769fe9edec3646139a6033c1f74e3c1691c68c0310cbecb29e6c30e1536",
+      "report": "67f1e3f4770b8aaf4f5873dbf3dd7f6f592e9031e497baf32d213fb3d1f1feb2",
+      "rows": 1227,
+      "upstream": "48e32d9025cdc0331560788358ac2448a644744954ccbd3d42a2a631dc04ea67"
+    },
+    "district-2015": {
+      "dictionary": "aec79cc9cb5b7b149b717925f23952fa5c6d6b8f716fb0cc547db601861abb95",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "1eb0df08476ef69deb328d7c588a05456628a79a392823330119e9d5dc055786",
+      "raw": "d6f14f0fb519b0b4ad8e8de2936382b2c93c0f238e5bd6a1a1ef04bbc0055163",
+      "rows": 1219,
+      "snapshot": {
+        "data": "b4f6450aaea9a472ccc7e67f64f318feadc3064d414a3ddd2901fb2562af6303",
+        "layout": "af5d916bec2e3accfa8ad8ac7fea163fc72a62402cf89081711d424a405788df"
+      },
+      "upstream": "e04b9c90a77e0ce7f332eb7a96bd8e16e9cae9a214fb60fbf0f1854b6c9af914"
+    },
+    "district-2016": {
+      "dictionary": "8f800c90597ad262cb86e373f43e08a99649dc65bf60fa8b4a503ae559c21647",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "2b340a977cbac1c633ca8e31cafdba4d2518f67174b7d1215ff2892d657f5511",
+      "raw": "e4a08b6f58cb1ea4b00ce4e6e0105624329a1c7ca98722de50264fb5665e74f0",
+      "rows": 1207,
+      "snapshot": {
+        "data": "50eb963c2e2b428ce1843b7130e413099db1a3a2175eb5f72d99e084c7729609",
+        "layout": "cd6bfb6622f6736679be5ea806714a29e7f88633c162cdf84038744053c09d4e"
+      },
+      "upstream": "37dca30e35e697f00d07a92cfc027ed933712caa06d7bd3cead920ddba8b9860"
+    },
+    "district-2017": {
+      "dictionary": "6dcaae8f2f96e2b3f2bd65f9d5da85cbdc2f43380f22a6f64393bb9a191a461b",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "3bc655d4fd465f61a437dcfff73f8e22ec46d7eec3a61115b8a5d7f886d38719",
+      "raw": "c5f72e06ac2807199ae3c2004cd565e7bb246a30544f22bc3cb6dbd847116b04",
+      "rows": 1203,
+      "snapshot": {
+        "data": "e17f187efbf29476402777b55437026e7bbcdfbfb7147bd04f0c1948bae6f159",
+        "layout": "f9956b15398be178628a512103d040769844ff01494338beba6ddbd1265724f1"
+      },
+      "upstream": "e1eab443590a3090d63d7a2874468559d999650f5b4f1afe185a56ebb02d93f7"
+    },
+    "district-2018": {
+      "dictionary": "d4e28d0fb9a02e0d34acdc5f462d95a14d8527cb6482d2fd315f8993756d4acf",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "623cb6141409435239403f2d06de1b77828d16373e44077e2998d31c06ff147d",
+      "raw": "96929443dfc6f1edbaf7bbc6a62c1277b2b9cb183f7540f212e3e4d58ece6036",
+      "rows": 1200,
+      "snapshot": {
+        "data": "74300cb47ade8bbd72a408e20b81ac244f0c2720f0967b2030baf6ec04210025",
+        "layout": "160fb48d520a0f136be2bb013d6a22502f181925cb268f360e1d711ae637780a"
+      },
+      "upstream": "03eaef1f0ce74267308965667137d107c7e0cc96c4533f719541279f03f0374c"
+    },
+    "district-2019": {
+      "dictionary": "6fcd92c7658c5cfd7221dec9eb543c54af692c14236a5d96b936f87007dddf9f",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "3f91d9d14b226c3773439db99cccfc04748a8d4491a990b873ba0f11e31c308b",
+      "raw": "befbd3ad05755bb5aa12cd0903d3e6030445ffdef0d799984b92e8830694ef96",
+      "rows": 1201,
+      "snapshot": {
+        "data": "375874bb323a50691695ef0734abb73eb63906a956293594cca8339802a1d828",
+        "layout": "ee99c8b21965817d7cf82d774ec4201e47925b256f6ab04f4544985a4162e8bb"
+      },
+      "upstream": "0faa40ad5d01795cf5a1341d6565825799e0e635d746d9afc9b96b6c7cacb509"
+    },
+    "district-2020": {
+      "dictionary": "c921a2afa169a76c380d3906cf6cccf36c0d517de81f2b00271aab66df45217b",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "9c254cf4c5ee7f6f156a54d45775f16514fb6b154146e5aac1e9156f4ba810e3",
+      "raw": "f00a7b0f26f16f0ee75859bf361ce3c933b3562a55ed13b945812ada41b310a5",
+      "rows": 1202,
+      "snapshot": {
+        "data": "fc39a4507e2f070cc100f6b3554a764405788d55c0f8c60918adb5c7f034e0da",
+        "layout": "1e649802eb93e3ec30b7a299d5c8aa2e886f804f6c73f8a8b302223da8d426ea"
+      },
+      "upstream": "1031507b2c90cccf44d542a2b3adeeb69b3f1cbe19246c61c2af3f6ddce3b2cc"
+    },
+    "district-2021": {
+      "dictionary": "9aa02b9fef6a645840a2afdb61367065e789079f35dd2c2ad3bc410d688387cc",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "b67d959034c9d14a0fe5bb60be2ab64539c2525dc08fc4bf98c9903ff60b0061",
+      "raw": "aca3720db5dbb4d9e373d3565675de2a135dd8c10b3972b6d317d77d551eb4d1",
+      "rows": 1204,
+      "snapshot": {
+        "data": "ee489d0713e646b6972ea00d5273a3ac50e6e9c4655f2de7fb102a24cb241055",
+        "layout": "627cb89894609e59b14f157628bca3527dec60226b43c8b9a1177c2ad25c4ae5"
+      },
+      "upstream": "699c2bf356c6af2c4b4da06355a223d2a3a9564dc99bc56fb589fe649473a814"
+    },
+    "district-2022": {
+      "dictionary": "1490cd9cac59815cecdf5097063b2cc662add78f1bced82203849dc9448db736",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "18cc1fedda72135a28e01df60538f91f0f10d0255e7bfe7bb871eddc3434c86a",
+      "raw": "d84532c71b2aca0d3d0c2b34765829781002d22d142fd17588422f92c23185d7",
+      "rows": 1207,
+      "snapshot": {
+        "data": "98345745023020eff558060542ad1c206a9b62b3b6fa9cc1d849c619fded3185",
+        "layout": "ac28aed25ce48a1f5d1cc3ab2f8d0b737cfa5014e07b411adea89e0c834535a9"
+      },
+      "upstream": "415e6a6c638d48a5ee1c05cff33281319b0cba89cd26361ace15757dcbb6f3af"
+    },
+    "district-2023": {
+      "dictionary": "0c172eeb4ed76f2f259a051267a6cbc7120286863df15c9dea68439cab58ba5b",
+      "header": 1,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "4d74164d0be635c79e408876b07570a227105611de32e8e5bd943facc1f132dc",
+      "raw": "d0a53798eadb9f81af13486197b8ffc392261d052ede60e9829b1fef4bbb2f10",
+      "rows": 1209,
+      "snapshot": {
+        "data": "3de8ce8ca57f6926f38b377790080dc88b10e26a9e7981f7431ab272574462d4",
+        "layout": "eeea61d26ce3a3eaed05d4b8fb24f4f6f1782c7abef0c7ff37d694965d2708d6"
+      },
+      "upstream": "d69c10cf2ee4653f4c1b7a9584b868b5cdd74ef188fa085db3fb5667ae68ad31"
+    },
+    "district-2024": {
+      "dictionary": "457b51f5da28051f04166675ffca42fedfd480044110da323f310bd20bcd45b7",
+      "header": 2,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "7751ad5be1a4b99a80902d2d8370dbbfc4c4d7c620a1498b1ed965c0bf66aaa7",
+      "raw": "f595728ad54e4e49986fc060ee8f492964127ebb8f6b262b725e1daf30c96984",
+      "rows": 1207,
+      "snapshot": {
+        "data": "40ab2981e10a46b533e4e02cfdbced102f40304dea218890864b4a5835d8bbe8",
+        "layout": "eda492a2d8b19e7caadc722f32bc48628df3ca4a675bab3acca8845839e8089d"
+      },
+      "upstream": "9b9cbf80b1146a84533c6e200f857d74715d9e86d410f1bc99a9f76c235b8a88"
+    },
+    "district-2025": {
+      "dictionary": "ae98c437ee5554393dd0b8213b7910a02a6d96e4353206e24b1eb4b78bd46c75",
+      "header": 2,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "33adbe96b5c22986f6cd554f8978c3e2a75f5939641ce366d0b1b42e6f956eca",
+      "raw": "43a93020158c4f7f5bc2069b04f301da2b70b40940c42c810ae0dd163c7a0a77",
+      "rows": 1208,
+      "snapshot": {
+        "data": "54357c77575aefca40d35c66a73b79a8db083d57de459f0e9449f4533aab4e35",
+        "layout": "cf5afc364bc5d58297867ac83cb4f101d745245422d38d793c068f4423c8d393"
+      },
+      "upstream": "6ac18843d14b58a1db1400e0c93db247eeba862caec9f38d409e9b9c2cfea3b1"
+    },
+    "region-2013": {
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "f77b4e2b644a55c8b2f9236693ff9ad2f078551b3c06eca71f333241a9d8f339",
+      "raw": "9da6bf1c47a1099078d3563d6803175328d0de3680c951df53bf06a967a33c02",
+      "rows": 20,
+      "upstream": "de72e815a13957decc0c82eb03dcd4b573fbcecf66d1a1b213d313df737b3793"
+    },
+    "region-2014": {
+      "header": 1,
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "e2eb510a11c916f2a2f8f42976fcb93828dd24b8038e292c6fac4d9ec46298b6",
+      "raw": "7b605d579ce5de79332acbfc7d47b7d113ed9895337491d3dd4cc83bffbd520f",
+      "rows": 20,
+      "upstream": "2ec209fe51464eb33af69d27fc9082ae6f4220747a0f73792bf769c67c3d3d3b"
+    },
+    "state-2013": {
+      "control": "",
+      "dictionary": "76eb13fd07f1da4b058857a7ce4d1975a28bdca8c97d763dc0b999596bcf8329",
+      "header": 1,
+      "master": "b3476e74cf353622bbbb9d57300a7e9a1ab503b7c02b29da57fc5cd2a5fa68c4",
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "031f89712b0b15131e95124e132031dd1903f5f2096d7fcfe02c920f285bfbc0",
+      "raw": "b6c03a2adbd2cbd9faed56fc5e3d6d3d9942b343a2826cd89b12289626765548",
+      "report": "c89d1ce2264a5dc1575b609d935b5b6af1dbc7049def607b58a084d19ce24d56",
+      "rows": 1,
+      "upstream": "4b024669797bae998063642244a11beed70313170485bf1d0c08efefe845c921"
+    },
+    "state-2014": {
+      "control": "",
+      "dictionary": "dc6d49ed959da6295a4e361ed467ae57bcef2edaf72f4bf7213052ed0b95b511",
+      "header": 1,
+      "master": "0655ecd7645e75c908c4858df5422bd284679e6f2dd9a818dad4f3fc74c00980",
+      "parent": "5f0379927629f220f95323a6f04d211232402a16ed8dc011edbd501b3f6a2354",
+      "previous": "3480e9bc6d5998d3252b340351da86a6ec11a12f6a4f7eadcd43cc8ca62ba9d7",
+      "raw": "1f6e2cc988d0b39c4b727e274a9cca4ec1f50fc7d4645a00d412f306910a4e9c",
+      "report": "9841668b55822a3e8487783b068b35f8170809e5882ae57c00cf5d929c9bba58",
+      "rows": 1,
+      "upstream": "62cc6868892c53bd65bb6318f11e399004b39c92f67042649a222846e22e4abd"
+    },
+    "state-2015": {
+      "dictionary": "aec79cc9cb5b7b149b717925f23952fa5c6d6b8f716fb0cc547db601861abb95",
+      "header": 1,
+      "master": "40e56b9661f928a92d3a22c271baaee5cd7013ee83c9076713f8ff0637dc9a4c",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "66f7d184e4ca4b436a18a45e9a599b0ac7290993546601a81083230d79b90317",
+      "raw": "d72095da88d9fa9ca2780d1537b32d7c8e9f477389e29782218768946d118ee7",
+      "rows": 1,
+      "snapshot": {
+        "data": "3d207f1989e5c93256cdeb4ea3ca08a7d298f0d9333ef22661f52ebe4aa5b6f2",
+        "layout": "e351c0524e4c97e511291eec63d045fcfd5726218d8a2790a5b200439386ae08"
+      },
+      "upstream": "881a3524db1fc132bb733ed17a2d04760e70f14e1e3fca8c262e6c766be7d0a3"
+    },
+    "state-2016": {
+      "dictionary": "8f800c90597ad262cb86e373f43e08a99649dc65bf60fa8b4a503ae559c21647",
+      "header": 1,
+      "master": "97e668b228ff265a96fdcb9a3f08ce4d121b3bc808a257c890ce19868e583440",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "7c36ca4d3698811fd3269b14261477bfc9562273f4767aad2f5233df49719e19",
+      "raw": "0a004ae455123427d13739611e5df90769f2c2fd126db62e09e960f2da97e695",
+      "rows": 1,
+      "snapshot": {
+        "data": "8848c3849c033edd21aebd9e8b08bfee884d6dbfbf0f8c68572bde2b0438696c",
+        "layout": "ca33440bdbe0f31d37b9814c53ebef13a07659b7d69955977835ccd9be24d4ff"
+      },
+      "upstream": "ba2474a76742e99755ec4b42d5532fa3d88c11d4baa47290eafd4cf3d3d46109"
+    },
+    "state-2017": {
+      "dictionary": "6dcaae8f2f96e2b3f2bd65f9d5da85cbdc2f43380f22a6f64393bb9a191a461b",
+      "header": 1,
+      "master": "4da38f295366ef6247546ecc632a8f9de7d20e7b095b6728e166157d5ba67a02",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "52ca961be6f25c745952f268ef3daa37a74909090d0d9a9fd7fe1062371bc2bb",
+      "raw": "f3caa4fe829abc502d878f575710232c442411445c4f3e8c511fc22eed89a6cb",
+      "rows": 1,
+      "snapshot": {
+        "data": "acade232fb56a9b0768bcd63817bbf3ddb355fc2363ba36d23d4d7b7516b6e97",
+        "layout": "325068acd21dc5d386f75a99aff531245eff47fb98186d2afe66b314ca5a6791"
+      },
+      "upstream": "154b8271533618de1f2a892a2606e0b14227253dd47e7d91bf4ae6e6f01a5612"
+    },
+    "state-2018": {
+      "dictionary": "d4e28d0fb9a02e0d34acdc5f462d95a14d8527cb6482d2fd315f8993756d4acf",
+      "header": 1,
+      "master": "6538b274b9f549d6d28d3afad0fb7e9b0c871416f939cb88fe1f3ef7de9b9ec6",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "27a5ed8f70489e43694dd185e0d7beb7c0d11593074eac70542f98582e861692",
+      "raw": "70ba84ee9b3b36c5947bebe65d5129371a7e2c6eb73ebc1345e5a61cc520b730",
+      "rows": 1,
+      "snapshot": {
+        "data": "345d263628e6a9eb09e0da6d87d6efaec7c8e25b200f2b51dbe4b9b707a7c9db",
+        "layout": "22e7e6ca93c77371f1f78b69e0d5f013a6a62e949d3c9ec53671790a429385eb"
+      },
+      "upstream": "777e215f6a0bb46a39725d00a23dc2ec1894225dee0090f423fd519e3ca8faab"
+    },
+    "state-2019": {
+      "dictionary": "6fcd92c7658c5cfd7221dec9eb543c54af692c14236a5d96b936f87007dddf9f",
+      "header": 1,
+      "master": "edd1628595649ff2b9947e9fb4ed6b867c84028d58726c226c701188558b8069",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "8515bcd64c824980ee2f0730cffcd3d1a429e198d57507bcbbcf9b1f1f1f8805",
+      "raw": "823065922fb78d44ccecef0e462c5c979231e10b6360a7d07705112be0fd2982",
+      "rows": 1,
+      "snapshot": {
+        "data": "0103907ee3c48c3763789f18baa170ef3669c7f5672af1910c1e8fb16185f655",
+        "layout": "0a0eb13f10cf74d38c26a087346aa7645cf33734d5f1d8804294f642a1e319d0"
+      },
+      "upstream": "0e67b7253138922ca7b13db8205703d56016aa22d5b34947a12958998252b9e4"
+    },
+    "state-2020": {
+      "dictionary": "c921a2afa169a76c380d3906cf6cccf36c0d517de81f2b00271aab66df45217b",
+      "header": 1,
+      "master": "16171e07a742e9122a5cec7f6b76aa17a8b0dae4a148e0cf960ab98eb5bbbfbf",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "acfe034f5c3327eae8816c229a5b44f7241ead935916ceca8d18153547ae11bd",
+      "raw": "da78cae00b3a4fd22896b96513fba354deaf33077ab9198d01746c096d6f02f9",
+      "rows": 1,
+      "snapshot": {
+        "data": "c6078a93fd8ad47d881774dceea6555c86dc62c8162be54f6a32d771ae4e08a2",
+        "layout": "5acb6e0e9a3424074b51bd676af5f4eef74951444644bd789fd8a28b792b6348"
+      },
+      "upstream": "5cd908633b6adafceb1ba5bbf000d5331e63a37b5cb78bdde4f5dac8efaa7977"
+    },
+    "state-2021": {
+      "dictionary": "9aa02b9fef6a645840a2afdb61367065e789079f35dd2c2ad3bc410d688387cc",
+      "header": 1,
+      "master": "b95b4f6ef148fe40ccac15b112691caefd3b6f3b450397067e09059018253372",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "e39fd06ebf55d07c392d7eef7665b25327ba3b31c9a14d860abb8eebbaeac74f",
+      "raw": "b60f3271d5389577b16ec1e53975226a5273dfc5a6d6778e139d4dc8566e7794",
+      "rows": 1,
+      "snapshot": {
+        "data": "04ddd64f21acbc7530a19b5f0e6be3321c17bbf02ad71b36596a8babb645a858",
+        "layout": "5a36fd79c4d09f4a14e7ed02643fd626f16a105412804c75c5d41146d16c9412"
+      },
+      "upstream": "256d43ca502a393d0913e86e9f25d6935e6586ff044a37475e339b037dcfbffb"
+    },
+    "state-2022": {
+      "dictionary": "1490cd9cac59815cecdf5097063b2cc662add78f1bced82203849dc9448db736",
+      "header": 1,
+      "master": "291275d6510c9d6d96ee549bcb3e6d63dd004398e44234739af3f61422ac1814",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "bcd50bad7fc48dc9cc0cc89a85ec3cc12295b8f7e329da86d0d7e9dad8fd36d0",
+      "raw": "d00aa84754265fb9d489224f1d23f62f9c6f482609d544ebd866df6b2acaad10",
+      "rows": 1,
+      "snapshot": {
+        "data": "4e398259e9b9ff4f43866cd6b989bf10672c8012c2d9904dae4dbd7fb2504a74",
+        "layout": "8e75a6b615864445046f5f77cf2b28eb06c2aa1d6b037d10a5828a245c505123"
+      },
+      "upstream": "1f537cab23cac7d86035ed31c395b8162427db85c1d50a4975654c7f3b52be48"
+    },
+    "state-2023": {
+      "dictionary": "0c172eeb4ed76f2f259a051267a6cbc7120286863df15c9dea68439cab58ba5b",
+      "header": 1,
+      "master": "c38d985e15b154e20d2151573f153a75a431fdb23df96a066ecf1eec1d505707",
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "82ba944b7167eb99963af3ab9ea7ca2c86959b12216fb746ae875c52463befc4",
+      "raw": "140841a2a2bc20ee615c7bdf21d92f373552d40182a467a5d6af29e35884d6c2",
+      "rows": 1,
+      "snapshot": {
+        "data": "21c43aff0b869e4a1e96bc8bdda6dec0a46d31ce5029c5783b77cd5603585bd1",
+        "layout": "26c4ffc28c571d7cbf6d224dbf09eac01ddf1ffdcd337190279744d41c8ac5f6"
+      },
+      "upstream": "530b1e5925f8da32bb34169db38c99a369f08f5fea9b43d6f8dccc9eabd7bd66"
+    },
+    "state-2024": {
+      "control": "",
+      "dictionary": "652e742b3a0347253d3de6e77355195661d486d149b7af683a8c6e3dcd2cec97",
+      "header": 2,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "6e9623914a3d5f539b067be823573242e2dbe1e2faa5af4ef6f6217d487d9fce",
+      "raw": "1af89f5e4ad3da1158acf812b7d877c2c58b3758dea4c0fd2198be1e7348e22c",
+      "report": "6324e3d13aaba2e5706eead20945994a411a7f020f8135efd2ca744fc8288ef9",
+      "rows": 1,
+      "upstream": "4d38e272da06c412ef67338b10e660cf0cd35dd0ec5d8c7dbcfae94f31db1c67"
+    },
+    "state-2025": {
+      "control": "",
+      "dictionary": "726d0ab3ba9b3de0a98d12e5ba0664cee459a3c4497f29c43874d746e1482188",
+      "header": 2,
+      "parent": "255eea7fe55b208bae5e9f4a507959754902e6952ed9b0848bc7327b3a4b2795",
+      "previous": "8a16ea2c221f12d20a800d6eed5451a54c9833de5fd0ea5cdbafcb14ffbbda08",
+      "raw": "90c0f40a0e69bb4d76430e3473823b8fa6d1cf52553679e9b8fcc42e5381b99d",
+      "report": "05d8b500dfdbab97e6b5e0dfe13f8458f9d6b7b45df9c4630db79f6498e23606",
+      "rows": 1,
+      "upstream": "987f98f67fd749cc7cd9ce3ae97325f7b2ec60b9983d98880f4e1fd9848a5ddd"
+    }
+  }
+}

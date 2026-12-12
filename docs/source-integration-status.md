@@ -155,6 +155,57 @@ the exact retained publisher footer after the last data row.
 
 ## Historical TAPR student membership
 
+### Following a student group across years
+
+In 0.0.217, each of the state, district and campus membership tables
+includes both published counts and percentages for 2012–13 through
+2024–25. Select only the fields you need. Years identify the spring end
+of each school year. For example, this reads Asian membership in Austin
+ISD from the [TEA TAPR](https://rptsvr1.tea.texas.gov/perfreport/tapr/index.html)
+downloads.
+
+```python
+from teadata.release import current_release
+
+release = current_release()
+trend = release.series(
+    "district_tapr_student_membership",
+    "asian_membership_count", "asian_membership_percent",
+    scope="district", years=tuple(range(2013, 2026)),
+    ids=("227901",),
+)
+trend.to_arrow()
+```
+
+Replace `asian` with `american_indian`, `pacific_islander`,
+`two_or_more_races`, `african_american`, `hispanic`, `white` or
+`eb_students_el`. The first seven race and ethnicity counts partition
+membership. The language group overlaps those groups. Its publisher
+dictionary wording changes from LEP to EL to EB/EL. This describes
+student identification. It does not indicate enrollment in a particular
+bilingual program. Follow the dictionary and glossary for the requested
+year, especially for comparisons spanning changes in identification.
+Use the separate TPRS reports for 2025–26.
+
+The percentages come directly from TEA. A published zero stays zero.
+The reviewed bulk cells all contain numeric tokens. An unexpected
+marker stops admission. State definitions through 2022–23 retain the
+district dictionary text and TEA's instructions for the state prefix.
+The two latest campus files use expanded bulk selections with their own
+source hashes, receipts and physical column positions. Earlier release
+links remain pinned. The 2012–13 and 2013–14 regional tables retain
+their previous fields.
+
+[Reviewed source and evidence identifiers](../teadata/reference_cases/tapr_membership_groups.json)
+cover 130,419 membership records. Verification replays the prior columns
+and original CSV tokens, checks each race and ethnicity partition and
+compares published percentages against counts using TEA's one decimal
+place precision. Exactly halfway cases keep the reported value. Separate
+named report and Snapshot checks cover 106,512 values. Campus and district
+totals reconcile independently with Texas for all eight groups each year.
+
+### Earlier releases
+
 Release 0.0.195 includes 2012–13 and 2013–14 fall membership from the
 TAPR student profiles for Texas, education service centers, districts and
 campuses. The sources report total membership, economically disadvantaged
