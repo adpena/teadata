@@ -1,9 +1,11 @@
 """Detached, metadata-only projections of one pinned release and its changes."""
 from __future__ import annotations
 
+from collections.abc import Generator, Iterable, Iterator
+from itertools import chain, groupby
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
 
-from .dataset_metadata import EditionKey
+from .dataset_metadata import EditionKey, NativeSourceRef
 from .manifest import ContractError
 
 if TYPE_CHECKING:
@@ -68,7 +70,7 @@ def _identity(release: DataRelease) -> ReleaseIdentity:
     return result
 
 
-def _index(rows: list[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
+def _index(rows: Iterable[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
     result = {}
     for row in rows:
         identifier = row[key]
@@ -98,8 +100,54 @@ def _edition(reader: DataRelease, key: EditionKey, include_variables: bool) -> d
     return row
 
 
-def catalog_inventory(release: DataRelease, *, include_variables: bool = False) -> CatalogInventory:
+def iter_catalog_editions(
+    release: DataRelease, *, include_variables: bool = False, dataset: str | None = None, scope: str | None = None,
+) -> Generator[dict[str, Any], None, None]:
     _validate_flag(include_variables)
+    for name, value in (("dataset", dataset), ("scope", scope)):
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{name} must be a nonblank string or None.")
+
+    def selected() -> Iterator[tuple[NativeSourceRef | None, EditionKey]]:
+        if release._v3:
+            for row in release.catalog.editions(dataset=dataset, scope=scope, include_metadata=False):
+                yield None, EditionKey.from_dict({name: row[name] for name in EditionKey.__dataclass_fields__})
+        else:
+            for ref in release.native_sources:
+                for key in ref.editions:
+                    if (dataset is None or key.dataset == dataset) and (scope is None or key.scope == scope):
+                        yield ref, key
+
+    # Check the selection at call time, before opening any metadata.
+    keys = selected()
+    first = next(keys, None)
+    if first is None and (dataset is not None or scope is not None):
+        raise ContractError(f"No native edition matches dataset={dataset!r}, scope={scope!r}. "
+                            "Use release.iter_catalog_editions() to inspect exact names and scopes.")
+
+    def rows() -> Generator[dict[str, Any], None, None]:
+        if first is None:
+            return
+        parent = _reader(release) if include_variables else release
+        for ref, editions in groupby(chain((first,), keys), key=lambda item: item[0]):
+            reader = parent._open_attached_source(ref) if include_variables and ref is not None else parent
+            try:
+                for _, key in editions:
+                    yield _edition(reader, key, include_variables)
+            finally:
+                # The disposable native catalog owns callbacks bound to its
+                # reader. Break the cycle before advancing, including on close.
+                if include_variables:
+                    reader.catalog._column_schema_loader = None
+                    if getattr(reader.catalog, "_v4", False):
+                        reader.catalog._edition_metadata_loader = None
+                del reader
+
+    return rows()
+
+
+def catalog_inventory(release: DataRelease, *, include_variables: bool = False) -> CatalogInventory:
+    editions = iter_catalog_editions(release, include_variables=include_variables)
     base = []
     if not release._v3:
         for name, source in release.catalog.datasets.items():
@@ -112,28 +160,14 @@ def catalog_inventory(release: DataRelease, *, include_variables: bool = False) 
     attachments = [ref.to_dict() for ref in release.native_sources]
     resources = ([ref.to_dict() for ref in release.catalog.edition_metadata_refs()]
                  if getattr(release.catalog, "_v4", False) else [])
-    rows = []
-    if release._v3:
-        keys = [EditionKey.from_dict({name: row[name] for name in EditionKey.__dataclass_fields__})
-                for row in release.catalog.editions(include_metadata=False)]
-        reader = _reader(release) if include_variables else release
-        rows.extend(_edition(reader, key, include_variables) for key in keys)
-    else:
-        for ref in release.native_sources:
-            if include_variables:
-                # One transient parent/child per attachment bounds decoded metadata lifetime.
-                parent = _reader(release)
-                child = parent._native_edition_release(ref.editions[0])
-            else:
-                child = release  # Index projection does not dereference this child.
-            rows.extend(_edition(child, key, include_variables) for key in ref.editions)
-    def ordered(items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+
+    def ordered(items: Iterable[dict[str, Any]], key: str) -> list[dict[str, Any]]:
         return sorted(_index(items, key).values(), key=lambda item: item[key])
 
     return {"schema_version": 1, "release": _identity(release),
         "include_variables": include_variables, "metadata_inspected": include_variables,
         "base_inputs": ordered(base, "dataset"), "attachments": ordered(attachments, "location"),
-        "editions": ordered(rows, "edition_id"), "metadata_resources": ordered(resources, "location"),
+        "editions": ordered(editions, "edition_id"), "metadata_resources": ordered(resources, "location"),
         "limitations": list(_LIMITATIONS)}
 
 

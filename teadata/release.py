@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
 from functools import lru_cache, partial
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -17,7 +17,7 @@ import stat
 import sys
 import tempfile
 from threading import Lock, RLock
-from typing import TYPE_CHECKING, BinaryIO, Literal, overload
+from typing import TYPE_CHECKING, Any, BinaryIO, Literal, overload
 import unicodedata
 from urllib.parse import urljoin
 from urllib.request import urlopen
@@ -553,6 +553,19 @@ class DataRelease:
     def manifest_sha256(self) -> str:
         """SHA-256 of the manifest bytes parsed by this release."""
         return self._manifest_sha256
+
+    def iter_catalog_editions(
+        self, *, include_variables: bool = False, dataset: str | None = None, scope: str | None = None,
+    ) -> Generator[dict[str, Any], None, None]:
+        """Stream detached native edition rows in manifest order without reading observations.
+
+        Exact selectors must match the open index. Only include_variables=True
+        reads additional files, as needed during iteration under the release's
+        offline policy. Close a partially consumed iterator to drop its reader.
+        """
+        from .release_inventory import iter_catalog_editions
+
+        return iter_catalog_editions(self, include_variables=include_variables, dataset=dataset, scope=scope)
 
     def catalog_inventory(self, *, include_variables: bool = False) -> CatalogInventory:
         """Describe this exact release without opening observation leaves.

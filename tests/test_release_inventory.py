@@ -3,6 +3,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+import weakref
 
 import pytest
 
@@ -31,10 +32,14 @@ def test_index_is_detached_complete_and_performs_no_io(tmp_path, monkeypatch, ve
     release = native(tmp_path/"native", version)
     expected = release.catalog_inventory()
     with monkeypatch.context() as guard:
+        guard.setattr(DataRelease, "__init__", lambda *a, **k: pytest.fail("Index reopened a manifest"))
         guard.setattr(Path, "open", lambda *a, **k: pytest.fail("Index opened a file"))
         guard.setattr(DataRelease, "artifact", lambda *a, **k: pytest.fail("Index opened observations"))
         guard.setattr(DataRelease, "_resource_path", lambda *a, **k: pytest.fail("Index opened metadata"))
         assert release.catalog_inventory() == expected
+        assert list(release.iter_catalog_editions()) == list(release.catalog.editions(include_metadata=False))
+        student, = release.iter_catalog_editions(dataset="campus_student", scope="campus")
+        assert student["dataset"] == "campus_student" and student in expected["editions"]
         assert not release.catalog_diff(release)["release_changed"]
     assert len(expected["editions"]) == 2
     assert expected["metadata_inspected"] is False
@@ -62,6 +67,12 @@ def test_variable_mode_preserves_caller_caches_and_field_periods(tmp_path, monke
     monkeypatch.setattr(DataRelease, "_resource_path", resource)
     monkeypatch.setattr(DataRelease, "artifact", lambda *a, **k: pytest.fail("Read observations"))
     result = release.catalog_inventory(include_variables=True)
+    rows = list(release.iter_catalog_editions(include_variables=True, scope="campus"))
+    assert sorted(rows, key=lambda row: row["edition_id"]) == result["editions"]
+    rows[0]["metadata"].clear()
+    rows[0]["variables"][0]["edition"].clear()
+    selected, = release.iter_catalog_editions(include_variables=True, dataset=rows[0]["dataset"])
+    assert selected in result["editions"] and selected != rows[0]
     assert result["metadata_inspected"] is True and calls
     assert vars(release.catalog) == before and not release._column_schema_data
     for row in result["editions"]:
@@ -70,6 +81,112 @@ def test_variable_mode_preserves_caller_caches_and_field_periods(tmp_path, monke
         assert amount["period"]["end_year"] == 2024
         assert amount["support"]["raw"] == "VALUE"
     json.dumps(result, allow_nan=False)
+
+
+def test_stream_filters_before_metadata_and_releases_schema4_caches_before_yield(tmp_path, monkeypatch):
+    from teadata import release_inventory
+
+    release = native(tmp_path / "native")
+    first, second = release.iter_catalog_editions()
+    _, missing = release.catalog.edition_metadata_refs()
+    (release.path.parent / missing.location).unlink()
+    readers = []
+    original = release_inventory._reader
+
+    def open_reader(source):
+        reader = original(source)
+        readers.append(reader)
+        return reader
+
+    monkeypatch.setattr(release_inventory, "_reader", open_reader)
+    stream = release.iter_catalog_editions(include_variables=True)
+    assert not readers
+    row = next(stream)
+    assert row["edition_id"] == first["edition_id"] and row["variables"]
+    reader, = readers
+    assert not reader._column_schema_data and not reader.catalog._edition_views
+    assert not reader.catalog._edition_children and not reader.catalog._edition_buffers
+    stream.close()
+    closed = weakref.ref(readers.pop())
+    del reader
+    assert closed() is None
+    assert list(stream) == []
+    assert list(release.iter_catalog_editions(include_variables=True, dataset=first["dataset"])) == [row]
+    with pytest.raises((ContractError, FileNotFoundError)):
+        next(release.iter_catalog_editions(include_variables=True, dataset=second["dataset"]))
+    failed = readers[-1].catalog
+    assert failed._column_schema_loader is failed._edition_metadata_loader is None
+
+
+def test_stream_uses_each_composed_owner_once_and_skips_unselected_attachments(tmp_path, selected_catalog, monkeypatch):
+    from teadata import release as transport
+
+    child = native(tmp_path / "native")
+    core = attach_observation_child(selected_catalog, child, analytical=True)
+    extra = DataRelease(make_edition_fixture(core.path.parent, families=("other",), normalized=True)["root"], offline=True)
+    descriptor = {"schema_version": 5, "core": {"location": core.path.name, "manifest_sha256": core.manifest_sha256},
+                  "native_sources": [extra.native_source_ref(location=extra.path.name).to_dict()]}
+    path = core.path.with_name("composed.json")
+    raw = canonical_json(descriptor).encode()
+    path.write_bytes(raw)
+    release = DataRelease(path, expected_sha256=sha256(raw).hexdigest(), offline=True)
+    calls = []
+    original = transport._open_native_source
+    readers = []
+
+    def open_source(ref, parent, **kwargs):
+        assert kwargs["offline"] is True
+        assert all(reader() is None for reader in readers)
+        calls.append((ref.location, parent))
+        reader = original(ref, parent, **kwargs)
+        readers.append(weakref.ref(reader))
+        return reader
+
+    monkeypatch.setattr(transport, "_open_native_source", open_source)
+    monkeypatch.setattr(DataRelease, "artifact", lambda *a, **k: pytest.fail("Read observations"))
+    index = list(release.iter_catalog_editions())
+    assert [row["edition_id"] for row in index] == [key.identity for ref in release.native_sources for key in ref.editions]
+    stream = release.iter_catalog_editions(include_variables=True)
+    assert not calls
+    first = next(stream)
+    assert calls == [(child.path.name, core.path)]
+    rows = [first, *stream]
+    assert all(reader() is None for reader in readers)
+    assert calls == [(child.path.name, core.path), (extra.path.name, path)]
+    assert [row["edition_id"] for row in rows] == [row["edition_id"] for row in index]
+    assert sorted(rows, key=lambda row: row["edition_id"]) == release.catalog_inventory(include_variables=True)["editions"]
+
+    calls.clear()
+    child.path.unlink()
+    assert list(release.iter_catalog_editions(dataset="campus_other", include_variables=True)) == rows[-1:]
+    assert calls == [(extra.path.name, path)]
+    with pytest.raises((ContractError, FileNotFoundError)):
+        next(release.iter_catalog_editions(include_variables=True))
+
+
+def test_stream_rechecks_root_pin_at_first_metadata_read(tmp_path, selected_catalog):
+    parent = attach_observation_child(selected_catalog, native(tmp_path / "native"))
+    stream = parent.iter_catalog_editions(include_variables=True)
+    parent.path.write_bytes(parent.path.read_bytes() + b"\n")
+    assert len(list(parent.iter_catalog_editions())) == 2
+    with pytest.raises(ContractError, match="trusted pin"):
+        next(stream)
+
+
+def test_stream_rejects_invalid_or_unmatched_selectors_immediately_without_io(tmp_path, selected_catalog, monkeypatch):
+    child = native(tmp_path / "native")
+    parent = attach_observation_child(selected_catalog, child)
+    monkeypatch.setattr(DataRelease, "__init__", lambda *a, **k: pytest.fail("Reopened a manifest"))
+    monkeypatch.setattr(DataRelease, "_resource_path", lambda *a, **k: pytest.fail("Opened metadata"))
+    for release in (child, parent):
+        for invalid in ("", "  ", 0, False, []):
+            with pytest.raises(ValueError, match="dataset"):
+                release.iter_catalog_editions(dataset=invalid)
+            with pytest.raises(ValueError, match="scope"):
+                release.iter_catalog_editions(scope=invalid)
+        for options in ({"dataset": "Campus_student"}, {"scope": "district"}, {"dataset": "campus_staff", "scope": "campus "}):
+            with pytest.raises(ContractError, match="No native edition.*iter_catalog_editions"):
+                release.iter_catalog_editions(include_variables=True, **options)
 
 
 def test_same_edition_metadata_revision_is_visible_without_inventing_years(tmp_path):
@@ -150,6 +267,8 @@ def test_variable_mode_refuses_missing_or_changed_metadata(tmp_path):
 @pytest.mark.parametrize("flag", ["false", "true", 0, 1, None])
 def test_invalid_options_are_explicit_before_io(tmp_path, flag):
     release = native(tmp_path/"native")
+    with pytest.raises(TypeError, match="True or False"):
+        release.iter_catalog_editions(include_variables=flag)
     with pytest.raises(TypeError, match="True or False"):
         release.catalog_inventory(include_variables=flag)
     with pytest.raises(TypeError, match="True or False"):

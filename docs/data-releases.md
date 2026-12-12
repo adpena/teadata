@@ -1640,8 +1640,8 @@ network fallback.
 The application requires the coordinated library version, schema migrations, and release manifest. Publish and pin those together before deployment. Never merge the app against an older library tag. Preserve the previous deployed code and data bundle for rollback. The migration's missing joins, unreviewed documentation, unknown original download dates, and incomplete upstream lineage must remain visible; they prevent claiming this baseline has completed researcher-grade dataset certification.
 # Catalog inspection and comparison
 
-The following methods are introduced in software v0.0.156; they are not in the
-v0.0.155 wheel. The immutable data release can remain v0.0.155. Open exact pinned releases, then
+Software v0.0.156 introduced `catalog_inventory()` and `catalog_diff()`.
+The immutable data release can remain v0.0.155. Open exact pinned releases, then
 inspect or compare their existing catalog without creating an engine:
 
 ```python
@@ -1669,6 +1669,41 @@ or a snapshot. Temporary readers bound the lifetime of decoded catalog metadata;
 they do not fill or clear the caller's caches. Returned metadata still occupies
 memory proportional to the requested result. Legacy scalar base inputs do not
 provide a complete native variable index through this method.
+
+## Stream native editions
+
+Use `iter_catalog_editions()` to process the same detached native edition
+rows one at a time. The iterator follows the standalone manifest's edition
+order or the entity release's attachment and edition order. The full
+inventory sorts by `edition_id` and also includes legacy base inputs,
+attachment descriptors and resource lists.
+
+```python
+from contextlib import closing
+
+with closing(after.iter_catalog_editions(
+    dataset="campus_tapr_dropout_attendance", scope="campus", include_variables=True
+)) as editions:
+    for row in editions:
+        print(row["edition_id"], row["edition"], len(row["variables"]))
+```
+
+Both filters are optional and match exact, case-sensitive strings. An
+explicit selection with no match raises `ContractError` at call time. Use
+`after.iter_catalog_editions()` without arguments to find available pairs
+without opening files. A release with no native editions yields no rows
+when unfiltered.
+
+Variable mode reopens the pinned root on first use and opens only matching
+attachments as you iterate. A schema 4 edition can require metadata from
+other editions in the same source to validate dependencies. The reader
+clears those decoded views before yielding each row. Schema 3 can retain
+decoded metadata for the current attachment or standalone source. Use
+`closing` when stopping early to release the iterator's references. Each
+row you keep still occupies memory. A later metadata error stops iteration,
+so exhaust the iterator before claiming complete coverage.
+
+## Interpret inventory and comparison results
 
 `metadata_inspected=False` means semantic metadata was not inspected, including
 metadata inside attachments. An empty index diff does not prove its equality,

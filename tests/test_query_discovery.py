@@ -79,8 +79,10 @@ def test_series_discovery_matches_the_release_method_signature():
     arguments = method["arguments"]
     parameters = tuple(signature(DataRelease.series).parameters.values())[1:]
     assert [item["name"] for item in arguments] == [parameter.name for parameter in parameters]
-    kinds = {Parameter.POSITIONAL_OR_KEYWORD: "positional", Parameter.VAR_POSITIONAL: "varargs",
-             Parameter.KEYWORD_ONLY: "keyword_only"}
+    kinds: dict[int, str] = {
+        Parameter.POSITIONAL_OR_KEYWORD: "positional", Parameter.VAR_POSITIONAL: "varargs",
+        Parameter.KEYWORD_ONLY: "keyword_only",
+    }
     for item, parameter in zip(arguments, parameters, strict=True):
         assert item["kind"] == kinds[parameter.kind]
         assert item["optional"] is (parameter.default is not Parameter.empty)
@@ -125,15 +127,20 @@ def test_catalog_discovery_matches_public_method_signatures():
     from teadata.release import DataRelease
 
     methods = {item["name"]: item for item in describe_operators()["release_methods"]}
-    for name in ("catalog_inventory", "catalog_diff"):
+    for name in ("iter_catalog_editions", "catalog_inventory", "catalog_diff"):
         contract = methods[name]
         params = list(signature(getattr(DataRelease, name)).parameters.values())[1:]
         assert [item["name"] for item in contract["arguments"]] == [item.name for item in params]
         for declared, parameter in zip(contract["arguments"], params, strict=True):
             assert declared["kind"] == ("keyword_only" if parameter.kind is Parameter.KEYWORD_ONLY else "positional")
             assert declared["optional"] is (parameter.default is not Parameter.empty)
-        flag = contract["arguments"][-1]
-        assert flag["name"] == "include_variables" and flag["default"] is False
+            if declared["optional"]:
+                assert declared["default"] is parameter.default
+        flag, = (arg for arg in contract["arguments"] if arg["name"] == "include_variables")
+        assert flag["default"] is False
+    stream = methods["iter_catalog_editions"]
+    assert stream["result"] == "Generator[dict, None, None]" and stream["result_methods"] == ["close"]
+    assert [arg["name"] for arg in stream["arguments"] if arg["nullable"]] == ["dataset", "scope"]
 
 
 def test_discovery_fresh_import_does_not_load_release_or_read_data():

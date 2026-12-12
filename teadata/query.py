@@ -97,7 +97,7 @@ class _ReleaseMethod(TypedDict):
     receiver: Literal["DataRelease"]
     description: str
     arguments: list[_MethodArgument]
-    result: Literal["ObservationSeries", "NativeSourceRef", "CatalogInventory", "CatalogDiff"]
+    result: Literal["ObservationSeries", "NativeSourceRef", "Generator[dict, None, None]", "CatalogInventory", "CatalogDiff"]
     result_methods: list[str]
     result_operations: list[_SeriesMethod]
     discovery: list[str]
@@ -1137,6 +1137,22 @@ _RELEASE_METHODS: list[_ReleaseMethod] = [{
     "result_methods": ["to_dict"],
     "result_operations": [],
     "discovery": ["catalog.editions"],
+}, {
+    "name": "iter_catalog_editions",
+    "receiver": "DataRelease",
+    "description": "Stream detached native editions in manifest order without reading observations. "
+                   "Explicit selectors must match the open index.",
+    "arguments": [
+        {"kind": "keyword_only", **_argument("include_variables", "boolean", default=False,
+            description="True reads verified metadata as needed under the release's offline policy.")},
+        {"kind": "keyword_only", **_argument("dataset", "string", default=None, nullable=True,
+            description="Exact native dataset name.")},
+        {"kind": "keyword_only", **_argument("scope", "string", default=None, nullable=True,
+            description="Exact publisher scope.")},
+    ],
+    "result": "Generator[dict, None, None]",
+    "result_methods": ["close"], "result_operations": [],
+    "discovery": ["catalog_inventory", "release.native_sources", "catalog.editions"],
 }, {
     "name": "catalog_inventory",
     "receiver": "DataRelease",

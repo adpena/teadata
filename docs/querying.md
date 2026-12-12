@@ -106,8 +106,11 @@ selected release.
 
 ### Find dictionaries and methods for a data point
 
-For a quick inventory, use `release.catalog_inventory()`. Narrow field
-discovery by dataset and geography through `release.catalog.variables()`.
+For a quick inventory, use `release.catalog_inventory()`. To
+[stream native editions](data-releases.md#stream-native-editions) across
+attachments, use `release.iter_catalog_editions(dataset=dataset, scope=scope)`.
+Add `include_variables=True` to read verified field metadata as you iterate.
+Standalone native catalogs also support `release.catalog.variables()`.
 To find documentation for an actual result, select the measure and school
 year first. The selection’s provenance identifies the exact publisher
 edition and its references without reading observation rows.
