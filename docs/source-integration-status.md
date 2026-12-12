@@ -1,20 +1,29 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.217**. This is a
+The packaged selector identifies **normal data release 0.0.218**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.217.json), generated from
-the composed 0.0.217 manifest and current source configuration on December 11,
+The [machine inventory](source-integration-status-0.0.218.json), generated from
+the composed 0.0.218 manifest and current source configuration on December 11,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 125 native attachments covering 91 dataset IDs and
-869 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 126 native attachments covering 92 dataset IDs and
+882 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `1c7b60a5f0c09d29e0d0c4895fb7f3041484a1a0f788e8c5cb4916dd13568dec`.
+- Manifest: `27910001b0063fc2ff806fb441fd6d26dc769bbcf3e282051b9205d71c30230b`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Release 0.0.218 adds 13 direct Texas Line 1 refined average daily attendance
+observations from the archived Final Statewide Summary of Finances, covering
+school years 2012–13 through 2024–25. The series retains each Final run and
+source cell at the report's three-decimal precision. All 125 attachments from
+0.0.217 retain their source identities, including the separately published
+Near Final and local education agency editions.
+[Methods and source coverage](attendance-sources.md#historical-final-statewide-funding-attendance) ·
+[Previous inventory](source-integration-status-0.0.217.json)
 
 Release 0.0.217 adds [eight historical membership groups](#following-a-student-group-across-years)
 to 39 TAPR editions. One attachment supersedes four while preserving their
