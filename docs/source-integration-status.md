@@ -1,20 +1,26 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.216**. This is a
+The packaged selector identifies **normal data release 0.0.217**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.216.json), generated from
-the composed 0.0.216 manifest and current source configuration on December 11,
+The [machine inventory](source-integration-status-0.0.217.json), generated from
+the composed 0.0.217 manifest and current source configuration on December 11,
 2026, records
 128 registered IDs, 341 configured editions,
-13 base inputs and 128 native attachments covering 91 dataset IDs and
+13 base inputs and 125 native attachments covering 91 dataset IDs and
 869 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `ceb77583833586206f5ba5a9fe6243ad0d21660584c56b726baf1355198833a3`.
+- Manifest: `1c7b60a5f0c09d29e0d0c4895fb7f3041484a1a0f788e8c5cb4916dd13568dec`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Release 0.0.217 adds [eight historical membership groups](#following-a-student-group-across-years)
+to 39 TAPR editions. One attachment supersedes four while preserving their
+41 editions, including two unchanged regional tables. The other 124
+attachments retain their source hashes.
+[Previous inventory](source-integration-status-0.0.216.json)
 
 Release 0.0.216 adds six PEIMS campus ethnicity editions covering 52,040
 campus and year pairs. [Previous inventory](source-integration-status-0.0.215.json)
