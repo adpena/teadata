@@ -44,7 +44,7 @@ RATE_LIMIT_COOLDOWN = 300.0
 PARALLEL_DRAIN_RESERVATION = 300.0
 MAX_ATTEMPTS = 3
 MAX_JOBS = 2
-_THROTTLED = frozenset({429, 503})
+_BROKER_STOPS = frozenset({403, 429, 503})
 RECIPE = "tprs-student-campus-2026"
 _WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 _LONG_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -263,8 +263,8 @@ def _retry_policy(error: Exception, not_before: float, fallback_wait: float) -> 
             values = (headers["Retry-After"],)
         else:
             values = ()
-    throttled = error.code in _THROTTLED
-    if not throttled and not (retryable and values):
+    broker_stop = error.code in _BROKER_STOPS
+    if not broker_stop and not (retryable and values):
         return _RetryDecision(status, retryable, not_before)
     now = time.time()
     fallback = max(not_before, now + fallback_wait)
@@ -272,13 +272,17 @@ def _retry_policy(error: Exception, not_before: float, fallback_wait: float) -> 
         return _RetryDecision(status, False, fallback, "local_fallback")
     if len(values) == 1:
         try:
-            deadline = max(not_before, _cooldown(values[0], now, minimum_wait=0.0))
+            advertised = _cooldown(values[0], now, minimum_wait=0.0)
         except ContractError:
             pass
         else:
-            return _RetryDecision(status if throttled else "retry_after", False,
-                                  deadline, "publisher", values[0].strip())
-    return _RetryDecision("invalid_retry_after", False, fallback, "invalid_publisher_header",
+            # A short Retry-After cannot shorten the local hold on a refusal.
+            if error.code == 403 and advertised < now + fallback_wait:
+                return _RetryDecision(status, False, fallback, "local_fallback", values[0].strip())
+            return _RetryDecision(status if broker_stop else "retry_after", False,
+                                  max(not_before, advertised), "publisher", values[0].strip())
+    return _RetryDecision(status if error.code == 403 else "invalid_retry_after",
+                          False, fallback, "invalid_publisher_header",
                           rejected_headers=tuple(value[:128] for value in values[:4]))
 
 
@@ -338,7 +342,7 @@ def _download_reports(store: ProvenanceStore, pace: Path, roster_receipt: str, i
         except CancelledError:
             return None
         except HTTPError as error:
-            if error.code in _THROTTLED or (
+            if error.code in _BROKER_STOPS or (
                 is_transient_transport_failure(error) and error.headers and "Retry-After" in error.headers
             ):
                 with start_gate:
@@ -542,7 +546,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="Maximum regional requests, including zero for offline coverage")
     parser.add_argument("--interval", type=float)
     parser.add_argument("--jobs", choices=(1, 2), type=int, help="Maximum requests in flight, with shared pacing")
-    parser.add_argument("--throttle-fallback", type=float, help="Wait after throttling without a valid Retry-After")
+    parser.add_argument("--throttle-fallback", type=float, help="Minimum wait after HTTP 403 or fallback after throttling without a valid Retry-After")
     parser.add_argument("--intake", type=Path, help="Seal a compatible intake only when the exact roster is complete")
     parser.add_argument("--prefer", action="append", default=[], metavar="CAMPUS=RECEIPT")
     args = parser.parse_args()

@@ -585,11 +585,26 @@ Rate tokens, disclosure status and publisher report coordinates remain
 attached to the observed measurement. The newer measurement row and the
 G/T column are outside this qualification.
 
-On December 8, the public 2024–25 TAPR campus bulk menu still offered
-only the 2023–24 measurement field. TEA lists December 17, 2026 for the
-2025–26 TAPR and the standalone TPRS attendance release. Verify both
-supplied measurement periods, roster coverage and year-specific
-definitions before normal release composition. [TEA publishing schedule](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/texas-performance-reporting-system)
+On December 11, 2026 the latest public campus TAPR bulk edition was still
+2024–25, with attendance measured in 2023–24. The [TPRS release schedule](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/texas-performance-reporting-system)
+lists both TPRS attendance and chronic absenteeism and the 2025–26 TAPR
+for December 17. Check the measurement year, grade coverage and roster in
+the actual downloads before using them.
+
+The [2026 School Report Card for 057803008](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&lev=C&namenum=057803008&id=057803008&prgopt=reports%2Fsrc%2Fsrc.sas)
+reports **2024–25** attendance of 93.1% for the campus, 93.5% for the
+district and 93.9% for Texas. The [definitions](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/school-report-card-definitions-2026.pdf#page=2)
+specify grades 1–12. This is a check on one report and provides no
+2025–26 attendance measurement.
+
+An HTTP 403 during campus acquisition indicates a refused request. Keep
+that attempt distinct from a publisher report explicitly stating that no
+data are available. The broker stops new requests, drains outstanding
+requests and saves a deadline shared across regions in the same store.
+A refusal waits at least the configured fallback and honors any longer
+valid Retry-After. If deadline persistence fails, stop and check the
+store before resuming. Only the prelaunch reservation may have survived.
+
 ### Historical Final statewide funding attendance
 
 The Final Statewide Summary of Finances archives provide direct Texas Line 1

@@ -89,6 +89,36 @@ def test_rate_limit_persists_across_region_and_process_boundaries(tmp_path, monk
     assert later["stop"] == "cooldown" and later["requested"] == 0 and calls == [1]
 
 
+@pytest.mark.parametrize("header,source,expected", [
+    (None, "local_fallback", 1040),
+    ("0", "local_fallback", 1040),
+    ("15", "local_fallback", 1040),
+    ("900", "publisher", 1900),
+    ("invalid", "invalid_publisher_header", 1040),
+])
+def test_refusal_holds_other_campuses_and_regions(tmp_path, monkeypatch, header, source, expected):
+    monkeypatch.setattr(campus, "campus_roster", lambda *args: ("001901001", "001901002"))
+    monkeypatch.setattr(campus, "time", type("Clock", (), {"time": staticmethod(lambda: 1000.0)}))
+    calls = []
+
+    def refuse(*args, **kwargs):
+        calls.append(1)
+        raise HTTPError(campus.BROKER, 403, "Forbidden", {} if header is None else {"Retry-After": header}, None)
+
+    _mock_request(monkeypatch, refuse)
+    result = campus.acquire_region(ProvenanceStore(tmp_path), "01", "a" * 64, limit=2, fallback_wait=40)
+    assert result["stop"] == "HTTP 403" and result["requested"] == 1
+    attempt = result["attempts"]["001901001"]
+    assert attempt["status"] == "HTTP 403" and attempt["attempts"] == 1
+    assert attempt["backpressure"] == {
+        "source": source, "retry_after": None if header == "invalid" else header,
+        **({"rejected_headers": [header]} if header == "invalid" else {}),
+    }
+    assert json.loads((tmp_path / "tprs-campus-broker-pace.json").read_bytes()) == {"not_before": expected}
+    later = campus.acquire_region(ProvenanceStore(tmp_path), "02", "b" * 64)
+    assert later["stop"] == "cooldown" and later["requested"] == 0 and calls == [1]
+
+
 def test_duplicate_retry_after_uses_local_fallback(monkeypatch):
     monkeypatch.setattr(campus.time, "time", lambda: 1000.0)
     headers = Message()
@@ -253,8 +283,10 @@ def test_transient_attempts_use_one_pace_and_request_budget(tmp_path, monkeypatc
     assert result["stop"] == (None if succeeds else status)
 
 
-@pytest.mark.parametrize("corrupt_receipt", [False, True])
-def test_two_in_flight_drain_throttles_and_keep_the_later_deadline(tmp_path, monkeypatch, corrupt_receipt):
+@pytest.mark.parametrize("first_status,second_code", [
+    ("invalid_retry_after", 503), ("report_hold", 503), ("HTTP 503", 403),
+])
+def test_two_in_flight_drain_throttles_and_keep_the_later_deadline(tmp_path, monkeypatch, first_status, second_code):
     store = ProvenanceStore(tmp_path)
     first, second, third = ("001901001", "001901002", "001901003")
     monkeypatch.setattr(campus, "campus_roster", lambda *args: (first, second, third))
@@ -273,18 +305,23 @@ def test_two_in_flight_drain_throttles_and_keep_the_later_deadline(tmp_path, mon
         calls.append((identifier, time.monotonic()))
         if identifier == first:
             assert second_started.wait(3)
-            if corrupt_receipt:
+            if first_status == "HTTP 503":
+                longer_deadline.append(time.time() + 900)
+                raise HTTPError(campus.BROKER, 503, "Limited", {"Retry-After": "900"}, None)
+            if first_status == "report_hold":
                 return SimpleNamespace(record_id="a" * 64)
             raise HTTPError(campus.BROKER, 429, "Limited", {"Retry-After": "invalid"}, None)
         assert identifier == second
         second_started.set()
         assert first_handled.wait(3)
+        if second_code == 403:
+            raise HTTPError(campus.BROKER, 403, "Forbidden", {"Retry-After": "1"}, None)
         longer_deadline.append(time.time() + 900)
         raise HTTPError(campus.BROKER, 503, "Limited", {"Retry-After": "900"}, None)
 
     def apply_policy(*args):
         result = original_policy(*args)
-        if result.status == "invalid_retry_after":
+        if result.status == first_status:
             first_handled.set()
         return result
 
@@ -298,8 +335,9 @@ def test_two_in_flight_drain_throttles_and_keep_the_later_deadline(tmp_path, mon
     result = campus.acquire_region(store, "01", "c" * 64, jobs=2, limit=3, interval=0.01)
     assert [identifier for identifier, _ in calls] == [first, second]
     assert calls[1][1] - calls[0][1] >= 0.009
-    assert result["requested"] == 2 and result["stop"] == ("report_hold" if corrupt_receipt else "invalid_retry_after")
-    assert result["attempts"][second]["status"] == "HTTP 503"
+    assert result["requested"] == 2 and result["stop"] in {first_status, f"HTTP {second_code}"}
+    assert result["attempts"][first]["status"] == first_status
+    assert result["attempts"][second]["status"] == f"HTTP {second_code}"
     pace = json.loads((tmp_path / "tprs-campus-broker-pace.json").read_bytes())
     assert pace["not_before"] >= longer_deadline[0]
     later = campus.acquire_region(store, "01", "c" * 64, jobs=2)
@@ -349,7 +387,10 @@ def test_short_retry_after_preserves_parallel_reservation_until_drain(tmp_path, 
 
 
 @pytest.mark.parametrize("fail_first_response_write", [False, True])
-def test_interrupt_drains_started_request_and_persists_its_throttle(tmp_path, monkeypatch, fail_first_response_write):
+@pytest.mark.parametrize("code", [429, 403])
+def test_interrupt_drains_started_request_and_persists_its_throttle(
+    tmp_path, monkeypatch, fail_first_response_write, code,
+):
     store = ProvenanceStore(tmp_path)
     first, second = "001901001", "001901002"
     monkeypatch.setattr(campus, "campus_roster", lambda *args: (first, second))
@@ -361,7 +402,7 @@ def test_interrupt_drains_started_request_and_persists_its_throttle(tmp_path, mo
         calls.append(dict(kwargs["fields"])["id"])
         assert interrupt.wait(3)
         deadline.append(time.time() + 900)
-        raise HTTPError(campus.BROKER, 429, "Limited", {"Retry-After": "900"}, None)
+        raise HTTPError(campus.BROKER, code, "Limited", {"Retry-After": "900"}, None)
 
     def wait_for_result(*args, **kwargs):
         interrupt.set()
