@@ -7,8 +7,9 @@ report and roster review. They never fill missing or masked PEIMS cells.
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterator
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP, localcontext
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -22,6 +23,18 @@ from .teadata_config import load_config
 
 _CODES = ("CPNTALLC", *(f"CPNT{group}{unit}" for group in
                        ("RSK", "DSL", "FOS", "GIF", "HOM", "MLC", "504", "TT1") for unit in "CP"))
+
+def _inventory(year: int) -> frozenset[str]:
+    """All CPNT fields in each pinned STUD edition, including unpaired denominators."""
+    groups = ("GEE GPK GKN G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 "
+              "BLA HIS WHI IND ASI PCI TWO FEM MAL ECO NED LEP IMM MIG BIL SPE").split()
+    groups.extend(["ALL"] if year <= 2023 else ["GP3", "GP4"])
+    codes = set(_CODES)
+    codes.update(f"CPNT{group}{unit}" for group in groups for unit in "CP")
+    if year == 2020:
+        codes.update(("CPNTG9XC", "CPNTVHSC", "CPNTVHSP"))
+    return frozenset(codes)
+
 
 # Earlier STUD dictionaries are retained separately from the CSV acquisitions.
 _LEGACY_DICTIONARIES = {
@@ -98,7 +111,15 @@ class EnrollmentScreen:
     rows: tuple[CampusEnrollment, ...]
 
 
-def _descriptions(year: int, raw: bytes) -> dict[str, str]:
+@dataclass(frozen=True, slots=True)
+class EnrollmentAudit:
+    source: EnrollmentSource
+    fields: tuple[EnrollmentField, ...]
+    numeric_cells: int
+    vhs_missing_dots: int
+
+
+def _descriptions(year: int, raw: bytes, codes: frozenset[str]) -> dict[str, str]:
     if year <= 2023:
         entries = [(r[0], r[1], r[3]) for r in _Rows(raw.decode("cp1252")).rows if len(r) == 4]
     else:
@@ -107,7 +128,7 @@ def _descriptions(year: int, raw: bytes) -> dict[str, str]:
     result = {}
     period = f"{year - 1}-{year % 100:02d}" if year in (2021, 2023) else str(year)
     for code, kind, label in entries:
-        if code not in _CODES:
+        if code not in codes:
             continue
         unit = "count" if code.endswith("C") else "percent"
         if (code in result or kind != ("Numeric" if year <= 2023 else "Number")
@@ -115,8 +136,12 @@ def _descriptions(year: int, raw: bytes) -> dict[str, str]:
                 or not label.lower().endswith(f" {unit}")):
             raise ContractError(f"Ambiguous or invalid TAPR {year} dictionary entry for {code}")
         result[code] = label
-    if set(result) != set(_CODES):
+    if result.keys() != codes:
         raise ContractError(f"Incomplete TAPR {year} campus enrollment dictionary")
+    for code, label in result.items():
+        if code.endswith("P") and (label.casefold().rsplit(" ", 1)[0] !=
+                                   result[code[:-1] + "C"].casefold().rsplit(" ", 1)[0]):
+            raise ContractError(f"Mismatched TAPR {year} dictionary pair for {code}")
     return result
 
 
@@ -130,35 +155,49 @@ def _cell(field: EnrollmentField, raw: str, line: int) -> EnrollmentCell:
     raise ContractError(f"Unexpected TAPR {field.code} token at line {line}: {raw!r}")
 
 
+def _tenths(value: int | Decimal) -> int:
+    numerator, denominator = value.as_integer_ratio()
+    return numerator * 10 // denominator
+
+
 def _check_ratios(cells: tuple[EnrollmentCell, ...], line: int) -> None:
     # Test internal arithmetic only. Retain the original publisher percentages.
     values = {cell.field.code: cell.value for cell in cells}
     total = values["CPNTALLC"]
     if not total:
         raise ContractError(f"Zero TAPR enrollment denominator at line {line}")
-    with localcontext() as context:
-        context.prec = 28
-        for code, percent in values.items():
-            if not code.endswith("P"):
-                continue
-            count = values[code[:-1] + "C"]
-            if count > total:
-                raise ContractError(f"TAPR {code} count exceeds enrollment at line {line}")
-            expected = (Decimal(count * 100) / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-            if expected != percent:
-                raise ContractError(f"Inconsistent TAPR {code} percentage at line {line}")
+    if "CPNTG9XC" in values:
+        grades = values["CPNTG9XC"]
+        if grades > total or grades != sum(values[f"CPNTG{i:02}C"] for i in range(9, 13)):
+            raise ContractError(f"Inconsistent TAPR grades 9–12 at line {line}")
+        if not grades and (values["CPNTVHSC"] or "CPNTVHSP" in values):
+            raise ContractError(f"Expected zero CPNTVHSC and missing CPNTVHSP at line {line}")
+    for code, percent in values.items():
+        if not code.endswith("P"):
+            continue
+        count = values[code[:-1] + "C"]
+        denominator = values["CPNTG9XC"] if code == "CPNTVHSP" else total
+        if count > denominator:
+            raise ContractError(f"TAPR {code} count exceeds enrollment at line {line}")
+        # Half-up in integer tenths of a percent, independent of decimal context.
+        if (int(count) * 2000 + int(denominator)) // (2 * int(denominator)) != _tenths(percent):
+            raise ContractError(f"Inconsistent TAPR {code} percentage at line {line}")
+    if "CPNTG9XC" in values and values["CPNTG9XC"] and "CPNTVHSP" not in values:
+        raise ContractError(f"Unexpected missing CPNTVHSP at line {line}")
 
 
-def _screen(source: EnrollmentSource, path: Path, dictionary: bytes) -> EnrollmentScreen:
-    descriptions = _descriptions(source.year, dictionary)
-    rows = []
+def _rows(source: EnrollmentSource, path: Path, dictionary: bytes, *,
+          complete: bool) -> Iterator[tuple[tuple[EnrollmentField, ...], CampusEnrollment]]:
+    codes = _inventory(source.year) if complete else frozenset(_CODES)
+    descriptions = _descriptions(source.year, dictionary, codes)
     seen = set()
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream, strict=True)
         labels = next(reader, []) if source.year >= 2024 else None
         header = next(reader, [])
         if (header[:1] != ["CAMPUS"] or len(set(header)) != len(header)
-                or not set(_CODES).issubset(header) or (labels is not None and len(labels) != len(header))):
+                or (complete and {c for c in header if c.startswith("CPNT")} != codes)
+                or not codes.issubset(header) or (labels is not None and len(labels) != len(header))):
             raise ContractError("Invalid TAPR campus enrollment header")
         fields = tuple(EnrollmentField(code, i + 1, descriptions[code], labels[i] if labels else None,
                                        "count" if code.endswith("C") else "percent")
@@ -171,12 +210,16 @@ def _screen(source: EnrollmentSource, path: Path, dictionary: bytes) -> Enrollme
             if key is None or key in seen:
                 raise ContractError(f"Missing or duplicate TAPR campus at line {line}")
             seen.add(key)
-            cells = tuple(_cell(field, row[field.column - 1], line) for field in fields)
+            cells = tuple(_cell(field, row[field.column - 1], line) for field in fields
+                          if not (field.code == "CPNTVHSP" and row[field.column - 1] == "."))
             _check_ratios(cells, line)
-            rows.append(CampusEnrollment(key.removeprefix("'"), row[0], line, cells))
-    if len(rows) != source.campuses:
+            yield fields, CampusEnrollment(key.removeprefix("'"), row[0], line, cells)
+    if len(seen) != source.campuses:
         raise ContractError(f"Unexpected TAPR {source.year} campus count")
-    return EnrollmentScreen(source, tuple(rows))
+
+
+def _screen(source: EnrollmentSource, path: Path, dictionary: bytes) -> EnrollmentScreen:
+    return EnrollmentScreen(source, tuple(row for _, row in _rows(source, path, dictionary, complete=False)))
 
 
 def screen_campus_enrollment(year: int, *, data: ProvenanceStore, dictionaries: ProvenanceStore) -> EnrollmentScreen:
@@ -191,9 +234,29 @@ def screen_campus_enrollment(year: int, *, data: ProvenanceStore, dictionaries: 
     tests internal consistency only. It cannot establish the population,
     official denominator, or comparability to another series.
     """
+    return _screen(*_inputs(year, data, dictionaries))
+
+
+def _inputs(year: int, data: ProvenanceStore, dictionaries: ProvenanceStore) -> tuple[EnrollmentSource, Path, bytes]:
     source = _source(year)
     path = _input(data, source.csv_receipt, year)
     dictionary = _input(dictionaries, source.dictionary_receipt, year)
     if (path.name, dictionary.name) != (source.csv_sha256, source.dictionary_sha256):
         raise ContractError(f"Unexpected TAPR {year} campus enrollment source revision")
-    return _screen(source, path, dictionary.read_bytes())
+    return source, path, dictionary.read_bytes()
+
+
+def audit_campus_enrollment(year: int, *, data: ProvenanceStore, dictionaries: ProvenanceStore) -> EnrollmentAudit:
+    """Check every historical CPNT pair in one pass without retaining campus rows.
+
+    The 2019–20 grades 9–12 career education percentage uses CPNTG9XC.
+    Count its literal dots separately. Return only after full roster validation.
+    This offline diagnostic confers no release or cross-series approval.
+    """
+    source, path, dictionary = _inputs(year, data, dictionaries)
+    numeric = dots = 0
+    fields: tuple[EnrollmentField, ...] = ()
+    for fields, row in _rows(source, path, dictionary, complete=True):
+        numeric += len(row.cells)
+        dots += len(fields) - len(row.cells)
+    return EnrollmentAudit(source, fields, numeric, dots)

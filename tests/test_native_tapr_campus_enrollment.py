@@ -101,3 +101,61 @@ def test_arithmetic_half_up_preserves_the_publisher_token(tmp_path):
     path.write_text(path.read_text().replace("6.3", "6.2"))
     with pytest.raises(ContractError, match="Inconsistent"):
         enrollment._screen(source, path, dictionary)
+
+
+def _audit(tmp_path, monkeypatch, *, edits=None, omit=None, extra=None, campuses=1):
+    source = replace(enrollment._source(2020), campuses=campuses)
+    # Independent publisher inventory, including the unpaired grades 9–12 count.
+    groups = ("ALL GEE GPK GKN G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 BLA HIS WHI "
+              "IND ASI PCI TWO FEM MAL ECO NED 504 LEP DSL FOS HOM IMM MIG TT1 MLC RSK BIL VHS GIF SPE")
+    values = {f"CPNT{g}{unit}": "0" for g in groups.split() for unit in "CP"}
+    values.update(CPNTALLC="20", CPNTALLP="100", CPNTG9XC="0", CPNTVHSP=".")
+    values.update(edits or {})
+    if omit:
+        del values[omit]
+    if extra:
+        values[extra] = "0"
+    path = tmp_path / "campuses.csv"
+    path.write_text("CAMPUS," + ",".join(values) + "\n'001902001," + ",".join(values.values()) + "\n")
+    dictionary = "".join(
+        f"<tr><td>{code}</td><td>Numeric</td><td>8</td><td>Campus 2020 {code[:-1]} "
+        f"{'Count' if code.endswith('C') else 'Percent'}</td></tr>" for code in values
+    ).encode()
+    monkeypatch.setattr(enrollment, "_inputs", lambda *args: (source, path, dictionary))
+    store = enrollment.ProvenanceStore(tmp_path)
+    return enrollment.audit_campus_enrollment(2020, data=store, dictionaries=store)
+
+
+def test_complete_audit_retains_field_even_when_every_rate_is_missing(tmp_path, monkeypatch):
+    audit = _audit(tmp_path, monkeypatch)
+    assert (len(audit.fields), audit.numeric_cells, audit.vhs_missing_dots) == (83, 82, 1)
+    assert {"CPNTECOP", "CPNTSPEP", "CPNTVHSP"} <= {f.code for f in audit.fields}
+
+
+def test_grade_denominator_is_the_published_subset(tmp_path, monkeypatch):
+    audit = _audit(tmp_path, monkeypatch, edits=dict(
+        CPNTG9XC="4", CPNTG09C="4", CPNTG09P="20", CPNTVHSC="1", CPNTVHSP="25"))
+    assert (audit.numeric_cells, audit.vhs_missing_dots) == (83, 0)
+
+
+@pytest.mark.parametrize("kwargs,error", [
+    (dict(edits={"CPNTVHSP": "0"}), "missing CPNTVHSP"),
+    (dict(edits={"CPNTVHSC": "1"}), "zero CPNTVHSC"),
+    (dict(edits={"CPNTECOP": "."}), "CPNTECOP"),
+    (dict(edits={"CPNTG9XC": "1"}), "grades"),
+    (dict(edits={"CPNTG9XC": "1", "CPNTG12C": "1", "CPNTG12P": "5"}), "missing CPNTVHSP"),
+    (dict(edits={"CPNTG9XC": "1", "CPNTG12C": "1", "CPNTG12P": "5",
+                 "CPNTVHSC": "2", "CPNTVHSP": "10"}), "exceeds"),
+    (dict(omit="CPNTSPEP"), "dictionary"),
+    (dict(extra="CPNTNEWC"), "header"),
+    (dict(campuses=2), "campus count"),
+])
+def test_no_partial_audit(tmp_path, monkeypatch, kwargs, error):
+    with pytest.raises(ContractError, match=error):
+        _audit(tmp_path, monkeypatch, **kwargs)
+
+
+def test_cannot_swap_a_subgroup_label(tmp_path):
+    source, path, dictionary = _fixture(tmp_path)
+    with pytest.raises(ContractError, match="dictionary pair"):
+        enrollment._screen(source, path, dictionary.replace(b"Dyslexia percent", b"Gifted percent"))

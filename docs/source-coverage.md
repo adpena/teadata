@@ -77,6 +77,33 @@ The value remains unavailable with status `invalid`. The source revision
 retains the printed zero, PDF page and archived PEIMS controls for audit.
 [TEA standard reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
 
+## Campus TAPR enrollment audit (on hold)
+
+The [TAPR student downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html)
+for 2019–20 through 2024–25 contain 53,882 campus rows. The offline audit
+checked 4,385,164 numeric cells across all six editions. It reads the complete
+CPNT inventory one row at a time, including economic disadvantage and special
+education. Use the retained CSV and dictionary provenance stores.
+
+```python
+from teadata.native_tapr_campus_enrollment import audit_campus_enrollment
+
+audit = audit_campus_enrollment(2020, data=csv_store, dictionaries=dictionary_store)
+print(audit.source, audit.numeric_cells, audit.vhs_missing_dots)
+print([(field.code, field.description) for field in audit.fields])
+```
+
+The 2019–20 career education rate (CPNTVHSP) agrees with the published
+grades 9–12 count (CPNTG9XC) for 2,374 campuses. Another 6,492 have zero
+students in those grades and a literal dot for the rate. The audit counts
+these dots separately. Other pairs use CPNTALLC for the arithmetic check.
+
+This screen cannot establish equivalence to PEIMS or membership. Five
+disclosed economic disadvantage counts differed from PEIMS at Texhoma
+Elementary (211901101). Keep the findings separate from released observations
+pending definition, roster and independent report review. The existing
+`screen_campus_enrollment` still returns its original 17 fields.
+
 ## Historical campus October ethnicity
 
 Release 0.0.216 preserves 195,967 observed counts and 80,149 masked cells

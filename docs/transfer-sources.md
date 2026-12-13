@@ -9,6 +9,12 @@ district transfer reports for 2012–13 through 2025–26. Regional
 originals document the publishing roster. Keep published totals, pair details,
 directions, and masking states separate from reconciled edges and TEFA data.
 
+Across all six 2020–21 through 2025–26 statewide campus CSVs, group 200
+has a blank direction and a literal dot in the count column. These rows
+separate groups. No explicit campus totals appear in those files. Keep
+annual campus totals unavailable until a publisher aggregate is verified.
+Summing masked pairs or using the district total would misstate the measure.
+
 The entity shortcut uses the explicitly declared reporting-district role.
 `district.dataset("district_transfer_reports").at(23).select("student_transfer_count")`
 selects that district’s 2022–23 report, including both directions and their raw
