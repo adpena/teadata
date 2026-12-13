@@ -3,6 +3,7 @@
 from collections import Counter
 import csv
 from dataclasses import dataclass, field
+import io
 from pathlib import Path
 import re
 from shutil import which
@@ -50,7 +51,8 @@ class ReportingPlace:
         return None if _MASK in tokens else sum(map(int, tokens))
 
 
-def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, ReportingPlace]:
+def _report(path: Path, year: int, scope: str, grouping: str, *,
+            raw: bytes | None = None) -> dict[str, ReportingPlace]:
     period = f"{year - 1}-{year}"
     district = scope == "district"
     campus = scope == "campus"
@@ -59,7 +61,7 @@ def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, Repor
         headers.extend(("District Name", "District Number", "Charter Status"))
     if campus:
         headers.extend(("District Name", "District Number", "Campus Name", "Campus Number"))
-    grouped = campus and grouping == "ethnicity" and year in (2017, 2018)
+    grouped = campus and grouping in {"ethnicity", "grade"} and year in (2017, 2018)
     if grouped:
         headers.append("Grade Group")
     headers.extend(_COLUMNS[grouping])
@@ -68,7 +70,8 @@ def _report(path: Path, year: int, scope: str, grouping: str) -> dict[str, Repor
     countywide: set[str] = set()
     ignored: set[tuple[str, str, str]] = set()
     seen_mask_note = False
-    with path.open(encoding="utf-8-sig", newline="") as stream:
+    with (path.open(encoding="utf-8-sig", newline="") if raw is None else
+          io.StringIO(raw.decode("utf-8-sig"), newline="")) as stream:
         rows = csv.reader(stream)
         preamble = [next(rows, []) for _ in range(5)]
         _require(preamble[2] == [f"PEIMS Student Enrollment Data for {period}"] and preamble[4] == headers,

@@ -77,6 +77,37 @@ The value remains unavailable with status `invalid`. The source revision
 retains the printed zero, PDF page and archived PEIMS controls for audit.
 [TEA standard reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
 
+## Campus enrollment by grade (offline review)
+
+[PEIMS Student Enrollment](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
+offers statewide campus totals grouped by grade. The 2012–13 through 2025–26
+CSV files contain 612,420 disclosed counts and 83,483 masked cells.
+The original grade labels, tokens and CSV line numbers are retained. An
+omitted grade has no row. Never infer its value or reconstruct a masked
+count from another report. A school total requires its own source.
+
+```python
+from teadata.native_campus_grades import screen_campus_grades
+
+report = screen_campus_grades(2026, store=grade_store)
+for cell in report.cells:
+    if cell.campus == "211901101":
+        print(cell.grade, cell.raw, cell.status, cell.line)
+```
+
+Use the retained grade acquisition store from 2014–15 onward. For the
+first two school years, supply the October enrollment inputs folder with
+`directory=` instead. The reader verifies the selected source revision.
+This is a private qualification tool. The release catalog and Explorer
+do not yet include this series.
+
+For 2019–20 through 2025–26, 302,526 disclosed campus grade counts agreed
+with the corresponding TAPR or TPRS enrollment counts. All ten disclosed
+differences were in grades 5–12 at Texhoma Elementary (211901101).
+The [legislative history](https://capitol.texas.gov/tlodocs/84R/analysis/pdf/HB02593E.pdf)
+describes a cross-state schooling arrangement. It does not establish the
+reporting rule. Keep the series separate pending publisher clarification.
+
 ## Campus TAPR enrollment audit (on hold)
 
 The [TAPR student downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html)
