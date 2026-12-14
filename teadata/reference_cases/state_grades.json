@@ -1,0 +1,92 @@
+{
+  "2013": {
+    "receipt": "a916202b805130f7d60e5c66502fdff183d65eb18d0aed235b767aef9e02e56d",
+    "sha256": "be84dfaaa62814c8ee71bbcdba74d07a62881d405b3e526d51197f984093a4fa",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2012-13.pdf",
+    "requested_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2012-13.pdf",
+    "downloaded_at": "2026-12-14T19:23:02.749585+00:00"
+  },
+  "2014": {
+    "receipt": "25c1084e6caa388d1c68182512251ede016d9ac3b77ea9056a5fb52fce60a950",
+    "sha256": "9fbb32e2a1af53788bbafb82660090ca49c7786828da66fe09a52c27a5a5ba07",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2013-14.pdf",
+    "requested_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2013-14.pdf",
+    "downloaded_at": "2026-12-14T19:23:02.082496+00:00"
+  },
+  "2015": {
+    "receipt": "5cf38b1a29f7f4e3202b732d8e6ab3c12854f51999e34ddb0f614f9c7bc8ccdc",
+    "sha256": "b92ffe9065824e819198e2bf08d4796c23dcb3841d74c9802dab8f83c726144a",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2014-15.pdf",
+    "requested_url": "https://tea.texas.gov/sites/default/files/enroll_2014-15.pdf",
+    "downloaded_at": "2026-12-14T19:23:01.411259+00:00"
+  },
+  "2016": {
+    "receipt": "fcfa0ad9a09fb0b12f3338ff4e571c14b26a655203773d8090eb4680793171c0",
+    "sha256": "91183c1cd5f62e6087ac12453a52a6e56015a2fa22be840de8cf487bdcc1963f",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2015-16.pdf",
+    "requested_url": "https://tea.texas.gov/sites/default/files/enroll_2015-16.pdf",
+    "downloaded_at": "2026-12-14T19:23:00.640226+00:00"
+  },
+  "2017": {
+    "receipt": "f31fb90ab37076557f9fc8838f178590f5ad7f0222342574afbf62dba98567c9",
+    "sha256": "13187e863fd6c4eeb608069a74e104dcd6de41779f0fbe827cb05da3b37f44a4",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2016-17.pdf",
+    "requested_url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2016-17.pdf",
+    "downloaded_at": "2026-12-14T19:22:59.815326+00:00"
+  },
+  "2018": {
+    "receipt": "354f89875d59ee5c096ae6bc262c07072f0c0f214928163be1b2b82e734c3767",
+    "sha256": "9f207fa16c30dd5da7d522c5d9d2d96e25f441061f2976f86ba1ee6da7be70a6",
+    "url": "https://tea.texas.gov/data-reports/school-performance/accountability-research/enroll-2017-18.pdf",
+    "requested_url": "https://tea.texas.gov/sites/default/files/enroll_2017-18.pdf",
+    "downloaded_at": "2026-12-14T19:22:59.193885+00:00"
+  },
+  "2019": {
+    "receipt": "771a141150a70addd7204f11e642e1abc9b3465d69abfaf224dca389d974c11c",
+    "sha256": "77f7d64dadde7814287456265c4952889d5dfac9f11db0b61b1ed0458d5e949f",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=19&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:40.005679+00:00"
+  },
+  "2020": {
+    "receipt": "a0db1f491c42406be732e9d95cf2dc0d0b086f8d62c8e9f15583cda7b50e2da9",
+    "sha256": "30e8aa30c7df2bbb0d4d4cbd2fe44fdd701e17325f1f7938aa016e7422d91e3c",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=20&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:21.068263+00:00"
+  },
+  "2021": {
+    "receipt": "28be3fafc77b4f8b27529d0c42093d85dd935bbe9e3895720de1f5678fe76390",
+    "sha256": "1da629b9ad1aee9a3e6754d7505b9c8e09e974346a15df1e5b89822e116c82c9",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:02.089773+00:00"
+  },
+  "2022": {
+    "receipt": "1e11dbd3f757fe4bd5b65266edb2e759b9fe4b682ab1398f2336eb7b2fc7fd9a",
+    "sha256": "086b8aa0fe72159e7c4e0bf1e3206e49cae233113a191304fd320e7a64874ccb",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:43.173665+00:00"
+  },
+  "2023": {
+    "receipt": "47f6b8092ee31de89bdbea272c252d3eba769a8a9c855ba15cef02f3918a18f4",
+    "sha256": "9cbbbdf59c769ada2e0bf8e18e381e81aaf4143e96e170ba4c92365543e7e11c",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:24.030022+00:00"
+  },
+  "2024": {
+    "receipt": "c0c79afbffcd8176a7bb11e2d4cc8eece9015e4bcfc519a1248384629c4e3601",
+    "sha256": "1464fde33d63c62c500f32e8a28cd9d4e8729294602bde3d807ed6c8ec33398f",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:04.804993+00:00"
+  },
+  "2025": {
+    "receipt": "9f12700cef6a18c8efaaf3c5b2df8b4b519186ab040a95f7fbe5b67a578a632f",
+    "sha256": "ce0b70c5b285d3fa119128a633a48fa6f0b57560b621ea43c3b3a94b26b634a6",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:19:45.727516+00:00"
+  },
+  "2026": {
+    "receipt": "ffb9f73690a2f8a51ee182775097c0f7fe6607d40086bfbab46c21987de6ab30",
+    "sha256": "1d70df7193938daeb2ea609b76b3c0af04f1f8a10bf9769df65b2e0526cf7e16",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=ss&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:19:26.565676+00:00"
+  }
+}

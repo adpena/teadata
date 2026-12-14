@@ -77,6 +77,32 @@ The value remains unavailable with status `invalid`. The source revision
 retains the printed zero, PDF page and archived PEIMS controls for audit.
 [TEA standard reports](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)
 
+## District and statewide enrollment by grade (offline review)
+
+Use the same reader for all three scopes. Each request checks one pinned
+source for one school year, identified by its ending year.
+
+```python
+from teadata.native_campus_grades import screen_enrollment_grades
+
+districts = screen_enrollment_grades(2026, scope="district", store=grade_store)
+texas = screen_enrollment_grades(2018, scope="state", store=grade_store)
+```
+
+For districts in 2012–13 and 2013–14, pass the historical enrollment
+inputs folder as `directory=` in place of `store=`. Those grade files
+also inform the historical totals, so agreement checks internal consistency.
+Across 14 years, 9,960 district totals matched their disclosed grade sums.
+Another 6,964 district records contained masks and were excluded from
+summation. Keep missing rows distinct from masked values and published zeros.
+
+For Texas in 2012–13 through 2017–18, the PEIMS CSV repeats the Grade 12
+label. Leave those files on hold. Read the current year column of Table 10
+on page 27 of each [TEA enrollment report](https://tea.texas.gov/data-reports/school-performance/accountability-research/enrollment-trends),
+which labels Grade 12 and All grades separately. Later statewide editions
+use PEIMS CSVs. All 14 state grade sums agreed with annual totals.
+These checks do not admit grade data to a release or the Explorer.
+
 ## Campus enrollment by grade (offline review)
 
 [PEIMS Student Enrollment](https://rptsvr1.tea.texas.gov/adhocrpt/adste.html)

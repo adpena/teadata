@@ -82,3 +82,88 @@ def test_wrong_acquisition_identity_fails_before_parsing(tmp_path, monkeypatch):
     })
     with pytest.raises(ContractError, match="Wrong campus grade receipt"):
         screen_campus_grades(2026, store=store)
+
+
+def test_district_grade_identity_and_disclosure():
+    raw = _CSV.replace(b"CAMPUS,CAMPUS NAME,GRADE GROUP NAME", b"CHARTER STATUS")
+    raw = raw.replace(b"043901001,ALLEN H S,HIGH SCHOOL", b"ISD")
+    raw = raw.replace(b"001900001,TEST EL,ELEMENTARY", b"OPEN ENROLLMENT CHARTER")
+    mask, zero = _modern(raw, 2023, "district")
+    assert mask.district == "043901" and mask.campus is None and mask.raw == "<1,820"
+    assert zero.district == "001900" and zero.count == 0
+    with pytest.raises(ContractError, match="identity"):
+        _modern(raw.replace(b"001900", b"1900"), 2023, "district")
+    with pytest.raises(ContractError, match="heading"):
+        _modern(raw, 2023, "state")
+
+
+def test_state_grade_uses_no_entity_identifier_or_footer():
+    raw = b"\n\nPEIMS Student Enrollment Data for 2025-2026\n\nYEAR,GRADE,ENROLLMENT\n2025-2026,Grade 12,394642\n"
+    cell, = _modern(raw, 2026, "state")
+    assert (cell.campus, cell.district, cell.grade, cell.count) == (None, None, "Grade 12", 394642)
+    with pytest.raises(ContractError, match="Duplicate"):
+        _modern(raw + b"2025-2026,Grade 12,5467642\n", 2026, "state")
+    with pytest.raises(ContractError, match="count"):
+        _modern(raw.replace(b"394642", b"<10"), 2026, "state")
+
+
+# TEA Enrollment in Texas Public Schools 2017–18, PDF page 27, Table 10.
+_PAGE = """Table 10
+Enrollment by Grade, Texas Public Schools, 2016-17 and 2017-18
+2016-17 2017-18 2016-17 2017-18
+Grade Number Percent Number Percent Grade Number Percent Number Percent
+Early education 23,248 0.4 23,998 0.4 6 398,155 7.4 402,596 7.5
+Prekindergarten 224,810 4.2 232,177 4.3 7 396,117 7.4 402,472 7.5
+Kindergarten 372,011 6.9 371,618 6.9 8 392,366 7.3 398,598 7.4
+1 395,805 7.4 388,637 7.2 9 431,745 8.1 432,951 8.0
+2 408,817 7.6 394,362 7.3 10 395,334 7.4 397,209 7.4
+3 412,759 7.7 409,974 7.6 11 363,933 6.8 371,871 6.9
+4 411,095 7.7 413,819 7.7 12 332,767 6.2 345,014 6.4
+5 400,165 7.5 414,386 7.7
+All grades 5,359,127 100 5,399,682 100
+"""
+
+
+def test_texas_uses_current_year_of_both_panels_and_never_emits_total_as_grade():
+    from teadata.native_campus_grades import _annual_table
+
+    cells = _annual_table(_PAGE, 2018)
+    assert len(cells) == 15 and cells[0].count == 23998 and cells[7].count == 414386
+    assert cells[8].count == 402596
+    last = cells[-1]
+    assert (last.grade, last.raw, last.count, last.line) == ("Grade 12", "345,014", 345014, None)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("2017-18", "2018-19"), ("12 332,767", "11 332,767"), ("345,014", "5,399,682"),
+    ("Table 10", "Table 10\nTable 10"), ("All grades", "12"), ("23,998", "23,99"),
+])
+def test_state_grade_rejects_wrong_year_label_and_total(old, new):
+    from teadata.native_campus_grades import _annual_table
+
+    with pytest.raises(ContractError):
+        _annual_table(_PAGE.replace(old, new), 2018)
+
+
+def test_no_scope_guess_or_cross_edition_fallback(tmp_path):
+    from teadata.native_campus_grades import screen_enrollment_grades
+
+    with pytest.raises(ContractError, match="scope"):
+        screen_enrollment_grades(2026, scope="county")
+    with pytest.raises(ContractError, match="store"):
+        screen_enrollment_grades(2013, scope="state", directory=tmp_path)
+    with pytest.raises(ContractError, match="directory"):
+        screen_enrollment_grades(2013, scope="district")
+
+
+def test_grade_control_inventory_by_period_and_scope():
+    root = files("teadata").joinpath("reference_cases")
+    for scope, first, selector in (("state", 2013, "ss"), ("district", 2015, "sd")):
+        entries = json.loads(root.joinpath(f"{scope}_grades.json").read_bytes())
+        assert set(entries) == {str(y) for y in range(first, 2027)}
+        for year, entry in entries.items():
+            if scope == "state" and int(year) <= 2018:
+                assert entry["url"].endswith(f"{int(year)-1}-{year[-2:]}.pdf")
+                continue
+            query = parse_qs(urlsplit(entry["url"]).query)
+            assert (query["endyear"], query["selsumm"], query["grouping"]) == ([year[-2:]], [selector], ["g "])

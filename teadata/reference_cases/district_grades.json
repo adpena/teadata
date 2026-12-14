@@ -1,0 +1,74 @@
+{
+  "2015": {
+    "receipt": "75ac59963ba75cc5344472654e61af8a94255e46104f479748bc8333d48bd6e5",
+    "sha256": "0f1ccece6cb891459172fe42b5fd519db83a762bd4ce61e71e2509b0f40552a2",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=15&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:22:50.287108+00:00"
+  },
+  "2016": {
+    "receipt": "ae2a453ba36db566aa6a0759d73dfc2c0b6fea19ffcda0650923ac07c2264811",
+    "sha256": "7f8e1708755efa3ebea7ee3fdd2d26c05ce3f2058aee03794c11d99194617740",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=16&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:22:30.384189+00:00"
+  },
+  "2017": {
+    "receipt": "2310cc952edac60b77e323f3641ad47d629ff8fd164aecf73ca57a9259b8aa4d",
+    "sha256": "bedfeaf498ad61311d28ff0a9d8df9f841b6197f612ee902e24030eb5d0fa262",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=17&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:22:10.932531+00:00"
+  },
+  "2018": {
+    "receipt": "2fdc12a621acfb4655b8a5d1a4e6836c59aa81b2c4e2cd443b2e949cd31d5ed3",
+    "sha256": "905063fad3acb23755d59eac1382ce9b51ea104385111ddf27413a64c7d13166",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=18&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:51.530161+00:00"
+  },
+  "2019": {
+    "receipt": "4e95d0cff15fbc207bc028d9bb06c0bc7de0671883182c946e13de1f38e1d517",
+    "sha256": "ee1a1351c94757ec6039bc15df6698a211f914e5c09ec6fa6ca8d54c2fb7ac4d",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=19&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:31.808315+00:00"
+  },
+  "2020": {
+    "receipt": "22c92a2f9f1f600bf888b345143627b274883915a9dbd9c1ba014c7ae5bed2ed",
+    "sha256": "142a0e3510f54caa9a212c60fadf4b205c75d83c9dbe5f1c1481d15e04cc7090",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=20&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:21:12.869925+00:00"
+  },
+  "2021": {
+    "receipt": "8b780aff2de980da2d3dba94651520e1cc1f9abd15608ac95c0fa6350e0c6d97",
+    "sha256": "c404bfb602d782134a8123ccfe935e952f2a2ebfb758b1248bc142cbd3e87243",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=21&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:53.907873+00:00"
+  },
+  "2022": {
+    "receipt": "f95edee3686f1839d013061b6126d1879f06d23177cc304c339db81ff0021fe2",
+    "sha256": "d9690474a182dd1a400786c31d8009a5fc1e9378095cdc1bc39106d6352a04a9",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=22&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:34.979948+00:00"
+  },
+  "2023": {
+    "receipt": "0bbe4e0f6181cd9247920370fde1d7988a6666db5e778dfb27c0fad062b028b4",
+    "sha256": "d3a0b1014d4789b177ae9ffb668cb3c0ade2422af19c3bcca5b4571c384cce52",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=23&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:20:15.806397+00:00"
+  },
+  "2024": {
+    "receipt": "960c30c1d1263571667bc1106dea910f7a6faeecde61cf60338db203e7aa44e8",
+    "sha256": "ee4f8a964f1417d0b313502dae9fe2e899882985afc9c86206ff164fe0692c0f",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=24&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:19:56.588328+00:00"
+  },
+  "2025": {
+    "receipt": "15a6ffceb66a7f22ef1518952bca9830aa9740271078bd6c8a71d9fea71f95a7",
+    "sha256": "2411da16b023b80d8a9366bec32e6eb2748ca9488fffe7540a4e0e855656de65",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=25&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:19:37.491710+00:00"
+  },
+  "2026": {
+    "receipt": "37e451eddc7da45f1d1206a7881420600e43c471867e44c58bac8b34113549d4",
+    "sha256": "b935a977884bed1b013d4ddb423996714fac0ecfdd5b3b0d70a1f65684a26df1",
+    "url": "https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=adhoc.addispatch.sas&major=st&minor=e&charsln=120&linespg=60&loop=1&countykey=&oldnew=new&_debug=0&endyear=26&selsumm=sd&key=TYPE+HERE&grouping=g+&format=C",
+    "downloaded_at": "2026-12-14T19:19:18.352855+00:00"
+  }
+}
