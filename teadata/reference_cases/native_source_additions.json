@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
   "releases": {
+    "859d08dae690f25cd7ec355163f172cc3620fc71ccd2ffcc3536c61241615614": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
     "2552dbe09623432cb8bdef8b4d6091724e83cd646908a59696bb4cb02f6bba4e": {
       "family": "distinction_attendance",
       "references": {}

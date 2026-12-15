@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from decimal import Decimal
 import re
 from typing import TYPE_CHECKING
@@ -70,14 +71,43 @@ def chronic_archive_scopes(year: int) -> tuple[str, ...]:
     if year == 2024:
         # The named TPRS release already supplies Texas and ESC rates.
         return ("campus", "district")
-    # Both regional CSV requests for 2022–23 embed a SAS error after the rows.
+    # Preserve the original cohort. The clean regional revision ships separately.
     return tuple(scope for scope in TAPR_SOURCE_KEYS if (year, scope) != (2023, "region"))
+
+
+_ESC_2023_SHA = "2623a125254674870c14f5e9be35b0ff1b63922d76ad64a1cfca9bff19880798"
+_ESC_2023_RECEIPT = "583f999250c6fd77db1d609a89e4bf5f85ac7dd6dffdfe4e60e8b0104da9fea1"
+
+
+def _chronic_cohorts(year: int) -> tuple[tuple[str, ...], ...]:
+    original = chronic_archive_scopes(year)
+    return (original, ("region",)) if year == 2023 else (original,)
+
+
+def _chronic_request(input_dir: Path, scope: str, year: int) -> TaprSourceRequest:
+    if not any(scope in group for group in _chronic_cohorts(year)):
+        raise ContractError("TAPR chronic absence scope has unresolved source evidence")
+    request = _reviewed_request(input_dir, scope, edition=CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
+    if (year, scope) != (2023, "region"):
+        return request
+    # TEA redelivered the identical two headers and 20 rows without the SAS
+    # message. Read the complete replacement file, never trim a received file.
+    mapping = request.mapping
+    layout = mapping["layout"]
+    if (mapping["input_sha256"] != "90633a53b2e7e2fdcd1af334f9602a45e81ad6b8181fd24b39ed1bc671b4342e"
+            or layout != {"code_record": 2, "label_record": 1, "first_data_record": 3,
+                          "last_data_record": 22, "annotations": [{
+                              "kind": "footer", "first_record": 23, "last_record": 23,
+                              "sha256": "76cc1ea0db298b4c2230783ea487a94c8979e1f3bdfeeb0ae53b536f1e087f91"}]}):
+        raise ContractError("Unexpected predecessor for the regional TAPR chronic absence revision")
+    return replace(request, mapping={**mapping, "input_sha256": _ESC_2023_SHA,
+                                    "layout": {**layout, "annotations": []}})
 
 
 def is_archive_chronic_absence(edition: EditionKey) -> bool:
     return (edition.dataset == f"{edition.scope}_tapr_dropout_attendance"
             and any(edition.edition == str(published) and edition.table == chronic_archive_table(year)
-                    and edition.scope in chronic_archive_scopes(year)
+                    and any(edition.scope in group for group in _chronic_cohorts(year))
                     for year, published in CHRONIC_ARCHIVE_EDITION_BY_YEAR.items()))
 
 
@@ -185,7 +215,8 @@ def _attendance_fields(
 
 
 def _chronic_fields(request: TaprSourceRequest, *, scope: str, year: int) -> tuple[dict, ...]:
-    if (scope not in chronic_archive_scopes(year)
+    if (not any(scope in group for group in _chronic_cohorts(year))
+            or ((year, scope) == (2023, "region") and request.mapping["input_sha256"] != _ESC_2023_SHA)
             or request.edition != str(CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
             or request.dataset != f"{scope}_tapr_dropout_attendance"
             or request.key_field != TAPR_SOURCE_KEYS[scope]):
@@ -224,9 +255,7 @@ def attendance_batches(
 
 def chronic_absence_batches(input_dir: Path, *, scope: str, year: int) -> Iterator[pa.RecordBatch]:
     """Stream the reviewed TAPR chronic absence fields and separate disclosure status by field."""
-    if scope not in chronic_archive_scopes(year):
-        raise ContractError("TAPR chronic absence scope has unresolved source evidence")
-    request = _reviewed_request(input_dir, scope, edition=CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
+    request = _chronic_request(input_dir, scope, year)
     fields = _chronic_fields(request, scope=scope, year=year)
     yield from _projection_batches(request, fields, scope=scope, chronic=True)
 

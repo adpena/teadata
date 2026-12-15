@@ -144,8 +144,21 @@ A published rate can remain visible when TEA masks both operands with
 `-3`. The library retains that rate, including observed zero, and
 leaves both counts suppressed. `-1` is suppressed, a literal period
 is inapplicable, and a blank is missing with unresolved publisher meaning.
-The 2022–23 ESC slice remains on hold because both regional downloads append
-a SAS error. The independent Region 13 report corroborates its one region.
+For 2022–23 ESC chronic absence, TEA supplied two clean downloads on
+December 14, 2026 (December 15 UTC). The original November downloads end
+with a SAS error and remain excluded from this measure. Each replacement
+matches its predecessor through the final data row. The full download and
+the chronic absence download agree on all 720 raw cells across 20 regions
+and 12 populations. Named reports corroborate 220 rates across 11 groups.
+The at risk group appears only in the downloads. Match by field code because
+the reports order special education and economic disadvantage differently.
+
+Stage the separate regional supplement with `materialize_tapr_attendance`,
+passing `chronic_year=2023, region_only=True`. The default preserves the
+original state, district and campus cohort. The 2024 report edition measures
+2022–23. Check the [release inventory](source-integration-status.md) before
+assuming this supplement is available in a normal release.
+
 The 2024–25 TAPR download contributes its 2023–24 measurement rows.
 Replay verifies all 1,208 district and 9,084 campus records, with 11
 independent named observations checked at each scope. The all-student

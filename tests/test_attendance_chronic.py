@@ -59,6 +59,38 @@ def test_tapr_chronic_absence_rejects_unreviewed_tuples(tokens):
         _parse_chronic(tokens)
 
 
+def test_tapr_regional_revision_retains_original_cohort_and_rejects_old_file(tmp_path):
+    from teadata.tapr_attendance import _chronic_cohorts, _chronic_fields, _chronic_request, _reviewed_request
+
+    assert _chronic_cohorts(2023) == (chronic_archive_scopes(2023), ("region",))
+    old = _reviewed_request(tmp_path, "region", edition=2024)
+    clean = _chronic_request(tmp_path, "region", 2023)
+    assert clean.mapping["input_sha256"] == "2623a125254674870c14f5e9be35b0ff1b63922d76ad64a1cfca9bff19880798"
+    assert clean.mapping["layout"]["annotations"] == []
+    assert old.mapping["layout"]["annotations"][0]["first_record"] == 23
+    assert clean.mapping["fields"] == old.mapping["fields"]
+    with pytest.raises(ContractError, match="reviewed source"):
+        _chronic_fields(old, scope="region", year=2023)
+    fields = _chronic_fields(clean, scope="region", year=2023)
+    assert len(fields) == 36
+    assert {f["code"]: f["field"] for f in fields if f["code"] in {"RE0CA23R", "RS0CA23R"}} == {
+        "RE0CA23R": "chronic_absence_economically_disadvantaged_percent",
+        "RS0CA23R": "chronic_absence_special_education_percent",
+    }
+
+
+@pytest.mark.parametrize(("year", "regional"), [(2024, True), (2023, "true"), (None, True), (2023.0, True)])
+def test_tapr_regional_supplement_requires_exact_period_and_boolean(tmp_path, year, regional):
+    from teadata.native_tapr_attendance import materialize_tapr_attendance
+    from teadata.provenance import ProvenanceStore
+
+    store = ProvenanceStore(tmp_path / "store")
+    with pytest.raises(ContractError, match="Regional supplement"):
+        materialize_tapr_attendance(store, witness_store=store, output=tmp_path / "out",
+                                    chronic_year=year, region_only=regional)
+    assert not (tmp_path / "out").exists()
+
+
 def test_tapr_chronic_absence_does_not_admit_sas_error_footer():
     assert "region" not in chronic_archive_scopes(2023)
     assert "region" in chronic_archive_scopes(2022)

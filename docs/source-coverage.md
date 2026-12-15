@@ -13,8 +13,8 @@ and campuses, 2018–19 through 2022–23 for Texas, and 2018–19 through
 2021–22 for ESCs. Select
 `chronic_absence_all_students_percent` or a published subgroup to query the
 rate. Counts and their individual statuses are available in the same
-table. The 2022–23 ESC source remains on hold due to a publisher
-download error. The report edition can lag the measurement period.
+table. The 2022–23 ESC supplement uses two clean replacement downloads
+under separate review. The report edition can lag the measurement period.
 [Scope, year, sources and masking rules](attendance-sources.md#historical-tapr-chronic-absence)
 
 ## PEIMS October enrollment snapshots
@@ -99,7 +99,8 @@ summation. Keep missing rows distinct from masked values and published zeros.
 For Texas in 2012–13 through 2017–18, the PEIMS CSV repeats the Grade 12
 label. Leave those files on hold. Read the current year column of Table 10
 on page 27 of each [TEA enrollment report](https://tea.texas.gov/data-reports/school-performance/accountability-research/enrollment-trends),
-which labels Grade 12 and All grades separately. Later statewide editions
+which labels Grade 12 and All grades separately. Reading these six PDFs
+requires Poppler’s `pdftotext`. Later statewide editions
 use PEIMS CSVs. All 14 state grade sums agreed with annual totals.
 These checks do not admit grade data to a release or the Explorer.
 
