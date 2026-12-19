@@ -598,11 +598,43 @@ Rate tokens, disclosure status and publisher report coordinates remain
 attached to the observed measurement. The newer measurement row and the
 G/T column are outside this qualification.
 
-On December 11, 2026 the latest public campus TAPR bulk edition was still
-2024–25, with attendance measured in 2023–24. The [TPRS release schedule](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/texas-performance-reporting-system)
-lists both TPRS attendance and chronic absenteeism and the 2025–26 TAPR
-for December 17. Check the measurement year, grade coverage and roster in
-the actual downloads before using them.
+### 2026 TAPR bulk download and 2025–26 named reports
+
+The [TEA advanced download](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html)
+retrieved December 19, 2026 reports **2024–25** attendance and chronic absence
+in the 2026 edition. Use the edition to select the source and the year in the
+field code to identify the observation. For example, `CA0AT25R` is the
+campus attendance rate for all students in 2024–25.
+
+```python
+from teadata.teadata_config import load_config
+
+config = load_config()
+columns = config.header_records(
+    "campus_tapr_dropout_attendance", edition="2026", reader_profile="source"
+)
+print(next(field for field in columns if field["code"] == "CA0AT25R"))
+```
+
+Replace `campus` with `district`, `region` or `state` for the other scopes.
+This metadata lookup reads no student observations. The four downloads
+cover 9,105 campuses, 1,202 districts, 20 ESCs and Texas. Each contains
+174 fact fields, including 12 Gifted & Talented fields across attendance,
+chronic absence and the two dropout grade bands. TEA documents 116 fields
+in each dictionary. The other 58 retain their exact denominator headers
+and a `not_documented` status. The source reader preserves the original
+tokens. Source registration alone makes no rates eligible for publication.
+
+Of the 9,105 campus attendance rates for all students, 8,464 are numeric,
+234 are suppressed and 407 are blank. The chronic absence counts by
+disclosure status are 8,566 numeric, 119 suppressed and 420 blank.
+Do not fill suppressed TAPR observations from another report.
+
+The [Texas TPRS report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&id=S&lev=S&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+separately reports 94.1% attendance and 17.1% chronic absence for **2025–26**.
+The [TEA glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/2025-26-comprehensive-tapr-glossary.pdf)
+defines attendance for grades 1–12 and chronic absence for K–12 students
+enrolled at least ten days. Neither percentage represents funding ADA.
 
 The [2026 School Report Card for 057803008](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&lev=C&namenum=057803008&id=057803008&prgopt=reports%2Fsrc%2Fsrc.sas)
 reports **2024–25** attendance of 93.1% for the campus, 93.5% for the

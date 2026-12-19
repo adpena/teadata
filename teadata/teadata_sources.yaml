@@ -8784,6 +8784,63 @@ data_sources:
               scope: campus
               tables:
                 dropout_attendance: data/tapr/raw/2025-C-DROP_ATT.csv
+    2026:
+      path: data/tapr/raw/2026-C-DROP_ATT.csv
+      metadata:
+        title: 2026 TAPR Attendance, Chronic Absenteeism, and Annual Dropout
+        version: '2026'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_c&ccyy=2026&step=3&bylev=All+Campuses&level=Campus&sumlev=C&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+        period:
+          kind: unknown
+        notes: Source only. The 2026 edition reports 2024–25 measurements. The dictionary describes
+          116 of 174 fact columns. The 58 denominator columns retain their literal headers without
+          inferred dictionary definitions.
+        provenance_ids:
+        - 2f7dccec97b6e2c07d81c90ca1a5c1046d96f31dce69a43de9b63db7a565fc64
+        metrics: {}
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: All four TAPR download groups
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+          provenance_ids:
+          - 2f7dccec97b6e2c07d81c90ca1a5c1046d96f31dce69a43de9b63db7a565fc64
+          reviewed_sha256: 9a3aeb12572ced64884b0a453c44ed7399c7c4f4ad19e2442b0f4ffa79980e7f
+        - reference_id: selection
+          role: source_notes
+          status: available
+          title: TEA variable selection
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_c&ccyy=2026&step=3&bylev=All+Campuses&level=Campus&sumlev=C&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+          provenance_ids:
+          - 4b6ea64f684bdf52e56212be8f7c43e573827bb6138c63ecbf49dad0a3cf2ba0
+          reviewed_sha256: 7f6595e098acea51fb8d0d5dc741b122a61f4397b792a1d4a2ee69e529b7a0a6
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TEA download dictionary
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&sumlev=C&dsname=DROP_ATT&dd=attendgrad&asvab=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_dictionary.sas
+          provenance_ids:
+          - 8033340cf56293bdbadce4714d1c55cbe400bcbd1f1a85596b42a72517728c44
+          reviewed_sha256: 09adc287b12c2059205e5aa6b2bb9f3995a433dfec020d2f06f59fc937ca5fee
+        - reference_id: columns_source
+          role: schema
+          path: schemas/tapr--2026--dropout-attendance-crosswalk.json
+          title: 2026 TAPR header and dictionary crosswalk
+          status: available
+          provenance_ids:
+          - 272d736f3cd81768a53f89496a223e64796ecd72787f8fad6a7c56496d4a9dff
+          reviewed_sha256: 1099a37add72887e577c14ac537ab7725b2e83c5c2426d82901e0fb07bd65421
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2026--dropout-attendance-crosswalk.json
+            tapr_source:
+              scope: campus
+              tables:
+                dropout_attendance: data/tapr/raw/2026-C-DROP_ATT.csv
   district_tapr_dropout_attendance:
     2015:
       path: data/tapr/raw/2015-D-PERF.csv
@@ -9260,6 +9317,63 @@ data_sources:
               scope: district
               tables:
                 dropout_attendance: data/tapr/raw/2025-D-DROP_ATT.csv
+    2026:
+      path: data/tapr/raw/2026-D-DROP_ATT.csv
+      metadata:
+        title: 2026 TAPR Attendance, Chronic Absenteeism, and Annual Dropout
+        version: '2026'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_d&ccyy=2026&step=3&bylev=All+Districts&level=District&sumlev=D&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+        period:
+          kind: unknown
+        notes: Source only. The 2026 edition reports 2024–25 measurements. The dictionary describes
+          116 of 174 fact columns. The 58 denominator columns retain their literal headers without
+          inferred dictionary definitions.
+        provenance_ids:
+        - a89a39e0baa152781f2007560fa0d058728eca084c5e4f3f0d407a570d4eb2c6
+        metrics: {}
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: All four TAPR download groups
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+          provenance_ids:
+          - a89a39e0baa152781f2007560fa0d058728eca084c5e4f3f0d407a570d4eb2c6
+          reviewed_sha256: 8bf24525cda571f9fab6d8e3daf0bc25f0ded65e75a1810095cb204e2bb68b53
+        - reference_id: selection
+          role: source_notes
+          status: available
+          title: TEA variable selection
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_d&ccyy=2026&step=3&bylev=All+Districts&level=District&sumlev=D&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+          provenance_ids:
+          - 6ae43a2d556e9a023fbc94ac962deaceba0d881a6b84f7d031f896baaf3bac23
+          reviewed_sha256: ac56f65f8757f8feddc667e6dabd4fca7295eb78b97722acc4900a85fafb54bb
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TEA download dictionary
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&sumlev=D&dsname=DROP_ATT&dd=attendgrad&asvab=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_dictionary.sas
+          provenance_ids:
+          - a9a7f8803e2c7258902bc5688b383f0e4dbc0c88c871b728165ba8c0b505b933
+          reviewed_sha256: 9c86d48d1286a2f3837c59f0b5c747e3cc6d22ded53970aabc29488420437309
+        - reference_id: columns_source
+          role: schema
+          path: schemas/tapr--2026--dropout-attendance-crosswalk.json
+          title: 2026 TAPR header and dictionary crosswalk
+          status: available
+          provenance_ids:
+          - 272d736f3cd81768a53f89496a223e64796ecd72787f8fad6a7c56496d4a9dff
+          reviewed_sha256: 1099a37add72887e577c14ac537ab7725b2e83c5c2426d82901e0fb07bd65421
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2026--dropout-attendance-crosswalk.json
+            tapr_source:
+              scope: district
+              tables:
+                dropout_attendance: data/tapr/raw/2026-D-DROP_ATT.csv
   campus_tapr_historical_enrollment:
     2015:
       path: data/tapr/CAMPPROF_2014-2015_FINAL.xlsx
@@ -16043,6 +16157,71 @@ data_sources:
               tables:
                 dropout_attendance: data/tapr/raw/2025-S-DROP_ATT.csv
             column_schema: schemas/tapr--2025--state-region-dropout-attendance-crosswalk.json
+    2026:
+      path: data/tapr/raw/2026-S-DROP_ATT.csv
+      metadata:
+        title: 2026 TAPR Attendance, Chronic Absenteeism, and Annual Dropout
+        version: '2026'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_s&ccyy=2026&step=3&bylev=All+States&level=State&sumlev=S&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+        period:
+          kind: unknown
+        notes: Source only. The 2026 edition reports 2024–25 measurements. The dictionary describes
+          116 of 174 fact columns. The 58 denominator columns retain their literal headers without
+          inferred dictionary definitions.
+        provenance_ids:
+        - 8d5871723d570f1d2ab927c3222c5f89da31f2806145d619d0b3b26b0ff54550
+        metrics: {}
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: All four TAPR download groups
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+          provenance_ids:
+          - 8d5871723d570f1d2ab927c3222c5f89da31f2806145d619d0b3b26b0ff54550
+          reviewed_sha256: fb9638f5719133ab4de27379a7bc42302924491b2231c173d610cd43300ca8aa
+        - reference_id: selection
+          role: source_notes
+          status: available
+          title: TEA variable selection
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_s&ccyy=2026&step=3&bylev=All+States&level=State&sumlev=S&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+          provenance_ids:
+          - 457381dbcdf5e4ef99144bd6790becf78fb469de353bad649d841c79894cfb2f
+          reviewed_sha256: 70653506b36924b0be14aa5d76fff3224757bd40cdc92a48a8eef19572c60643
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TEA download dictionary
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&sumlev=S&dsname=DROP_ATT&dd=attendgrad&asvab=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_dictionary.sas
+          provenance_ids:
+          - b3fa326ccaeb2e10eb22bd2e482b7554087acd119a640060926a794d25cd2276
+          reviewed_sha256: 5984c0461b762957b2991cf85c4c5005efc1853ed387cf1a0dcd0f379d317e84
+        - reference_id: named_report
+          role: source_notes
+          status: available
+          title: TEA attendance and chronic absence report
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&id=S&lev=S&prgopt=reports%2Ftapr%2Fattendgrad.sas
+          provenance_ids:
+          - 1cdf9b522239c80d966d0610c99d1c42d3a3a3c204e6770e4aec46a0804de3e2
+          reviewed_sha256: eddcd0b201699a0616877dd804dde026884bc9502058bd0fce207f3474323400
+        - reference_id: columns_source
+          role: schema
+          path: schemas/tapr--2026--dropout-attendance-crosswalk.json
+          title: 2026 TAPR header and dictionary crosswalk
+          status: available
+          provenance_ids:
+          - 272d736f3cd81768a53f89496a223e64796ecd72787f8fad6a7c56496d4a9dff
+          reviewed_sha256: 1099a37add72887e577c14ac537ab7725b2e83c5c2426d82901e0fb07bd65421
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2026--dropout-attendance-crosswalk.json
+            tapr_source:
+              scope: state
+              tables:
+                dropout_attendance: data/tapr/raw/2026-S-DROP_ATT.csv
   region_tapr_dropout_attendance:
     2015:
       path: data/tapr/raw/2015-R-PERF.csv
@@ -16492,6 +16671,71 @@ data_sources:
               tables:
                 dropout_attendance: data/tapr/raw/2025-R-DROP_ATT.csv
             column_schema: schemas/tapr--2025--state-region-dropout-attendance-crosswalk.json
+    2026:
+      path: data/tapr/raw/2026-R-DROP_ATT.csv
+      metadata:
+        title: 2026 TAPR Attendance, Chronic Absenteeism, and Annual Dropout
+        version: '2026'
+        publisher: Texas Education Agency
+        source_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_r&ccyy=2026&step=3&bylev=All+Regions&level=Region&sumlev=R&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+        download_url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+        period:
+          kind: unknown
+        notes: Source only. The 2026 edition reports 2024–25 measurements. The dictionary describes
+          116 of 174 fact columns. The 58 denominator columns retain their literal headers without
+          inferred dictionary definitions.
+        provenance_ids:
+        - 86396f490c1ab4ca5e769991c12bf8550c6417ccb38dfea3110a623e2ba512bf
+        metrics: {}
+        references:
+        - reference_id: csv_headers
+          role: source_notes
+          status: available
+          title: All four TAPR download groups
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker/
+          provenance_ids:
+          - 86396f490c1ab4ca5e769991c12bf8550c6417ccb38dfea3110a623e2ba512bf
+          reviewed_sha256: 41f1431a31e97bb66dea9776e9317315f66515dd4bb78bf9fee8908cf4198667
+        - reference_id: selection
+          role: source_notes
+          status: available
+          title: TEA variable selection
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&tapr=all_r&ccyy=2026&step=3&bylev=All+Regions&level=Region&sumlev=R&id=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_step_6.sas&dsname=DROP_ATT
+          provenance_ids:
+          - 5ee9c623b571d023156b65311192483185208ed7ef41cb5f8b5b8e7918d43585
+          reviewed_sha256: f4faa18180c929284a9458a381c341aa5e3a72b745453444bac7ae13f4a20411
+        - reference_id: dictionary
+          role: data_dictionary
+          status: available
+          title: TEA download dictionary
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&sumlev=R&dsname=DROP_ATT&dd=attendgrad&asvab=&prgopt=reports%2Ftapr%2Fdd%2Fdd_tapr_dictionary.sas
+          provenance_ids:
+          - e61329d5f913e8d1d99995e408d689f529aba8a6053193bbd0ce180d393c5ae5
+          reviewed_sha256: 4072b9f2bc5d13e0a81e6b76a1c1ef4920dc8b7939d19ab25d41dc38236cc3c8
+        - reference_id: named_report
+          role: source_notes
+          status: available
+          title: TEA attendance and chronic absence report
+          url: https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&id=13&lev=R&prgopt=reports%2Ftapr%2Fattendgrad.sas
+          provenance_ids:
+          - d55f445a3958ace5ad77bf04016c00d4b61518ebb2a5d2390f627e3366c8555e
+          reviewed_sha256: 3f2352dd8ab6a8fb7248847c91f7e3409ba8931016d0c9cd75b04acf864bfa0d
+        - reference_id: columns_source
+          role: schema
+          path: schemas/tapr--2026--dropout-attendance-crosswalk.json
+          title: 2026 TAPR header and dictionary crosswalk
+          status: available
+          provenance_ids:
+          - 272d736f3cd81768a53f89496a223e64796ecd72787f8fad6a7c56496d4a9dff
+          reviewed_sha256: 1099a37add72887e577c14ac537ab7725b2e83c5c2426d82901e0fb07bd65421
+      reader:
+        profiles:
+          source:
+            column_schema: schemas/tapr--2026--dropout-attendance-crosswalk.json
+            tapr_source:
+              scope: region
+              tables:
+                dropout_attendance: data/tapr/raw/2026-R-DROP_ATT.csv
   state_tapr_staar_end_of_course:
     2024:
       path: &tapr_2024_eoc_state_csv data/tapr/raw/2024-S-STAAR_EOC-offered.csv

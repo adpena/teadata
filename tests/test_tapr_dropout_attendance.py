@@ -1,4 +1,4 @@
-"""The 2024 and 2025 editions bind complete DROP_ATT exports and evidence."""
+"""The 2024 through 2026 editions bind complete DROP_ATT exports and evidence."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -22,6 +22,10 @@ SAS_FOOTER_SHA256 = '76cc1ea0db298b4c2230783ea487a94c8979e1f3bdfeeb0ae53b536f1e0
     (2025, 'district', 'D', 1208, 164, 'e4f57bf9d4f5e9be9673e27442c9d3bfe8cc0a73a81a861ebdd67f978f33ef7e', None),
     (2025, 'region', 'R', 20, 163, 'c82bf5f0f24934ad811a10973eff262aef31a8fb60c7efe3864b8274b4cdf5ba', None),
     (2025, 'state', 'S', 1, 162, '31f693774c18fb53bfd383a75c89495d0ae10fc25d91bd1e5ae90ff545f3a4fb', 4),
+    (2026, 'campus', 'C', 9105, 178, '2f7dccec97b6e2c07d81c90ca1a5c1046d96f31dce69a43de9b63db7a565fc64', None),
+    (2026, 'district', 'D', 1202, 176, 'a89a39e0baa152781f2007560fa0d058728eca084c5e4f3f0d407a570d4eb2c6', None),
+    (2026, 'region', 'R', 20, 175, '86396f490c1ab4ca5e769991c12bf8550c6417ccb38dfea3110a623e2ba512bf', None),
+    (2026, 'state', 'S', 1, 174, '8d5871723d570f1d2ab927c3222c5f89da31f2806145d619d0b3b26b0ff54550', None),
 ])
 def test_drop_att_source_only_exact_publisher_contract(year, scope, level, row_count, width, receipt, footer, monkeypatch):
     dataset = f'{scope}_tapr_dropout_attendance'
@@ -33,7 +37,7 @@ def test_drop_att_source_only_exact_publisher_contract(year, scope, level, row_c
     assert source.metadata.version == str(year) and source.metadata.period.kind == 'unknown'
     assert source.metadata.value_policy is None and not source.metadata.metrics
     assert config.is_source_only(dataset, year) and config.column_schema(dataset, year) is None
-    assert config.availability_report()['data_sources'][dataset]['years'] == [2015, 2017, 2019, 2021, 2023, 2024, 2025]
+    assert config.availability_report()['data_sources'][dataset]['years'] == [2015, 2017, 2019, 2021, 2023, 2024, 2025, 2026]
 
     references = {ref.reference_id: ref for ref in source.metadata.references}
     roots = [receipt, *(rid for ref in references.values() for rid in ref.provenance_ids)]
@@ -83,11 +87,17 @@ def test_drop_att_source_only_exact_publisher_contract(year, scope, level, row_c
                                'last_data_record': row_count + 2, 'annotations': annotations}
     records = config.header_records(dataset, edition=str(year), reader_profile='source')
     assert len(records) == len({record['code'] for record in records}) == len({record['field'] for record in records}) == width
-    assert len(table['dictionary_records']) == 108
+    assert len(table['dictionary_records']) == (116 if year == 2026 else 108)
     assert all(record['source_sha256'] == references['dictionary'].reviewed_sha256
                and record['publisher_context']['heading'] for record in table['dictionary_records'])
     missing = [record for record in records if record['dictionary_status'] == 'not_documented']
-    assert len(missing) == 54
+    assert len(missing) == (58 if year == 2026 else 54)
+    if year == 2026:
+        assert all(record['code'].endswith('D') for record in missing)
+        gifted = {r['code']: r for r in records if r['code'].startswith(level + 'T0')}
+        assert len(gifted) == 12
+        assert gifted[level + 'T0AT25D']['label'] == f'{scope.title()} 2025 Attendance: Gifted & Talented Days Membership'
+        assert gifted[level + 'T0CA25R']['dictionary_status'] == 'documented'
     assert all(record['disposition'] == 'fact' and record['publisher_type'] is None
                and record['publisher_description'] is None and record['dictionary_occurrences'] == []
                and record['period'] == {'kind': 'unknown'} for record in missing)
@@ -95,4 +105,4 @@ def test_drop_att_source_only_exact_publisher_contract(year, scope, level, row_c
     if year == 2024:
         assert dropout['label'] == f'{scope.title()} 2023 Annual Dropout for Grades 07-08: All Students Numerator'
     else:
-        assert dropout['label'] == 'Annual Dropout Rate, Grades 07-08, SY 2023-24, All Students, Numerator'
+        assert dropout['label'] == f'Annual Dropout Rate, Grades 07-08, SY {year - 2}-{suffix}, All Students, Numerator'
