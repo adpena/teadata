@@ -8825,6 +8825,22 @@ data_sources:
           provenance_ids:
           - 8033340cf56293bdbadce4714d1c55cbe400bcbd1f1a85596b42a72517728c44
           reviewed_sha256: 09adc287b12c2059205e5aa6b2bb9f3995a433dfec020d2f06f59fc937ca5fee
+        - reference_id: glossary
+          role: glossary
+          status: available
+          title: 2025–26 TAPR Glossary
+          url: https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/2025-26-comprehensive-tapr-glossary.pdf
+          provenance_ids:
+          - 958b36017c3815979c6675f3e2114c9947d224fd09e19eff0dc87ba941b975b9
+          reviewed_sha256: 59f17241912f75415ff3e3bcda74b17fdef6f386ad8191d7546004ad27fd81fc
+        - reference_id: masking
+          role: masking_methodology
+          status: available
+          title: 2025–26 TAPR Masking Rules
+          url: https://rptsvr1.tea.texas.gov/perfreport/tapr/2026/masking.html
+          provenance_ids:
+          - cfef70251c73c33ecd3e6003861dd256b06666ce560be73457c59999ad24c1b9
+          reviewed_sha256: f8b5e68b87abe17dc96c542f8affdffd05e0fa91215102fc465bd6996215273d
         - reference_id: columns_source
           role: schema
           path: schemas/tapr--2026--dropout-attendance-crosswalk.json

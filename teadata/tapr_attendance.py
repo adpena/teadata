@@ -34,13 +34,14 @@ _MISSING = ("",) * 3
 _NO_MEMBERSHIP = (".",) * 3
 ARCHIVE_EDITION_BY_YEAR = {
     2013: 2015, 2014: 2015, 2015: 2017, 2016: 2017, 2017: 2019, 2018: 2019,
-    2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023,
+    2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2025: 2026,
 }
 HISTORICAL_LEP_EDITIONS = frozenset({2015, 2017, 2019})
-ARCHIVE_EDITIONS = frozenset(ARCHIVE_EDITION_BY_YEAR.values())
-_REVIEWED_EDITIONS = ARCHIVE_EDITIONS | {2024, 2025}
+# Only the older single-header downloads use the historical transport and layout.
+ARCHIVE_EDITIONS = frozenset({2015, 2017, 2019, 2021, 2023})
+_REVIEWED_EDITIONS = ARCHIVE_EDITIONS | {2024, 2025, 2026}
 _REVIEWED_EDITION_KEYS = frozenset(map(str, _REVIEWED_EDITIONS))
-CHRONIC_ARCHIVE_EDITION_BY_YEAR = {2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2023: 2024, 2024: 2025}
+CHRONIC_ARCHIVE_EDITION_BY_YEAR = {2019: 2021, 2020: 2021, 2021: 2023, 2022: 2023, 2023: 2024, 2024: 2025, 2025: 2026}
 _CHRONIC_SUFFIXES = {"N": "students_chronically_absent", "D": "eligible_students", "R": "percent"}
 _COUNT = re.compile(r"[0-9]{1,11}(?:\.0)?")
 
@@ -49,15 +50,25 @@ def archival_download_selection(edition: int) -> str:
     return "PERF" if edition in {2015, 2017} else "GRAD"
 
 
+def attendance_scopes(edition: int) -> tuple[str, ...]:
+    # Named TPRS already covers the same measurement outside campuses.
+    return ("campus",) if edition == 2026 else tuple(TAPR_SOURCE_KEYS)
+
+
+def _populations(edition: int) -> dict[str, str]:
+    return _POPULATIONS | {"T0": "gifted_talented"} if edition == 2026 else _POPULATIONS
+
+
 def attendance_table_name(edition: int, year: int) -> str:
     base = "historical_attendance_rate"
-    return f"{base}_{year}" if edition in ARCHIVE_EDITIONS else base
+    return f"{base}_{year}" if ARCHIVE_EDITION_BY_YEAR.get(year) == edition else base
 
 
 def is_archive_attendance(edition: EditionKey) -> bool:
     return (edition.scope in TAPR_SOURCE_KEYS
             and edition.dataset == f"{edition.scope}_tapr_dropout_attendance"
-            and any(edition.edition == str(report) and edition.table == attendance_table_name(report, year)
+            and any(edition.scope in attendance_scopes(report) and edition.edition == str(report)
+                    and edition.table == attendance_table_name(report, year)
                     for year, report in ARCHIVE_EDITION_BY_YEAR.items()))
 
 
@@ -68,6 +79,8 @@ def chronic_archive_table(year: int) -> str:
 def chronic_archive_scopes(year: int) -> tuple[str, ...]:
     if type(year) is not int or year not in CHRONIC_ARCHIVE_EDITION_BY_YEAR:
         raise ContractError("Select a reviewed TAPR chronic absence measurement year")
+    if year == 2025:
+        return attendance_scopes(CHRONIC_ARCHIVE_EDITION_BY_YEAR[year])
     if year == 2024:
         # The named TPRS release already supplies Texas and ESC rates.
         return ("campus", "district")
@@ -155,7 +168,7 @@ def _parse(raw: tuple[str, str, str], *, legacy_grad: bool = False) -> tuple[str
 
 
 def _reviewed_request(input_dir: Path, scope: str, *, edition: int = 2025) -> TaprSourceRequest:
-    if scope not in TAPR_SOURCE_KEYS or edition not in _REVIEWED_EDITIONS:
+    if edition not in _REVIEWED_EDITIONS or scope not in attendance_scopes(edition):
         raise ContractError("Select a reviewed TAPR attendance geography and report edition")
     request, = load_config().tapr_source_requests(f"{scope}_tapr_dropout_attendance", edition, input_dir=input_dir)
     return request
@@ -177,19 +190,21 @@ def _measurement_year(edition: int, year: int | None) -> int:
 def _attendance_fields(
     request: TaprSourceRequest, *, scope: str, measurement_year: int | None = None,
 ) -> tuple[dict, ...]:
-    """Bind 42 fields to original codes, dictionary entries and physical columns."""
+    """Bind attendance fields to original codes, dictionary entries and physical columns."""
     if (scope not in TAPR_SOURCE_KEYS or request.edition not in _REVIEWED_EDITION_KEYS
             or request.dataset != f"{scope}_tapr_dropout_attendance"
             or request.key_field != TAPR_SOURCE_KEYS[scope]):
         raise ContractError("Select a reviewed TAPR attendance geography and report edition")
     edition = int(request.edition)
+    if scope not in attendance_scopes(edition):
+        raise ContractError("This TAPR edition has no reviewed attendance projection for that geography")
     resolved_year = _measurement_year(edition, measurement_year)
     code_only = edition in ARCHIVE_EDITIONS
     historical_lep = edition in HISTORICAL_LEP_EDITIONS
     columns = {field["code"]: field for field in request.mapping["fields"]}
     dictionary_scope = "Campus" if scope == "campus" else "District"
     selected = []
-    for code, population in _POPULATIONS.items():
+    for code, population in _populations(int(request.edition)).items():
         if code == "L0" and historical_lep:
             population = "lep"
         for suffix, measure in _SUFFIXES.items():
@@ -224,7 +239,7 @@ def _chronic_fields(request: TaprSourceRequest, *, scope: str, year: int) -> tup
     columns = {field["code"]: field for field in request.mapping["fields"]}
     legacy_header = int(request.edition) in ARCHIVE_EDITIONS
     selected = []
-    for code, population in _POPULATIONS.items():
+    for code, population in _populations(int(request.edition)).items():
         if code in {"M0", "F0"}:
             continue
         for suffix, measure in _CHRONIC_SUFFIXES.items():

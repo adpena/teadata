@@ -539,8 +539,12 @@ the eventual standalone publication.
 
 ### Campus attendance for 2024–25 and 2025–26
 
-The reviewed campus series ends in 2023–24. Named 2026 TPRS campus reports
-already publish rows for both newer measurement years. For example, Uplift
+The 2026 TAPR download extends the campus series through 2024–25.
+Select `--tapr-archive-year 2025` for attendance or `--tapr-chronic-year 2025`
+for chronic absence with the existing TAPR refresh command. Both selections
+are campus only. They preserve the named Texas, ESC and district series.
+The 2025–26 campus year still requires named report coverage. Named 2026
+TPRS campus reports publish both years. For example, Uplift
 Mighty Prep Primary School reports 93.1% in 2024–25 and 93.3% in 2025–26.
 `read_attendance_report` accepts the reviewed `dds_report=D3` URL for this
 edition and scope. It raises `AttendanceReportUnavailable` for a verified 2026

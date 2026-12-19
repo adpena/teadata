@@ -466,6 +466,14 @@
     "5f7184c9ab63de47cc71598d2bd640700658089d7048020a95e1befadce71de3": {
       "family": "campus_ethnicity",
       "references": {}
+    },
+    "abad149406eed14e3b5c33c208c98006cd3b3e13837692bb6a0255052c58a355": {
+      "family": "tapr_attendance",
+      "references": {}
+    },
+    "c39177632200cd3008acb65075c796bb9d655788338402f27e636d6e46a27335": {
+      "family": "tapr_attendance",
+      "references": {}
     }
   }
 }

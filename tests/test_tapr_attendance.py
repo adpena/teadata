@@ -187,3 +187,24 @@ def test_legacy_export_binds_raw_columns_to_physical_positions_and_layout(tmp_pa
     catalog._source_header_table = lambda _: {**projected, "layout": {**projected["layout"], "code_only_export": False}}
     with pytest.raises(ContractError, match="differs from its source contract"):
         archive_export_contract(release, artifact)
+
+
+def test_campus_2026_bulk_preserves_measurement_and_population_boundaries(tmp_path):
+    from teadata.tapr_attendance import _chronic_fields, chronic_archive_scopes
+
+    request = _reviewed_request(tmp_path, "campus", edition=2026)
+    fields = _attendance_fields(request, scope="campus", measurement_year=2025)
+    chronic = _chronic_fields(request, scope="campus", year=2025)
+    assert len(fields) == 45 and len(chronic) == 39
+    assert chronic_archive_scopes(2025) == ("campus",)
+    columns = {f["field"]: f for f in (*fields, *chronic)}
+    assert columns["attendance_gifted_talented_percent"]["code"] == "CT0AT25R"
+    assert columns["chronic_absence_gifted_talented_percent"]["code"] == "CT0CA25R"
+    assert columns["attendance_all_students_days_membership"]["dictionary_status"] == "not_documented"
+    assert columns["attendance_all_students_days_membership"]["label"].endswith("Days Membership")
+    with pytest.raises(ContractError, match="measurement year"):
+        _attendance_fields(request, scope="campus", measurement_year=2026)
+    with pytest.raises(ContractError, match="geography"):
+        _reviewed_request(tmp_path, "district", edition=2026)
+    with pytest.raises(ContractError, match="period"):
+        _chronic_fields(request, scope="campus", year=2024)

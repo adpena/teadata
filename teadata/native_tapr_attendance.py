@@ -26,13 +26,12 @@ from .manifest import BuildRecorder, ContractError, canonical_json
 from .native_witnesses import _Rows
 from .provenance import ProvenanceStore
 from .release import DataRelease, _install_candidate, publish_release
-from .tapr import TAPR_SOURCE_KEYS
 from .tapr_attendance import (ARCHIVE_EDITION_BY_YEAR, ARCHIVE_EDITIONS, HISTORICAL_LEP_EDITIONS,
                               CHRONIC_ARCHIVE_EDITION_BY_YEAR, _ESC_2023_RECEIPT, _ESC_2023_SHA,
                               _chronic_cohorts, _chronic_request, _attendance_fields, _chronic_fields,
                               _measurement_year, _reviewed_request, archival_download_selection,
                               attendance_batches, attendance_table_name, chronic_absence_batches,
-                              chronic_archive_scopes, chronic_archive_table, is_archive_attendance,
+                              attendance_scopes, chronic_archive_scopes, chronic_archive_table, is_archive_attendance,
                               is_archive_chronic_absence)
 from .teadata_config import load_config, load_config_bytes
 from .values import ValuePolicy
@@ -65,6 +64,7 @@ _NAMED_SUBGROUPS = {
     "EconDisadv": "economically_disadvantaged",
 }
 _WITNESSES = {
+    (2026, "campus"): "c149e0f8cf62775bf521793644afaf054c2c053b3ed0d6e3452db5a8c0336215",
     (2021, "state"): "7962e62ceae0dbb16c3a115aff7adf8ff4d7b220ad41072e070749b8b2e4ab30",
     (2021, "region"): "a8bf1714e530561decd86eb67633d29d0759122ce5d2e99f7eedf6f02319f6ac",
     (2021, "district"): "93f3909887653ea08fd425b3dbebf48a28609be75db5c24db3e5d220f1cee48e",
@@ -83,11 +83,11 @@ _WITNESSES = {
     (2025, "campus"): "430eeb7690c90130c73eea9c49f296a578abad5ac0be0ebdd7ac665efe8bfd17",
 }
 _LOCAL = ((2025, "district"), (2025, "campus"))
-_EXPANSION = tuple(pair for pair in _WITNESSES if pair not in _LOCAL and pair[0] not in ARCHIVE_EDITIONS)
+_EXPANSION = tuple(pair for pair in _WITNESSES if pair not in _LOCAL and pair[0] in {2024, 2025})
 
 
 def _archive_cohort(edition: int) -> tuple[tuple[int, str], ...]:
-    return tuple((edition, scope) for scope in TAPR_SOURCE_KEYS)
+    return tuple((edition, scope) for scope in attendance_scopes(edition))
 
 
 def _school_year_label(end: int) -> str:
@@ -139,6 +139,18 @@ def _unit(measure: str, chronic: bool) -> str:
     if measure == "percent":
         return "percent"
     return "count" if chronic else "student_days"
+
+
+def _verify_campus_attendance_references(store: ProvenanceStore, references: dict[str, ReferenceDocument]) -> None:
+    text = " ".join(_pdf_text(_reference_path(store, references["glossary"])).split())
+    if ("Only students in grades 1-12 are included in the calculation." not in text
+            or "students in grades 1-12 were present during the 2025-26 school year" not in text
+            or "students in grades 1-12 were in membership during the 2025-26 school year" not in text):
+        raise ContractError("TAPR attendance glossary differs from the reviewed grades or days in membership")
+    rows = _Rows(_reference_path(store, references["masking"]).read_text(encoding="latin-1")).rows
+    if not any(row[-3:] == ["*", "-1", "Denominator (days membership) is less than 900 (excluding 0)."]
+               for row in rows):
+        raise ContractError("TAPR attendance masking evidence differs from the reviewed membership threshold")
 
 
 def _verify_chronic_references(store: ProvenanceStore, references: dict[str, ReferenceDocument]) -> None:
@@ -265,6 +277,8 @@ def _named_match(
     raw = store.verify_artifact(record["artifact"]["sha256"])
     offset = 1 + len(benchmarks)
     headings = {**_NAMED_SUBGROUPS, "EB/EL": "eb_el"}
+    if edition == 2026:
+        headings["G/T"] = "gifted_talented"
     if edition in HISTORICAL_LEP_EDITIONS:
         _historical_request(record["requested_url"], edition=edition, scope=scope, identifier=identifier)
         rows = _historical_named_rows(raw, edition=edition, scope=scope, identifier=identifier, benchmarks=benchmarks)
@@ -404,7 +418,7 @@ def _raw_receipt(configured, request, store: ProvenanceStore, *, edition: int, s
     raw_sha = original["artifact"]["sha256"]
     if original["method"] != "download" or original["downloaded_at"] is None or raw_sha != request.mapping["input_sha256"]:
         raise ContractError("TAPR attendance input differs from the reviewed acquisition")
-    if chronic:
+    if chronic or edition == 2026:
         _check_chronic_request(original, edition=edition, scope=scope)
     elif edition in ARCHIVE_EDITIONS:
         params = original["parameters"]
@@ -661,6 +675,8 @@ def materialize_tapr_attendance(store: ProvenanceStore, *, witness_store: Proven
             configured = _source_revision(configured, request)
             if chronic:
                 _verify_chronic_references(store, {ref.reference_id: ref for ref in configured.metadata.references})
+            elif edition == 2026:
+                _verify_campus_attendance_references(store, {ref.reference_id: ref for ref in configured.metadata.references})
             body, roots, acquisition = _scope_config(
                 stage, target, store, witness_store, configured, request, scope, fields, edition=edition, year=year,
                 chronic=chronic,
@@ -677,7 +693,7 @@ def materialize_tapr_attendance(store: ProvenanceStore, *, witness_store: Proven
             "": {"status": "missing", "reason": "publisher_blank"},
         }
         configuration = {"data_sources": configured_sources,
-            "value_policies": {f"tapr_attendance_{edition}": _archive_policy() if edition in ARCHIVE_EDITIONS else {
+            "value_policies": {f"tapr_attendance_{edition}": _archive_policy() if archive_year is not None else {
                 "reference_id": "masking" if expand_coverage else "attendance_masking",
                 "tokens": tokens,
             } for edition in sorted({edition for edition, _ in cohort})}}
@@ -821,6 +837,8 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                 witness = context.get("attendance_witness")
                 witness_receipt = _witness_id(edition, scope)
                 archive_export_contract(release, ref)
+                if edition == 2026 and not chronic and recipe.get("operation") != "tapr_original_attendance_projection":
+                    raise ContractError("Campus attendance requires the original TAPR attendance projection")
                 if (chronic and (recipe.get("operation") != "tapr_original_chronic_absence_projection"
                                  or metadata.notes != _chronic_notes(year))):
                     raise ContractError("TAPR chronic absence interpretation differs from its reviewed recipe")
@@ -833,7 +851,7 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                                or context[ref_id].role != ("source_notes" if reference.role == "schema" else reference.role)
                                for ref_id, reference in expected_refs.items())
                         or witness is None or witness.role != "source_notes" or witness.provenance_ids != (witness_receipt,)
-                        or (not chronic and edition in {2021, *HISTORICAL_LEP_EDITIONS}
+                        or (not chronic and edition in {2021, 2026, *HISTORICAL_LEP_EDITIONS}
                             and metadata.notes != _scope_notes(edition, year))
                         or (year == 2021) != ("remote_attendance_guidance" in context)
                         or (year == 2021 and (context["remote_attendance_guidance"].provenance_ids != (_REMOTE_GUIDANCE,)
@@ -848,6 +866,8 @@ def qualify_tapr_attendance(release: DataRelease, store: ProvenanceStore) -> dic
                                 or group_ref.reviewed_sha256 != store.read_record(group)["artifact"]["sha256"]):
                             raise ContractError("Missing or inconsistent chronic absence group witness")
                     _verify_chronic_references(store, context)
+                elif edition == 2026:
+                    _verify_campus_attendance_references(store, context)
             copyfile(store.verify_artifact(source.mapping["input_sha256"]), source.path)
             batches = (chronic_absence_batches(scratch, scope=scope, year=year) if chronic
                        else attendance_batches(scratch, scope=scope, edition=edition, measurement_year=year))

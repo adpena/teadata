@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     coverage.add_argument("--expand-tapr-coverage", action="store_true",
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
     coverage.add_argument("--tapr-archive-year", type=int, choices=tuple(ARCHIVE_EDITION_BY_YEAR),
-                          help="Select a reviewed attendance measurement school year from a legacy TAPR download.")
+                          help="Select a reviewed attendance measurement school year from a TAPR download.")
     coverage.add_argument("--tapr-chronic-year", type=int, choices=tuple(CHRONIC_ARCHIVE_EDITION_BY_YEAR),
                           help="Select a reviewed chronic absence measurement school year from a TAPR download.")
     args = parser.parse_args(argv)
