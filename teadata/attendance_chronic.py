@@ -110,8 +110,13 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
         raise ContractError("Named attendance report identifies a different publisher edition or entity")
     if absent:
         allowed = {"campus": {_NO_CAMPUS_DATA, campus_exclusion}, "district": {_NO_DISTRICT_DATA}}
+        # TEA added a year to district navigation without changing the report edition.
+        navigation = [_REPORT_NAVIGATION]
+        if scope == "district" and edition == "2026":
+            navigation.append([*_REPORT_NAVIGATION, "2026-27"])
         if (len(absent) != 1 or absent[0] not in allowed.get(scope, set())
-                or rows[0] != _REPORT_HEADING or rows[3:] != [_REPORT_NAVIGATION, [absent[0]], _REPORT_FOOTER]):
+                or rows[0] != _REPORT_HEADING or len(rows) != 6 or rows[3] not in navigation
+                or rows[4:] != [[absent[0]], _REPORT_FOOTER]):
             raise ContractError("Named attendance report differs from the reviewed exclusion layout")
         raise AttendanceReportUnavailable(scope, identifier, edition, absent[0])
     flattened = " ".join(" ".join(row) for row in rows)

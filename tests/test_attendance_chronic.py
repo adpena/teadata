@@ -148,6 +148,32 @@ def test_report_identity_and_population_column_change_fail():
         read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=_URL)
 
 
+def test_district_notice_survives_the_december_navigation_update_only():
+    url = _URL.replace("ccyy=2025&id=227901002&lev=C", "ccyy=2026&id=111801&lev=D")
+    title = ["2025-26 Attendance, Graduation, and Dropout Rates"]
+    heading = ["", "Texas Education Agency", ""]
+    district = ["LAKE GRANBURY ACADEMY CHARTER SCHOOL (111801) - HOOD COUNTY"]
+    years = ["2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"]
+    updated = [*years, "2026-27"]
+    notice = ["There is no data for this district."]
+    footer = ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]
+    for navigation in (years, updated):
+        raw = _report([heading, title, district, navigation, notice, footer])
+        with pytest.raises(AttendanceReportUnavailable) as missing:
+            read_attendance_report(raw, scope="district", identifier="111801", url=url, edition="2026")
+        assert (missing.value.source_row, missing.value.notice) == (5, notice[0])
+    for body in ([district, [*years, "2027-28"], notice], [district, updated, notice, ["Attendance Rate"]],
+                 [["OTHER (111802) - HOOD COUNTY"], updated, notice], [district, updated, notice, notice]):
+        with pytest.raises(ContractError) as error:
+            read_attendance_report(_report([heading, title, *body, footer]), scope="district",
+                                   identifier="111801", url=url, edition="2026")
+        assert not isinstance(error.value, AttendanceReportUnavailable)
+    previous = _report([heading, ["2024-25 Attendance, Graduation, and Dropout Rates"], district, updated, notice, footer])
+    with pytest.raises(ContractError, match="exclusion layout"):
+        read_attendance_report(previous, scope="district", identifier="111801",
+                               url=url.replace("ccyy=2026", "ccyy=2025"), edition="2025")
+
+
 def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     url = _URL.replace("ccyy=2025", "ccyy=2026")
     heading = [["", "Texas Education Agency", ""], ["2025-26 Attendance, Graduation, and Dropout Rates"],
@@ -189,6 +215,7 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     with pytest.raises(AttendanceReportUnavailable, match="2026 report edition"):
         read_attendance_report(missing, scope="campus", identifier="227901002", url=url, edition="2026")
     for conflicting in ([*rates, exclusion], [*excluded_rows, exclusion],
+                        [*heading, [*excluded_rows[3], "2026-27"], exclusion, excluded_rows[-1]],
                         [*excluded_rows, ["Attendance Rate", "Unexpected"], ["2025-26", "94.9%"]]):
         with pytest.raises(ContractError, match="reviewed exclusion layout") as error:
             read_attendance_report(_report(conflicting), scope="campus", identifier="227901002", url=url, edition="2026")
