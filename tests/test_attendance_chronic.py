@@ -302,3 +302,46 @@ def test_district_overlap_selects_prior_measurement_and_preserves_explicit_absen
     assert source_row == 3 and benchmark is None and set(tokens) == {"There is no data for this district."}
     with pytest.raises(ContractError, match="different district"):
         _local_rate(_report(rows), "227902", "13", grid)
+
+
+def test_current_tprs_requires_one_complete_revision_of_the_direct_controls():
+    import pyarrow as pa
+    from teadata.current_tprs_attendance import _Projection, _check_controls
+
+    previous = ("16.5%", "16.5%", "21.5%", "12.1%")
+    current = ("17.1%", "17.0%", "22.0%", "12.6%")
+    old_digest = "6669eaaf8ba0677afddb7611035a0b7b73d6b16027f624102d51bd981ef97991"
+    new_digest = "b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e"
+
+    def fixture(rates):
+        def projection(ids, attendance, chronic):
+            table = pa.table({**ids, "attendance_raw_attendance_all_students_percent": attendance,
+                              "attendance_raw_chronic_absence_all_students_percent": chronic})
+            return _Projection(table, (), frozenset())
+
+        return {
+            "state": projection({}, ["94.1%"], [rates[0]]),
+            "region": projection({"region_number": ["04"]}, ["94.1%"], [rates[1]]),
+            "district": projection({"district_number": ["057829", "227901"]},
+                                   ["94.7%", "92.8%"], [rates[3], rates[2]]),
+        }
+
+    for digest, expected, other in ((old_digest, previous, current), ("0" * 64, previous, current),
+                                    (new_digest, current, previous)):
+        _check_controls(fixture(expected), digest)
+        for i in range(4):
+            mixed = (*expected[:i], other[i], *expected[i + 1:])
+            with pytest.raises(ContractError, match="frozen direct publisher control"):
+                _check_controls(fixture(mixed), digest)
+
+
+def test_current_tprs_rejects_an_unverified_replacement_intake(tmp_path):
+    from teadata.current_tprs_attendance import materialize_current_attendance
+    from teadata.provenance import ProvenanceStore
+
+    intake = tmp_path / "intake.json"
+    intake.write_bytes(b"{}")
+    with pytest.raises(ContractError, match="sealed identity"):
+        materialize_current_attendance(ProvenanceStore(tmp_path / "store"), intake=intake,
+            intake_sha256="b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e", output=tmp_path / "candidate")
+    assert not (tmp_path / "candidate").exists()

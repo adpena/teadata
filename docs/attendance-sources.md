@@ -670,3 +670,17 @@ original receipts. The Final statewide publication run can differ from the
 district workbook run for the same school year. Use a same-run comparison
 when comparing Texas with a district or charter, or show both run labels
 explicitly. [TEA Statewide Summary of Finances](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/dashboard?rpt=StatewideSummaryOfFinances&cat=SummaryOfFinance)
+
+### December revision of the 2025–26 named reports
+
+The December 19 private intake has SHA-256
+`b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e`.
+The [named TPRS reports](https://rptsvr1.tea.texas.gov/perfreport/tprs/tprs_srch.html)
+changed under the same reporting year. The Texas chronic absence rate moved
+from 16.5% to 17.1% between downloads. This is a source revision within
+one measurement year. The private producer checks the complete control set
+for the verified intake and retains the earlier checks for historical replay.
+The extra 2026–27 navigation cell on the district no-data page does not
+supply an additional observation. District 111801 retains its explicit
+no-data status. The intake covers Texas, 20 regions and 1,202 district
+records. It confers neither campus coverage nor normal release approval.

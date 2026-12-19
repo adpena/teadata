@@ -26,6 +26,7 @@ from .teadata_config import load_config_bytes
 
 
 _YEAR = 2026
+_DECEMBER_19_INTAKE = "b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e"
 _LAYOUT_SHA256 = "72c14e3e7bc833f5a28db6e8739d7ae18ca89c9b6db09ab619e5a518b425a8c7"
 _COORDINATES = {"state": None, "region": "region_number", "district": "district_number"}
 _CODES = {"state": "S", "region": "R", "district": "D"}
@@ -123,17 +124,23 @@ def _project(store: ProvenanceStore, document: dict[str, Any], grid: dict[str, A
         projected[scope] = _Projection(pa.table(arrays), tuple(receipt for _, receipt in sorted(reports.items())),
                                        frozenset(roots))
 
-    for scope, identifier, attendance, chronic in (
-        ("state", None, "94.1%", "16.5%"), ("region", "04", "94.1%", "16.5%"),
-        ("district", "227901", "92.8%", "21.5%"), ("district", "057829", "94.7%", "12.1%"),
-    ):
+    return projected
+
+
+def _check_controls(projected: dict[str, _Projection], intake_sha256: str) -> None:
+    # TEA revised chronic absence under the same edition. Bind the complete
+    # replacement set to its sealed intake, never to a date or observed rate.
+    chronic_rates = (("17.1%", "17.0%", "22.0%", "12.6%") if intake_sha256 == _DECEMBER_19_INTAKE
+                     else ("16.5%", "16.5%", "21.5%", "12.1%"))
+    controls = (("state", None, "94.1%"), ("region", "04", "94.1%"),
+                ("district", "227901", "92.8%"), ("district", "057829", "94.7%"))
+    for (scope, identifier, attendance), chronic in zip(controls, chronic_rates, strict=True):
         table = projected[scope].table
         key = _COORDINATES[scope]
         position = table[key].to_pylist().index(identifier) if key is not None else 0
         if (table["attendance_raw_attendance_all_students_percent"][position].as_py(),
                 table["attendance_raw_chronic_absence_all_students_percent"][position].as_py()) != (attendance, chronic):
             raise ContractError("2026 attendance differs from a frozen direct publisher control")
-    return projected
 
 
 def _table_name(scope: str) -> str:
@@ -162,6 +169,7 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
     grid = json.loads(layout)
     columns = _columns(grid)
     projections = _project(store, json.loads(payload, object_pairs_hook=_unique_object), grid, columns)
+    _check_controls(projections, intake_sha256)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".current-attendance-", dir=output.parent) as temporary:
         stage = Path(temporary) / "bundle"
