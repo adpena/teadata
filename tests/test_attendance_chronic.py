@@ -345,3 +345,41 @@ def test_current_tprs_rejects_an_unverified_replacement_intake(tmp_path):
         materialize_current_attendance(ProvenanceStore(tmp_path / "store"), intake=intake,
             intake_sha256="b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e", output=tmp_path / "candidate")
     assert not (tmp_path / "candidate").exists()
+
+
+def test_current_grid_is_edition_bound_and_cannot_mutate_historical_replays():
+    from teadata.attendance_chronic import _read_attendance_report, definition
+
+    earlier = definition()
+    current = definition("2026")
+    assert earlier["measurement_years"] == [2025, 2024]
+    assert current["measurement_years"] == [2026, 2025]
+    assert current["population_headers"] == [*earlier["population_headers"], "G/T"]
+    assert current["populations"] == [*earlier["populations"], "gifted_talented"]
+    assert current["glossary_sha256"] == "59f17241912f75415ff3e3bcda74b17fdef6f386ad8191d7546004ad27fd81fc"
+    assert current["glossary_receipt"] != earlier["glossary_receipt"]
+    current["tokens"]["*"] = "reported"
+    assert definition("2026")["tokens"]["*"] == "suppressed"
+    assert definition("2025") == earlier
+    with pytest.raises(ContractError, match="grid differs"):
+        _read_attendance_report(b"", scope="state", identifier="S", url="", edition="2026", grid=earlier)
+
+
+def test_current_producer_rejects_stale_glossary_before_projecting(tmp_path, monkeypatch):
+    from teadata.attendance_chronic import definition
+    from teadata.current_tprs_attendance import materialize_current_attendance
+    from teadata.provenance import ProvenanceStore
+
+    store = ProvenanceStore(tmp_path / "store")
+    intake = tmp_path / "intake.json"
+    intake.write_bytes(b"{}")
+    output = tmp_path / "candidate"
+
+    def stale_glossary(receipt):
+        assert receipt == definition("2026")["glossary_receipt"]
+        return {"artifact": {"sha256": definition()["glossary_sha256"]}}
+
+    monkeypatch.setattr(store, "read_record", stale_glossary)
+    with pytest.raises(ContractError, match="glossary differs"):
+        materialize_current_attendance(store, intake=intake, intake_sha256=sha256(b"{}").hexdigest(), output=output)
+    assert not output.exists()

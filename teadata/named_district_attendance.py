@@ -163,6 +163,7 @@ def _witness(store: ProvenanceStore, receipt: str, district: str) -> tuple[bytes
 
 
 def _table(store: ProvenanceStore, intake: dict[str, Any], grid: dict[str, Any]) -> pa.Table:
+    report_grid = definition(_EDITION)
     schema_version = intake.get("schema_version")
     chronic = schema_version == 2
     _require(type(schema_version) is int and schema_version in {1, 2}
@@ -197,7 +198,7 @@ def _table(store: ProvenanceStore, intake: dict[str, Any], grid: dict[str, Any])
             scope = "state" if identifier == "S" else "region"
             report, url = _district_report(store, receipt, identifier, "S" if scope == "state" else "R")
             direct[identifier] = _read_attendance_report(report, scope=scope, identifier=identifier,
-                                                         url=url, edition=_EDITION, grid=grid)
+                                                         url=url, edition=_EDITION, grid=report_grid)
         _require(all(prior_state["attendance_raw_" + field] == direct["S"][_YEAR]["attendance_raw_" + field]
                      for field in population_fields), "Prior direct Texas rate tokens differ")
     rows = []
@@ -228,7 +229,7 @@ def _table(store: ProvenanceStore, intake: dict[str, Any], grid: dict[str, Any])
             }
             try:
                 selected = _read_attendance_report(raw, scope="district", identifier=district, url=url,
-                    edition=_EDITION, district_region=region, district_benchmarks=controls, grid=grid)[_YEAR]
+                    edition=_EDITION, district_region=region, district_benchmarks=controls, grid=report_grid)[_YEAR]
             except AttendanceReportUnavailable:
                 _require(district == "111801" and benchmark is None, "Unexpected district exclusion from chronic absence")
                 if district in intake["witnesses"]:

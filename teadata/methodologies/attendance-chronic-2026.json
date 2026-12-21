@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "dataset": "tprs_attendance_chronic_absence",
+  "source_edition": "2026",
+  "measurement_years": [2026, 2025],
+  "sections": {"Attendance Rate": "attendance", "Chronic Absenteeism": "chronic_absence"},
+  "population_headers": ["AfricanAmerican", "Hispanic", "White", "AmericanIndian", "Asian", "PacificIslander", "Two orMoreRaces", "SpecialEd", "EconDisadv", "EB/EL", "G/T"],
+  "populations": ["all_students", "african_american", "hispanic", "white", "american_indian", "asian", "pacific_islander", "two_or_more_races", "special_education", "economically_disadvantaged", "eb_el", "gifted_talented"],
+  "local_column": {"state": 1, "region": 2, "district": 3, "campus": 3},
+  "tokens": {"-": "not_applicable", "*": "suppressed", "?": "invalid"},
+  "unit": "percent",
+  "decimal_precision": 4,
+  "decimal_scale": 1,
+  "glossary_sha256": "59f17241912f75415ff3e3bcda74b17fdef6f386ad8191d7546004ad27fd81fc",
+  "glossary_receipt": "958b36017c3815979c6675f3e2114c9947d224fd09e19eff0dc87ba941b975b9",
+  "definition": "Chronic absence measures unduplicated K-12 students enrolled at least ten days who were absent at least ten percent of enrolled days. The published rate is retained without reconstructing its numerator or denominator.",
+  "attendance_definition": "Attendance Rate is the percentage of days students in grades 1-12 were present during the school year, divided by their days in membership. The published percentage is retained.",
+  "glossary_locator": "2025–26 Comprehensive TAPR Glossary, page 6, Attendance Rate and Chronic Absenteeism (PEIMS 42400). These definitions describe the 2025–26 measurement year. The prior year remains a separate observation."
+}

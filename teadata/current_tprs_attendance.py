@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from hashlib import sha256
 from importlib.metadata import version
-from importlib.resources import files
 import json
 from pathlib import Path
 import platform
@@ -15,7 +14,9 @@ from typing import Any
 import pyarrow as pa
 
 from .analytical import write_leaf_artifact
-from .attendance_chronic import DATASET, RESOURCE, AttendanceReportUnavailable, _read_attendance_report
+from .attendance_chronic import (
+    DATASET, AttendanceReportUnavailable, _CURRENT_LAYOUT_SHA256, _layout, _read_attendance_report,
+)
 from .column_schema import _unique_object, source_schema_fingerprint
 from .dataset_metadata import STATEWIDE_SINGLETON_GRAIN, ArtifactRef, DatasetMetadata, EditionKey, ResolvedDataset
 from .manifest import BuildRecorder, ContractError, canonical_json
@@ -27,7 +28,6 @@ from .teadata_config import load_config_bytes
 
 _YEAR = 2026
 _DECEMBER_19_INTAKE = "b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e"
-_LAYOUT_SHA256 = "72c14e3e7bc833f5a28db6e8739d7ae18ca89c9b6db09ab619e5a518b425a8c7"
 _COORDINATES = {"state": None, "region": "region_number", "district": "district_number"}
 _CODES = {"state": "S", "region": "R", "district": "D"}
 _INPUT = "reference:tprs_attendance_2026_intake"
@@ -35,7 +35,7 @@ _NOTE = (
     "Local percentages published in the named 2025–26 TPRS reports. "
     "Texas and ESC comparisons use independent direct publisher reports. "
     "Original raw tokens and publication coordinates are preserved, including the district no-data notice. "
-    "Publisher methodology for the 2025–26 measurement period requires separate review before normal release."
+    "See the 2025–26 TAPR glossary for grades, enrollment duration and denominators."
 )
 
 
@@ -48,7 +48,6 @@ class _Projection:
 
 def _columns(grid: dict[str, Any]) -> dict[str, str]:
     populations = dict(zip(grid["populations"], ("All students", *grid["population_headers"]), strict=True))
-    populations["gifted_talented"] = "G/T"
     return {f"{prefix}_{group}_percent": f"{section} / {label}"
             for section, prefix in grid["sections"].items() for group, label in populations.items()}
 
@@ -95,7 +94,7 @@ def _project(store: ProvenanceStore, document: dict[str, Any], grid: dict[str, A
             region = roster[identifier] if scope == "district" else None
             benchmark = None if region is None else {
                 (year, prefix): (direct_rows["S"][year][token], direct_rows[region][year][token])
-                for year in (2025, 2026) for prefix in ("attendance", "chronic_absence")
+                for year in grid["measurement_years"] for prefix in grid["sections"].values()
                 for token in (f"attendance_raw_{prefix}_all_students_percent",)
             }
             try:
@@ -163,10 +162,13 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
         raise ContractError("2026 attendance intake differs from its sealed identity")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    layout = files("teadata").joinpath(RESOURCE).read_bytes()
-    if sha256(layout).hexdigest() != _LAYOUT_SHA256:
-        raise ContractError("2026 attendance layout differs from its reviewed structural grid")
+    layout = _layout(str(_YEAR))
     grid = json.loads(layout)
+    glossary_id = grid["glossary_receipt"]
+    glossary = store.read_record(glossary_id)
+    if glossary["artifact"]["sha256"] != grid["glossary_sha256"]:
+        raise ContractError("2026 attendance glossary differs from its reviewed publisher bytes")
+    store.verify_artifact(grid["glossary_sha256"])
     columns = _columns(grid)
     projections = _project(store, json.loads(payload, object_pairs_hook=_unique_object), grid, columns)
     _check_controls(projections, intake_sha256)
@@ -174,6 +176,7 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
     with TemporaryDirectory(prefix=".current-attendance-", dir=output.parent) as temporary:
         stage = Path(temporary) / "bundle"
         target = ProvenanceStore(stage / "provenance")
+        target.copy_record_from(store, glossary_id)
         for receipt in sorted(set().union(*(projection.roots for projection in projections.values()))):
             target.copy_record_from(store, receipt)
         sealed_intake = stage / "intake.json"
@@ -208,8 +211,11 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
                     "references": [{"reference_id": "schema", "role": "schema", "status": "available",
                         "path": schema.name, "reviewed_sha256": sha256(schema.read_bytes()).hexdigest(),
                         "provenance_ids": [schema_id]}, {"reference_id": "report_layout", "role": "source_notes",
-                        "status": "available", "title": "Shared HTML grid and token definitions",
-                        "path": layout_path.name, "reviewed_sha256": _LAYOUT_SHA256, "provenance_ids": [layout_id]}]}
+                        "status": "available", "title": "2025–26 TPRS report layout and disclosure symbols",
+                        "path": layout_path.name, "reviewed_sha256": _CURRENT_LAYOUT_SHA256, "provenance_ids": [layout_id]},
+                        {"reference_id": "glossary", "role": "glossary", "status": "available",
+                         "title": grid["glossary_locator"], "url": glossary["requested_url"],
+                         "reviewed_sha256": grid["glossary_sha256"], "provenance_ids": [glossary_id]}]}
         config = load_config_bytes(canonical_json({"data_sources": {DATASET: {_YEAR: {
             "path": f"provenance/objects/{hashes['state'][0]}", "metadata": metadata,
             "reader": {"profiles": {"source": {"column_schema": schema.name}}},
@@ -225,14 +231,14 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
             key = EditionKey(DATASET, "2026", EditionKey.source_revision(hashes[scope]), scope, _table_name(scope), grain)
             editions[scope] = key
             recipe = {"operation": "named_attendance_chronic_rates_2026", "intake_sha256": intake_sha256,
-                      "layout_sha256": _LAYOUT_SHA256, "scope": scope, "measurement_school_year": _YEAR}
+                      "layout_sha256": _CURRENT_LAYOUT_SHA256, "scope": scope, "measurement_school_year": _YEAR}
             contract = recorder.leaf_contract(key, source, native_schema=table.schema.serialize().to_pybytes(),
                 columns=table.column_names, key_columns=[identity] if identity else [], rows=table.num_rows,
                 inputs=list(hashes[scope]), recipe=recipe, toolchain=toolchain, column_support=_support(columns))
             serialized = canonical_json(contract)
             leaf = stage / (sha256(serialized.encode()).hexdigest() + ".parquet")
             physical = write_leaf_artifact(leaf, table.to_batches(max_chunksize=256), contract=contract, batch_bytes=2**20)
-            processing = target.record_processing(dataset=DATASET, inputs=[*sorted(projection.roots), schema_id, intake_id, layout_id],
+            processing = target.record_processing(dataset=DATASET, inputs=[*sorted(projection.roots), schema_id, intake_id, layout_id, glossary_id],
                 outputs={"leaf": leaf}, processor=__name__, code_version=recorder.processor_sha256,
                 parameters={"recipe": recipe, "leaf_contract_sha256": leaf.stem, "toolchain": toolchain},
                 validation={"candidate": True, "publisher_benchmark_comparison": scope == "district"})

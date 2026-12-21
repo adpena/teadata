@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from decimal import Decimal
+from functools import lru_cache
 from hashlib import sha256
 from importlib.resources import files
 from importlib.metadata import version
@@ -31,6 +32,7 @@ from .teadata_config import load_config_bytes
 
 DATASET = "tprs_attendance_chronic_absence"
 RESOURCE = "methodologies/attendance-chronic-2025.json"
+_CURRENT_LAYOUT_SHA256 = "49fac858126fe23f9baf9f9cb905c7ebaca36b41b835a2f9908820a040256d3c"
 _SCOPES = {"state": "S", "region": "R", "district": "D", "campus": "C"}
 _PERCENT = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9])?%")
 _LEGEND = ("Indicates there are no students in the group.",
@@ -53,8 +55,20 @@ class AttendanceReportUnavailable(ContractError):
         self.source_row = 5
 
 
-def definition() -> dict[str, Any]:
-    return json.loads(files("teadata").joinpath(RESOURCE).read_bytes())
+@lru_cache(maxsize=2)
+def _layout(edition: str) -> bytes:
+    if edition not in {"2025", "2026"}:
+        raise ContractError("Attendance requires a reviewed TPRS report edition, 2025 or 2026")
+    resource = RESOURCE if edition == "2025" else "methodologies/attendance-chronic-2026.json"
+    raw = files("teadata").joinpath(resource).read_bytes()
+    if edition == "2026" and sha256(raw).hexdigest() != _CURRENT_LAYOUT_SHA256:
+        raise ContractError("2026 attendance layout differs from its reviewed grid")
+    return raw
+
+
+def definition(edition: str = "2025") -> dict[str, Any]:
+    """Return an independent copy of the report edition's definitions and publisher references."""
+    return json.loads(_layout(edition))
 
 
 def _percent(raw: str, grid: dict[str, Any]) -> tuple[Decimal | None, str]:
@@ -80,9 +94,9 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
                             grid: dict[str, Any] | None = None,
                             ) -> dict[int, dict[str, Any]]:
     if grid is None:
-        grid = definition()
-    if edition not in {"2025", "2026"}:
-        raise ContractError("Attendance requires a reviewed TPRS report edition, 2025 or 2026")
+        grid = definition(edition)
+    elif grid.get("source_edition") != edition or edition not in {"2025", "2026"}:
+        raise ContractError("Attendance grid differs from the report edition")
     patterns = {"state": "S", "region": r"(?:0[1-9]|1[0-9]|20)", "district": r"[0-9]{6}", "campus": r"[0-9]{9}"}
     if scope not in patterns or re.fullmatch(patterns[scope], identifier) is None:
         raise ContractError("Attendance requires a literal publisher geography identifier")
@@ -124,9 +138,6 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
     expected_headers = tuple(grid["population_headers"])
     populations = tuple(grid["populations"])
     if edition == "2026":
-        measurement_years = (2026, 2025)
-        expected_headers += ("G/T",)
-        populations += ("gifted_talented",)
         legend = [row for row in rows if len(row) == 2 and (row[0] in _CURRENT_LEGEND or row[1] in _LEGEND)]
         if len(legend) != len(_CURRENT_LEGEND) or dict(legend) != _CURRENT_LEGEND:
             raise ContractError("Attendance report has a different publisher disclosure legend")

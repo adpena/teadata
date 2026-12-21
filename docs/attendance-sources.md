@@ -684,3 +684,15 @@ The extra 2026–27 navigation cell on the district no-data page does not
 supply an additional observation. District 111801 retains its explicit
 no-data status. The intake covers Texas, 20 regions and 1,202 district
 records. It confers neither campus coverage nor normal release approval.
+
+Use `teadata.attendance_chronic.definition("2026")` for the current report
+layout, including the G/T column. The default remains the 2025 contract
+for historical replays. A report can contain two measurement years.
+The private 2026 producer selects only the 2025–26 observations and binds
+the [2025–26 TAPR glossary, page 6](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/2025-26-comprehensive-tapr-glossary.pdf#page=6)
+to each table and its processing record.
+
+Attendance uses days present divided by days in membership for grades 1–12.
+Chronic absence uses unduplicated K–12 students enrolled at least ten days
+and counts those absent at least 10% of their enrolled days. Both rates
+come directly from the reports. Neither uses fall enrollment or funding ADA.
