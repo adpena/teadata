@@ -1,20 +1,33 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.218**. This is a
+The packaged selector identifies **normal data release 0.0.219**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.218.json), generated from
-the composed 0.0.218 manifest and current source configuration on December 11,
+The [machine inventory](source-integration-status-0.0.219.json), generated from
+the composed 0.0.219 manifest and current source configuration on December 21,
 2026, records
-128 registered IDs, 341 configured editions,
-13 base inputs and 126 native attachments covering 92 dataset IDs and
-882 edition/scope keys. Registration, acquisition, qualification and query
+128 registered IDs, 345 configured editions,
+13 base inputs and 130 native attachments covering 92 dataset IDs and
+888 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `27910001b0063fc2ff806fb441fd6d26dc769bbcf3e282051b9205d71c30230b`.
+- Manifest: `3069bd1aacfc04f0b14b72816a54191e4d8a47ebd05c00db089bfcf96748dc7c`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Release 0.0.219 retains all 126 earlier attachments and adds four.
+The December 19 named TPRS reports cover 2025–26 attendance and chronic
+absence for Texas, all 20 regions and 1,201 reporting districts. District
+111801 has an explicit no-data notice. The statewide rates are 94.1% and
+17.1%, respectively. The earlier 16.5% chronic absence observation belongs
+to a different revision of the same measurement year.
+
+The 2026 TAPR bulk files add **2024–25** attendance and chronic absence
+for 9,105 campus IDs, including suppressed and missing observations.
+The fourth attachment adds 2022–23 chronic absence for all 20 regions.
+[Methods and source coverage](attendance-sources.md#december-revision-of-the-202526-named-reports) ·
+[Previous inventory](source-integration-status-0.0.218.json)
 
 Release 0.0.218 adds 13 direct Texas Line 1 refined average daily attendance
 observations from the archived Final Statewide Summary of Finances, covering
