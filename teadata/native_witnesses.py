@@ -97,7 +97,7 @@ def reviewed_source_additions(manifest_sha256: str) -> tuple[str, dict[str, Any]
     if (not isinstance(entry, dict) or set(entry) != {"family", "references"}
             or entry["family"] not in {"sof_attendance", "sof_dpe", "chronic_absence", "tapr_attendance",
                                        "bound_transfers", "tprs_continuity", "geography_enrollment", "historical_enrollment",
-                                       "enrollment_comparison", "longitudinal_enrollment", "named_district_attendance",
+                                       "enrollment_comparison", "longitudinal_enrollment", "named_district_attendance", "current_tprs_attendance",
                                        "campus_ethnicity", "campus_october_enrollment", "statewide_sof_final", "distinction_attendance"}
             or not isinstance(entry["references"], dict)
             or (entry["family"] != "bound_transfers" and entry["references"])

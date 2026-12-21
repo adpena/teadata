@@ -253,3 +253,57 @@ def materialize_current_attendance(store: ProvenanceStore, *, intake: Path, inta
         _install_candidate(stage, output)
     return {"status": "PREPARED_CURRENT_ATTENDANCE", "manifest_sha256": release.manifest_sha256,
             "measurement_school_year": _YEAR, "rows": {scope: item.table.num_rows for scope, item in projections.items()}}
+
+
+def qualify_current_attendance(release: DataRelease, store: ProvenanceStore) -> dict[str, Any]:
+    """Replay the December reports from retained evidence against physical and public tables."""
+    if not release.offline:
+        raise ContractError("Current attendance qualification requires offline evidence")
+    release.verify()
+    refs = [release.catalog.artifact_ref(key) for key in release.catalog.to_dict()["artifacts"]]
+    if len(refs) != len(_COORDINATES) or {ref.edition.scope for ref in refs} != set(_COORDINATES):
+        raise ContractError("Current attendance requires Texas, region and district exactly once")
+    grid = json.loads(_layout(str(_YEAR)))
+    columns = _columns(grid)
+    intake = store.verify_artifact(_DECEMBER_19_INTAKE).read_bytes()
+    projections = _project(store, json.loads(intake, object_pairs_hook=_unique_object), grid, columns)
+    _check_controls(projections, _DECEMBER_19_INTAKE)
+    for ref in refs:
+        edition = ref.edition
+        scope = edition.scope
+        projection = projections[scope]
+        records = store.verify_record_closure([ref.processing_id])
+        processing = records[ref.processing_id]
+        embedded = json.loads(release.catalog.edition_metadata_bytes(edition.identity))["provenance"]
+        recipe = processing["parameters"]["recipe"]
+        intakes = [record["artifact"]["sha256"] for record in records.values() if record["dataset"] == _INPUT]
+        if (edition.dataset != DATASET or edition.edition != str(_YEAR) or edition.table != _table_name(scope)
+                or EditionKey.source_revision(_hashes(store, projection)) != edition.revision_sha256
+                or records != embedded or not projection.roots <= records.keys()
+                or intakes != [_DECEMBER_19_INTAKE] or recipe != {
+                    "operation": "named_attendance_chronic_rates_2026", "intake_sha256": _DECEMBER_19_INTAKE,
+                    "layout_sha256": _CURRENT_LAYOUT_SHA256, "scope": scope, "measurement_school_year": _YEAR}
+                or processing["processor"] != __name__
+                or processing["code_version"] != ref.contract["producer"]["code_sha256"]
+                or processing["parameters"]["toolchain"] != ref.contract["producer"]["toolchain"]
+                or ref.contract["column_support"] != _support(columns)):
+            raise ContractError("Current attendance revision or processing lineage differs")
+        metadata = release.catalog.metadata(DATASET, edition=edition)
+        references = {item.reference_id: item for item in metadata.references}
+        for name, expected in (("report_layout", _CURRENT_LAYOUT_SHA256), ("glossary", grid["glossary_sha256"])):
+            reference = references.get(name)
+            if (reference is None or reference.reviewed_sha256 != expected or len(reference.provenance_ids) != 1
+                    or reference.provenance_ids[0] not in records
+                    or records[reference.provenance_ids[0]]["artifact"]["sha256"] != expected
+                    or (name == "glossary" and reference.provenance_ids[0] != grid["glossary_receipt"])):
+                raise ContractError("Current attendance definitions differ from the reviewed publisher edition")
+        periods = release.catalog._field_periods(edition, tuple(columns))
+        expected_table = projection.table
+        physical = release.analytical_dataset(ref.identity).to_table().replace_schema_metadata(None)
+        public = release.table(edition).to_arrow().select(expected_table.column_names).replace_schema_metadata(None)
+        if (not physical.equals(expected_table) or not public.equals(expected_table)
+                or set(periods) != set(columns) or any(metadata.metrics[field].unit != "percent" for field in columns)
+                or any(period.kind != "school_year" or period.end_year != _YEAR for period in periods.values())):
+            raise ContractError("Current attendance values, coordinates, units or periods differ")
+    return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256,
+            "period": _YEAR, "rows": {scope: item.table.num_rows for scope, item in projections.items()}}

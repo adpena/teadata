@@ -696,3 +696,11 @@ Attendance uses days present divided by days in membership for grades 1–12.
 Chronic absence uses unduplicated K–12 students enrolled at least ten days
 and counts those absent at least 10% of their enrolled days. Both rates
 come directly from the reports. Neither uses fall enrollment or funding ADA.
+
+The reviewed December native manifest is
+`0e6087f2c8387b3fa336fee9221df069c0fdd47894d018566d7ec65d855f1366`.
+The shared verifier replays both measures across 12 populations from the
+retained reports. It checks source coordinates and raw tokens alongside
+values, including reported zeroes, suppression and not applicable markers.
+This scope excludes campuses. Checking this native manifest alone does
+not establish inclusion in a normal release or activation in the Explorer.

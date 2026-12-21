@@ -383,3 +383,21 @@ def test_current_producer_rejects_stale_glossary_before_projecting(tmp_path, mon
     with pytest.raises(ContractError, match="glossary differs"):
         materialize_current_attendance(store, intake=intake, intake_sha256=sha256(b"{}").hexdigest(), output=output)
     assert not output.exists()
+
+
+def test_december_native_review_is_specific_to_the_verified_revision(tmp_path):
+    from types import SimpleNamespace
+    from teadata.current_tprs_attendance import qualify_current_attendance
+    from teadata.native_witnesses import reviewed_source_additions
+    from teadata.verification import _native_review
+
+    pin = "0e6087f2c8387b3fa336fee9221df069c0fdd47894d018566d7ec65d855f1366"
+    assert reviewed_source_additions(pin) == ("current_tprs_attendance", {})
+    assert reviewed_source_additions("aaed66afc720e93f14c5f077bd3fc2cddc757b1a012bf39f7cd32eb2c7442e9a") is None
+    for subdir in ("objects", "records"):
+        (tmp_path / "provenance" / subdir).mkdir(parents=True)
+    release = SimpleNamespace(manifest_sha256=pin, path=tmp_path / "release.json", offline=False)
+    review = _native_review(release, None)
+    assert review.qualify.func is qualify_current_attendance
+    with pytest.raises(ContractError, match="offline evidence"):
+        review.qualify()
