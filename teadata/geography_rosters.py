@@ -18,7 +18,7 @@ from ._sqlite import verified_database
 from .askted_directory import AskTEDDirectory, DirectoryField, Season, read_askted_directory
 from .comptroller_pvs import ComptrollerCountyRoster, _COUNTIES, read_comptroller_county_roster
 from .dataset_metadata import DataPeriod
-from .legislative_rosters import LegislativePlan, LegislativeSchoolRoster, RosterSource, read_legislative_school_rosters
+from .legislative_rosters import LegislativePlan, LegislativeSchoolRoster, ResidentOverlap, RosterSource, read_legislative_school_rosters
 from .manifest import canonical_json
 from .provenance import ProvenanceStore
 
@@ -33,6 +33,7 @@ class GeographyRosterMember:
     district_number: str
     publisher_label: str | None
     source_records: tuple[int, ...]
+    overlap: ResidentOverlap | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +119,7 @@ def _create(connection: sqlite3.Connection, *, include_counties: bool) -> None:
         CREATE TABLE member (
             relationship TEXT NOT NULL, number TEXT NOT NULL, district_number TEXT NOT NULL,
             publisher_label TEXT, source_records TEXT NOT NULL,
+            residents INTEGER, under_18 INTEGER, percent_of_district INTEGER,
             PRIMARY KEY (relationship, number, district_number),
             FOREIGN KEY (relationship, number) REFERENCES geography
         ) WITHOUT ROWID;
@@ -170,7 +172,7 @@ def _write_directory(connection: sqlite3.Connection, directory: AskTEDDirectory,
             codes = entry.values(field)
             if len(codes) == 1:
                 records = tuple(row.record for row in entry.observations if row.fields[field].strip())
-                connection.execute("INSERT INTO member VALUES (?, ?, ?, ?, ?)",
+                connection.execute("INSERT INTO member VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL)",
                                    (field, codes[0], identifier, entry.value(DirectoryField.NAME), canonical_json(records)))
             else:
                 records = tuple(row.record for row in entry.observations)
@@ -187,9 +189,11 @@ def _write_legislative(connection: sqlite3.Connection, roster: LegislativeSchool
                          for receipt in (roster.workbook.receipt, catalog, roster.district_locator.receipt))
     _register(connection, roster.plan, map(str, numbers), period=roster.school_boundary_period,
               acquisitions=acquisitions, census_year=roster.census_year)
-    connection.executemany("INSERT INTO member VALUES (?, ?, ?, ?, ?)",
+    connection.executemany("INSERT INTO member VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                            ((roster.plan, str(row.legislative_district_number), row.school_district_number,
-                             row.source_label, canonical_json((row.worksheet_row,))) for row in roster.rows))
+                             row.source_label, canonical_json((row.worksheet_row, row.worksheet_row + 1)),
+                             row.overlap.residents, row.overlap.under_18, row.overlap.percent_of_district)
+                            for row in roster.rows))
 
 
 def _write_counties(connection: sqlite3.Connection, roster: ComptrollerCountyRoster, store: ProvenanceStore) -> None:
@@ -238,6 +242,11 @@ class GeographyRosters:
 
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
+        fields = {column[1] for column in connection.execute("PRAGMA table_info(member)")}
+        overlap = fields.intersection({"residents", "under_18", "percent_of_district"})
+        if overlap and len(overlap) != 3:
+            raise ValueError("Incomplete resident fields in geography roster")
+        self._has_overlap = bool(overlap)
         county_tables, = connection.execute("""SELECT count(*) FROM sqlite_schema
             WHERE type = 'table' AND name IN ('county', 'county_member')""").fetchone()
         if county_tables == 1:
@@ -276,10 +285,13 @@ class GeographyRosters:
             WHERE relationship = ? AND number = ?""", params).fetchone()
         if record is None:
             raise KeyError(f"Geography {key} is unavailable for {relationship}")
-        rows = self._connection.execute("""SELECT district_number, publisher_label, source_records FROM member
+        extra = ", residents, under_18, percent_of_district" if self._has_overlap and not esc else ""
+        rows = self._connection.execute(f"""SELECT district_number, publisher_label, source_records{extra} FROM member
             WHERE relationship = ? AND number = ? ORDER BY district_number""", params)
         return GeographyRoster(relationship, key, _decode_citation(record[0]),
-            tuple(GeographyRosterMember(identifier, label, tuple(json.loads(records))) for identifier, label, records in rows))
+            tuple(GeographyRosterMember(identifier, label, tuple(json.loads(records)),
+                                        ResidentOverlap(*counts) if counts else None)
+                  for identifier, label, records, *counts in rows))
 
     def directory_issues(self, assignment: DirectoryField) -> tuple[GeographyRosterIssue, ...]:
         if not isinstance(assignment, DirectoryField) or assignment not in _ESC_FIELDS:

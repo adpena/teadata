@@ -6,7 +6,7 @@ import pytest
 from teadata import _sqlite, geography_rosters as rosters
 from teadata.askted_directory import AskTEDDirectory, DirectoryEntry, DirectoryField, DirectoryObservation, DirectorySource
 from teadata.dataset_metadata import DataPeriod
-from teadata.legislative_rosters import LegislativeDistrictSchool, LegislativePlan, LegislativeSchoolRoster, RosterSource
+from teadata.legislative_rosters import LegislativeDistrictSchool, LegislativePlan, LegislativeSchoolRoster, ResidentOverlap, RosterSource
 
 
 def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(tmp_path, monkeypatch):
@@ -27,8 +27,8 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
     house = LegislativePlan.TEXAS_HOUSE
     locator, workbook = RosterSource("locator", "locator-sha"), RosterSource("workbook", "workbook-sha")
     legislature = LegislativeSchoolRoster(house, DataPeriod("school_year", 2025, 2026), 2020, workbook, locator, (
-        LegislativeDistrictSchool(1, "001901", "A ISD (100%)", 12),
-        LegislativeDistrictSchool(2, "001901", "A ISD (0%)", 71),
+        LegislativeDistrictSchool(1, "001901", "A ISD (100%)", 12, ResidentOverlap(50000, 12000, 100)),
+        LegislativeDistrictSchool(2, "001901", "A ISD (0%)", 71, ResidentOverlap(80, 24, 0)),
     ))
     store = Mock()
     store.read_record.side_effect = lambda receipt: {
@@ -61,7 +61,7 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
         assert [member.district_number for member in reader.get(peims, 2).members] == ["001901", "001902", "001903"]
         legislative = reader.get(house, 2)
         assert legislative.citation.census_year == 2020
-        assert legislative.members == (rosters.GeographyRosterMember("001901", "A ISD (0%)", (71,)),)
+        assert legislative.members == (rosters.GeographyRosterMember("001901", "A ISD (0%)", (71, 72), ResidentOverlap(80, 24, 0)),)
         with pytest.raises(KeyError, match="unavailable"):
             reader.get(LegislativePlan.US_HOUSE_C2193, 2)
         with pytest.raises(ValueError, match="positive geography number"):
@@ -89,3 +89,22 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
     with pytest.raises(ValueError, match="changed while opening"):
         with rosters.open_geography_rosters(artifact, expected_sha256=digest):
             pytest.fail("A different SQLite file was accepted")
+
+
+def test_legacy_roster_and_incomplete_resident_extension():
+    from contextlib import closing
+    import sqlite3
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        rosters._create(db, include_counties=False)
+        db.execute("DROP TABLE member")
+        db.execute("CREATE TABLE member (relationship, number, district_number, publisher_label, source_records)")
+        plan = LegislativePlan.TEXAS_HOUSE
+        rosters._register(db, plan, ["118"], period=DataPeriod("school_year", 2025, 2026),
+                          acquisitions=(), census_year=2020)
+        db.execute("INSERT INTO member VALUES (?, '118', '015910', 'North East ISD (10%)', '[3484]')", (plan,))
+        entry, = rosters.GeographyRosters(db).get(plan, 118).members
+        assert entry.district_number == "015910" and entry.overlap is None
+        db.execute("ALTER TABLE member ADD COLUMN residents INTEGER")
+        with pytest.raises(ValueError, match="Incomplete resident fields"):
+            rosters.GeographyRosters(db)

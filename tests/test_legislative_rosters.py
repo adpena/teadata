@@ -53,10 +53,10 @@ def _rows():
     for seat in range(1, 16):
         rows.extend([
             (f"DISTRICT {seat}", None, None, None),
-            (None, None, None, "Total:"),
-            (None, None, None, "<18:"),
-            (TITUS if seat == 2 else SMITH, None, None, "Total:"),
-            (None, None, None, "<18:"),
+            (None, None, None, "Total:", "80"),
+            (None, None, None, "<18:", "24"),
+            (TITUS if seat == 2 else SMITH, None, None, "Total:", "80"),
+            (None, None, None, "<18:", "24"),
         ])
     return [(*row, None) if len(row) == 4 else row for row in rows]
 
@@ -90,7 +90,7 @@ def test_red160_keeps_county_qualifiers_split_districts_and_physical_rows():
 ])
 def test_red160_rejects_missing_ambiguous_and_drifting_rows(index, row, error):
     rows = _rows()
-    rows[index + 1] = (*row, None)
+    rows[index + 1] = (*row, rows[index + 1][4])
     with pytest.raises(ValueError, match=error):
         _parse_rows(rows, PLAN, NAMES)
 
@@ -144,3 +144,10 @@ def test_locator_does_not_open_a_gdal_virtual_source(tmp_path):
     source = RosterSource(receipt, store.read_record(receipt)["artifact"]["sha256"])
     with pytest.raises(ValueError, match="local GeoJSON file"):
         read_legislative_school_rosters(store, district_locator=source, workbooks={PLAN: source})
+
+@pytest.mark.parametrize(("index", "value"), [(10, None), (11, "81"), (11, "-1"), (10, "80.1"), (-1, "23"), (8, "90")])
+def test_red160_requires_exact_resident_subtotals(index, value):
+    rows = _rows()
+    rows[index] = (*rows[index][:4], value)
+    with pytest.raises(ValueError, match="population|subtotals"):
+        _parse_rows(rows, PLAN, NAMES)

@@ -50,7 +50,7 @@ _TLC = "https://data.capitol.texas.gov"
 _RED160 = "reference:tlc_r160_school_districts"
 _LOCATOR = "https://services2.arcgis.com/5MVN2jsqIrNZD4tP/arcgis/rest/services/School_Districts__2026/FeatureServer/0/query"
 _DISTRICT = re.compile(r"DISTRICT ([1-9][0-9]*)")
-_SCHOOL = re.compile(r"(.+) \((?:100|[0-9]{1,2})%\)")
+_SCHOOL = re.compile(r"(.+) \((100|[0-9]{1,2})%\)")
 _MAX_ROWS = 5000
 
 
@@ -61,11 +61,26 @@ class RosterSource:
 
 
 @dataclass(frozen=True, slots=True)
+class ResidentOverlap:
+    """Census residents in a seat and the published percent of the whole ISD."""
+
+    residents: int
+    under_18: int
+    percent_of_district: int
+
+    def __post_init__(self) -> None:
+        if (any(type(n) is not int for n in (self.residents, self.under_18, self.percent_of_district))
+                or not 0 <= self.under_18 <= self.residents or not 0 <= self.percent_of_district <= 100):
+            raise ValueError("Invalid legislative district resident counts or percentage")
+
+
+@dataclass(frozen=True, slots=True)
 class LegislativeDistrictSchool:
     legislative_district_number: int
     school_district_number: str
     source_label: str
     worksheet_row: int
+    overlap: ResidentOverlap
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +204,14 @@ def _parse_rows(rows: Sequence[tuple[str | None, ...]], plan: LegislativePlan,
                 blank, blank, (None, None, None, None, "Total"),
             )):
         raise ValueError(f"Unexpected {plan} Red-160 worksheet header")
+    def population(start: int) -> tuple[int, int]:
+        total, children = rows[start][4], rows[start + 1][4]
+        if not (total and children and re.fullmatch("[0-9]+", total) and re.fullmatch("[0-9]+", children)
+                and int(children) <= int(total)):
+            raise ValueError(f"Invalid {plan} population at worksheet row {start + 1}")
+        return int(total), int(children)
+
+    remaining = remaining_children = 0
     result = []
     pairs: set[tuple[int, str]] = set()
     seat = 0
@@ -203,6 +226,9 @@ def _parse_rows(rows: Sequence[tuple[str | None, ...]], plan: LegislativePlan,
                     or [row[3] for row in rows[index + 1:index + 3]] != ["Total:", "<18:"]
                     or any(row[0] is not None for row in rows[index + 1:index + 3])):
                 raise ValueError(f"Invalid {plan} constituency block at worksheet row {number}")
+            if remaining or remaining_children:
+                raise ValueError(f"{plan} resident subtotals disagree with seat {seat}")
+            remaining, remaining_children = population(index + 1)
             seat += 1
             seat_has_school = False
             index += 3
@@ -215,11 +241,17 @@ def _parse_rows(rows: Sequence[tuple[str | None, ...]], plan: LegislativePlan,
         if identifier is None or (seat, identifier) in pairs:
             raise ValueError(f"Unknown or repeated {plan} school district {label!r} at worksheet row {number}")
         pairs.add((seat, identifier))
-        result.append(LegislativeDistrictSchool(seat, identifier, label, number))
+        residents, children = population(index)
+        remaining -= residents
+        remaining_children -= children
+        overlap = ResidentOverlap(residents, children, int(school[2]))
+        result.append(LegislativeDistrictSchool(seat, identifier, label, number, overlap))
         seat_has_school = True
         index += 2
     if seat != count or not seat_has_school or {identifier for _, identifier in pairs} != set(names.values()):
         raise ValueError(f"Incomplete {plan} constituency or school district coverage")
+    if remaining or remaining_children:
+        raise ValueError(f"{plan} resident subtotals disagree with seat {seat}")
     return tuple(result)
 
 

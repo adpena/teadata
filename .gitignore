@@ -175,12 +175,9 @@ target/
 *.pickle
 /.cache/*.pkl
 /teadata/.cache/*.pkl
-!/.cache/boundaries_*.sqlite
-!/teadata/.cache/boundaries_*.sqlite
-!/.cache/map_payloads_*.sqlite
-!/teadata/.cache/map_payloads_*.sqlite
-!/teadata/.cache/maps_*.sqlite
-!/teadata/.cache/entities_*.sqlite
+# Derived snapshots ship as release assets. Keep historical tracked objects intact.
+/.cache/*.pkl.gz
+/teadata/.cache/*.pkl.gz
 # Spatial data (comment out if you version control canonical shapes)
 *.geojson
 *.gpkg
