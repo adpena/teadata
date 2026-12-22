@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 import csv
+from dataclasses import replace
 from decimal import Decimal
 from functools import lru_cache
+from hashlib import sha256
 from importlib.resources import files
 import json
 from pathlib import Path
@@ -76,6 +78,8 @@ def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[di
     if key.table != "student_membership" or not set(_FIELDS).intersection(artifact.public_columns):
         return None
     item = _review().get(f"{key.scope}-{key.edition}")
+    if key.edition == "2026":
+        item = _stud_export_layout(key.scope, headers)
     if item is None:
         raise ContractError("Unreviewed TAPR membership edition")
     _require(key.dataset == f"{key.scope}_tapr_student_membership"
@@ -208,6 +212,24 @@ def _witness(store: ProvenanceStore, item: dict, key: EditionKey, table: pa.Tabl
     return len(_FIELDS)
 
 
+def _mapping(stage: Path, store: ProvenanceStore, key: EditionKey, header: list[str], fields: list[dict],
+             digest: str, period: dict) -> tuple[Path, str]:
+    scope, year = key.scope, int(key.edition)
+    fields.sort(key=lambda f: header.index(f["code"]))
+    for position, field in enumerate(fields, 1):
+        field["position"] = position
+    mapping = stage / f"membership-{scope}-{year}.json"
+    mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
+        "dataset": key.dataset, "edition": key.edition, "source_only": True, "tables": [{
+            "table": key.table, "metric_period": period, "fields": fields, "input_sha256": digest,
+            "source_schema_sha256": source_schema_fingerprint([f["label"] for f in fields], [f["code"] for f in fields]),
+        }]}]}) + "\n", encoding="utf-8")
+    mapping_id = store.record_acquisition(mapping, ResolvedDataset(
+        f"reference:{key.dataset}:membership_projection", "reference", year, year, "",
+        DatasetMetadata(title="Reviewed TAPR membership columns")))
+    return mapping, mapping_id
+
+
 def _prepare(parent: DataRelease, key: EditionKey, sources: Sequence[ProvenanceStore],
              stage: Path, store: ProvenanceStore, config: dict) -> tuple[_Selection, pa.Table, dict, list[str], str]:
     item = _review()[f"{key.scope}-{key.edition}"]
@@ -281,18 +303,7 @@ def _prepare(parent: DataRelease, key: EditionKey, sources: Sequence[ProvenanceS
             references.append({"reference_id": "membership_group_" + kind, "role": "data_dictionary",
                                "title": title, "url": evidence["requested_url"], "provenance_ids": [item[kind]],
                                "reviewed_sha256": evidence["artifact"]["sha256"]})
-    fields.sort(key=lambda f: header.index(f["code"]))
-    for position, field in enumerate(fields, 1):
-        field["position"] = position
-    mapping = stage / f"membership-{scope}-{year}.json"
-    mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
-        "dataset": key.dataset, "edition": key.edition, "source_only": True, "tables": [{
-            "table": key.table, "metric_period": metadata["period"], "fields": fields, "input_sha256": digest,
-            "source_schema_sha256": source_schema_fingerprint([f["label"] for f in fields], [f["code"] for f in fields]),
-        }]}]}) + "\n", encoding="utf-8")
-    mapping_id = store.record_acquisition(mapping, ResolvedDataset(
-        f"reference:{key.dataset}:membership_projection", "reference", year, year, "",
-        DatasetMetadata(title="Reviewed TAPR membership columns")))
+    mapping, mapping_id = _mapping(stage, store, key, header, fields, digest, metadata["period"])
     for ref in references:
         for pid in ref["provenance_ids"]:
             if pid not in closure:
@@ -418,6 +429,29 @@ _STUD_2026 = {
 }
 
 
+# Reviewed header records include original codes, positions, descriptions, period
+# and the input digest. Layout approval never registers a scientific release.
+_STUD_HEADERS = {
+    "state": "93fb009214f4bf221719da8778ccc4f619a914d1dfbd3c54ffaa2c6dbfa94a09",
+    "district": "058da387a3bb52cae9e549cece0dfbbc1f7b5246d8498d99a19c23524da465a6",
+    "campus": "b61e35bd7979aeaf21effc52019b9617b57b10b1c5c372958b4dbb13fa147441",
+}
+
+
+def _stud_inputs() -> dict[str, tuple[int, str, str]]:
+    from .native_tapr_campus_enrollment import _source
+
+    campus = _source(2026)
+    return {**_STUD_2026, "campus": (campus.campuses, campus.csv_receipt, campus.dictionary_receipt)}
+
+
+def _stud_export_layout(scope: str, headers: list[dict]) -> dict:
+    _require(scope in _STUD_HEADERS and sha256(canonical_json(headers).encode()).hexdigest() == _STUD_HEADERS[scope],
+             f"Unreviewed TAPR 2026 membership layout for {scope}")
+    rows, receipt, _ = _stud_inputs()[scope]
+    return {"header": 2, "rows": rows, "raw": headers[0]["input_sha256"], "replacement": receipt}
+
+
 def _check_rollup(expected: Mapping[str, tuple[int, ...]], actual: Mapping[str, tuple[int, ...]],
                   columns: tuple[str, ...]) -> None:
     _require(expected.keys() == actual.keys(), "TAPR membership rosters differ across reporting levels")
@@ -428,12 +462,10 @@ def _check_rollup(expected: Mapping[str, tuple[int, ...]], actual: Mapping[str, 
 
 def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
     """Reconcile direct STUD membership counts offline. Never infer rates or admit an edition."""
-    from .native_tapr_campus_enrollment import _source
     from .native_tapr_membership_history import _input
     from .tapr_dictionary import extract_tapr_dictionary
 
-    campus = _source(2026)
-    inputs = {**_STUD_2026, "campus": (campus.campuses, campus.csv_receipt, campus.dictionary_receipt)}
+    inputs = _stud_inputs()
     columns = tuple(code[1:] for code in _codes("district").values() if code.endswith("C"))
     terms = {"ALL": ("All Students",), "SPE": ("Special Ed",), "ECO": ("Econ Disadv",),
              **{code: names[1:] for code, names in _GROUPS.items()}}
@@ -481,3 +513,152 @@ def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
     _check_rollup(districts, campuses, columns)
     _check_rollup({level: levels["state"] for level in levels}, levels, columns)
     return dict(zip(columns, levels["state"], strict=True))
+
+
+# Retained November Student Information reports are independent of the December CSV download.
+_STUD_CONTROLS = {
+    "state": {
+        "S": "d34f50017162d98dd6afb1614de879ac82eec7c5d616e5771cd3e58b77454768",
+    },
+    "district": {
+        "015910": "4447760b6076f43c12d722c9e16cec13c4448adc357742607fc2c1040b6651f5",
+        "015911": "6c65087ac3b757efcd68e8dc07fc2d6aa21290f9b9f607f7d6e5510d7d38e168",
+        "057829": "726fe51d58608a0066ca3383c1b1472187edd2536f3daad2b8267d9f188e5ab3",
+        "211901": "ff959709793c90eca25ec304adcfc32bc6dfe8574ca184b09f7331876bf3b114",
+    },
+    "campus": {
+        "227901119": "426623668283324f62aa63a82b92e454ef3267db6232186aab0306804abab2af",
+        "057829001": "ab8f46632a36dd040cbdd516d6bb351302592ca7303a6d5425fe5415fd1b213b",
+        "211901101": "a9239d99769bf62ecba05ae28127eb1daa0781adbe89ad516126fe8eaf7d614e",
+    },
+}
+
+
+def _check_stud_report(store: ProvenanceStore, scope: str, identifier: str, receipt: str,
+                       table: pa.Table) -> None:
+    from .tprs_students import read_student_report
+
+    report = read_student_report(store, receipt, scope=scope, identifier=identifier,
+                                 expected_sha256=store.read_record(receipt)["artifact"]["sha256"])
+    index = 0 if scope == "state" else table[scope + "_number"].to_pylist().index(identifier)
+    expected = {("membership_total_students_count" if name == _FIELD else
+                 "membership_" + name.replace("_membership_", "_")): name for name in _codes(scope)}
+    for cell in report.cells:
+        if cell.geography_role != "local" or cell.field not in expected:
+            continue
+        name = expected.pop(cell.field)
+        _require(cell.population == "membership" and cell.period.end_year == 2026 and not cell.hold
+                 and Decimal(cell.raw.replace(",", "").removesuffix("%")) == table[name][index].as_py(),
+                 f"Student Information control differs for {identifier} {name}")
+    _require(not expected, f"Missing Student Information controls for {identifier}: {sorted(expected)}")
+
+
+def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict
+                  ) -> tuple[_Selection, pa.Table, dict, list[str], str]:
+    from .native_tapr_membership_history import _CampusSource, _arrow, _campus_rows, _publisher_rows
+    from .tapr_dictionary import extract_tapr_dictionary
+
+    count, raw, dictionary = _stud_inputs()[scope]
+    digest = store.read_record(raw)["artifact"]["sha256"]
+    data = store.verify_artifact(digest)
+    header, rows = _read_csv(data, 2)
+    codes = _codes(scope)
+    dataset = f"{scope}_tapr_student_membership"
+    title = f"2025–26 TAPR {scope.title()} Student Information"
+    selection = _Selection(2026, scope, scope + "_tapr_student_profile", _FIELD, raw, 2,
+                           header.index(codes[_FIELD]) + 1, count, {})
+    key = EditionKey(dataset, "2026", EditionKey.source_revision((digest,)), scope, "student_membership",
+                     f"one row per {scope}")
+    additions = _dictionary(store, key, {"dictionary": dictionary})
+    if scope == "campus":
+        base_fields = {name: (code, header.index(code) + 1, name.rsplit("_", 1)[1])
+                       for name, code in codes.items() if name not in additions}
+        _, base = _campus_rows(store, _CampusSource(selection, digest, base_fields))
+    else:
+        _, facts, groups = _publisher_rows(data, selection, economic=True, special=True)
+        base = _arrow(facts, scope == "district", groups, special=True)
+    table = _append_groups(base, scope, header, rows)
+    for identifier, receipt in _STUD_CONTROLS[scope].items():
+        _check_stud_report(store, scope, identifier, receipt, table)
+    with data.open(encoding="cp1252", newline="") as stream:
+        labels = next(csv.reader(stream, strict=True))
+    definitions = extract_tapr_dictionary(
+        store.verify_artifact(store.read_record(dictionary)["artifact"]["sha256"]).read_bytes(), encoding="utf-8")
+    fields: list[dict] = []
+    for name, code in (codes | {k: scope.upper() for k in selection.key_columns}).items():
+        entry = None
+        if name in codes:
+            entry, = (e for e in definitions if e.code == code)
+        fields.append({"field": name, "code": code, "label": labels[header.index(code)],
+                       "disposition": "fact" if entry else "identity",
+                       "dictionary_status": "documented" if entry else "not_applicable",
+                       "publisher_type": entry.publisher_type if entry else None,
+                       "publisher_description": entry.publisher_description if entry else None})
+    period = selection.period.to_dict()
+    mapping, mid = _mapping(stage, store, key, header, fields, digest, period)
+    bound = store.record_acquisition(data, ResolvedDataset(dataset, "data_sources", 2026, 2026, "",
+        DatasetMetadata(title=title, version="2026", period=selection.period)),
+        parameters={"original_publisher_receipt": raw})
+    references = [{"reference_id": "membership_projection", "role": "schema", "path": mapping.name,
+                   "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mid]}]
+    closure = [raw, dictionary, *_STUD_CONTROLS[scope].values()]
+    if scope == "state":
+        # The statewide reconciliation also depends on the ESC data and dictionary.
+        closure.extend(_STUD_2026["region"][1:])
+    for receipt in closure:
+        record = store.read_record(receipt)
+        references.append({"reference_id": "source_" + receipt[:10],
+                           "role": "data_dictionary" if receipt in (dictionary, _STUD_2026["region"][2]) else "source_notes",
+                           "title": record["source_metadata"]["title"], "url": record["requested_url"],
+                           "reviewed_sha256": record["artifact"]["sha256"], "provenance_ids": [receipt]})
+    config["data_sources"][dataset] = {"2026": {
+        "path": f"provenance/objects/{digest}",
+        "reader": {"encoding": "cp1252", "profiles": {"source": {"column_schema": mapping.name}}},
+        "metadata": {"title": title, "publisher": "Texas Education Agency", "version": "2026",
+                     "source_url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026",
+                     "period": period, "identifiers": selection.key_columns, "references": references,
+                     "provenance_ids": [bound], "metrics": {
+                         name: {"field": name, "unit": name.rsplit("_", 1)[1], "period": period} for name in codes}}}}
+    recipe = {"operation": "tapr_stud_membership_candidate", "publisher_csv_header_row": 2,
+              "publisher_csv_columns": {f["field"]: header.index(f["code"]) + 1 for f in fields},
+              "dictionary_basis": "direct"}
+    return replace(selection, acquisition=bound), table, recipe, [*closure, mid, bound], digest
+
+
+def prepare_stud_membership_2026(store: ProvenanceStore, output: Path) -> Path:
+    """Build a private offline candidate. Never update a normal release or its verification registry."""
+    import io
+
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    with TemporaryDirectory(dir=output.parent, prefix=".stud-") as temporary:
+        stage = Path(temporary)
+        retained = ProvenanceStore(stage / "provenance")
+        for scope, (_, data, dictionary) in _stud_inputs().items():
+            for receipt in (data, dictionary, *_STUD_CONTROLS.get(scope, {}).values()):
+                retained.copy_record_from(store, receipt)
+        audit_stud_membership_2026(retained)
+        config: dict = {"data_sources": {}, "value_policies": {}}
+        prepared = [_prepare_stud(stage, retained, scope, config) for scope in _STUD_CONTROLS]
+        manifest = _publish_membership(stage, retained, config, prepared)
+        release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
+        release.verify()
+        keys = _keys(release)
+        _require(len(keys) == 3 and {k.scope for k in keys} == set(_STUD_CONTROLS), "Incomplete STUD candidate")
+        for key in keys:
+            view = release.table(key)
+            output_csv = io.BytesIO()
+            view.to_csv(output_csv, restore_original_headers=True)
+            output_csv.seek(0)
+            reader = csv.reader(io.TextIOWrapper(output_csv, encoding="utf-8-sig", newline=""), strict=True)
+            digest = view.header_records()[0]["input_sha256"]
+            with retained.verify_artifact(digest).open(encoding="cp1252", newline="") as stream:
+                source = csv.reader(stream, strict=True)
+                next(source)
+                header = next(source)
+                positions = [header.index(f["code"]) for f in view.header_records()]
+                _require(positions == sorted(positions) and next(reader) == [header[i] for i in positions]
+                         and all(next(reader, None) == [row[i] for i in positions] for row in source)
+                         and next(reader, None) is None, f"STUD CSV round trip differs for {key.scope}")
+        _install_candidate(stage, output)
+    return output / "release.json"

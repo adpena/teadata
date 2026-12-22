@@ -59,3 +59,56 @@ def test_rollup_rejects_offsetting_district_differences_and_missing_zero_rows():
         _check_rollup(expected, {**expected, "015910": (10, 3), "015911": (10, 3)}, columns)
     with pytest.raises(ContractError, match="rosters"):
         _check_rollup(expected, {"015910": (10, 2), "015911": (10, 4)}, columns)
+
+
+@pytest.mark.parametrize("scope", ["state", "district", "campus", "region"])
+def test_stud_export_rejects_unbound_headers(scope):
+    from teadata.native_membership_groups import _stud_export_layout
+
+    with pytest.raises(ContractError, match="Unreviewed"):
+        _stud_export_layout(scope, [{"code": scope[0].upper() + "PETALLC", "input_sha256": "a" * 64}])
+
+
+def test_stud_report_requires_local_membership_and_exact_year(monkeypatch):
+    from types import SimpleNamespace
+
+    from teadata import tprs_students
+    from teadata.native_membership_groups import _check_stud_report
+
+    codes = _codes("district")
+    values = {field: [5, 10] for field in codes}
+
+    table = pa.table({**values, "district_number": ["015910", "015911"]})
+    cells = [SimpleNamespace(geography_role="local", population="membership", period=SimpleNamespace(end_year=2026),
+                             field="membership_total_students_count" if name == _FIELD else
+                             "membership_" + name.replace("_membership_", "_"), hold=None,
+                             raw="10.0%" if name.endswith("_percent") else "10") for name in codes]
+    monkeypatch.setattr(tprs_students, "read_student_report", lambda *a, **kw: SimpleNamespace(cells=cells))
+    from unittest.mock import Mock
+    store = Mock()
+    store.read_record.return_value = {"artifact": {"sha256": "a" * 64}}
+
+    def verify():
+        _check_stud_report(store, "district", "015911", "b" * 64, table)
+
+    verify()
+    for attribute, invalid in (("raw", "5"), ("population", "enrollment"), ("geography_role", "state"),
+                               ("period", SimpleNamespace(end_year=2025)), ("hold", "unverified")):
+        with monkeypatch.context() as patch:
+            patch.setattr(cells[0], attribute, invalid)
+            with pytest.raises(ContractError, match="Student Information"):
+                verify()
+
+
+def test_stud_candidate_never_replaces_or_exposes_partial_output(tmp_path):
+    from teadata.native_membership_groups import prepare_stud_membership_2026
+    from teadata.provenance import ProvenanceStore
+
+    store = ProvenanceStore(tmp_path / "empty")
+    target = tmp_path / "candidate"
+    with pytest.raises(FileNotFoundError):
+        prepare_stud_membership_2026(store, target)
+    assert not target.exists() and not list(tmp_path.glob(".stud-*"))
+    target.mkdir()
+    with pytest.raises(FileExistsError):
+        prepare_stud_membership_2026(store, target)

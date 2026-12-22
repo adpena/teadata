@@ -190,6 +190,23 @@ All 11 counts reconcile across Texas, 20 regions, 1,202 districts and
 counts with those of its own campuses. Percentages are never summed.
 This offline check does not admit new editions or qualify individual rates.
 
+To prepare an unpublished candidate, use the same offline store and
+a new output path. The store must include the retained November Student
+Information reports and the December STUD downloads and dictionaries.
+
+```python
+from pathlib import Path
+from teadata.native_membership_groups import prepare_stud_membership_2026
+
+manifest = prepare_stud_membership_2026(store, Path("stud-candidate"))
+```
+
+The candidate covers 21 membership fields for Texas, 1,202 districts and
+9,105 campuses. Eight named controls check local membership values against
+individual reports. The 20 regions are reconciliation evidence only.
+Original CSV export checks preserve the published codes and tokens.
+The candidate remains separate from the normal release, Explorer and profiles.
+
 **October enrollment uses a different population.** The statewide STUD
 row and [PEIMS Student Program reports](https://rptsvr1.tea.texas.gov/adhocrpt/adspr.html)
 both report 5,467,642. A comparison with the 0.0.219 PEIMS counts found
