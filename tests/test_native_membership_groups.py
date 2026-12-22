@@ -47,3 +47,15 @@ def test_group_projection_preserves_scope_and_only_revises_two_downloads():
     assert not _FIELDS.keys() & _codes("region").keys()
     assert _codes("district")["eb_students_el_membership_count"] == "DPETLEPC"
     assert _codes("state")["two_or_more_races_membership_percent"] == "SPETTWOP"
+
+
+def test_rollup_rejects_offsetting_district_differences_and_missing_zero_rows():
+    from teadata.native_membership_groups import _check_rollup
+
+    columns = ("PETALLC", "PETSPEC")
+    expected = {"015910": (10, 2), "015911": (10, 4), "001902": (0, 0)}
+    _check_rollup(expected, dict(reversed(expected.items())), columns)
+    with pytest.raises(ContractError, match="015910 PETSPEC"):
+        _check_rollup(expected, {**expected, "015910": (10, 3), "015911": (10, 3)}, columns)
+    with pytest.raises(ContractError, match="rosters"):
+        _check_rollup(expected, {"015910": (10, 2), "015911": (10, 4)}, columns)

@@ -172,6 +172,42 @@ Elementary (211901101). Keep the findings separate from released observations
 pending definition, roster and independent report review. The existing
 `screen_campus_enrollment` still returns its original 17 fields.
 
+## 2025–26 membership and enrollment reconciliation
+
+Run the membership check on retained [TAPR Student Profile downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
+and dictionaries. It reads the December 21 STUD revision without a network
+request. The result contains direct Texas counts keyed by TEA suffix.
+
+```python
+from teadata.native_membership_groups import audit_stud_membership_2026
+
+counts = audit_stud_membership_2026(store)
+assert counts["PETALLC"] == 5_454_059
+```
+
+All 11 counts reconcile across Texas, 20 regions, 1,202 districts and
+9,105 campuses. For each district, the check also compares its published
+counts with those of its own campuses. Percentages are never summed.
+This offline check does not admit new editions or qualify individual rates.
+
+**October enrollment uses a different population.** The statewide STUD
+row and [PEIMS Student Program reports](https://rptsvr1.tea.texas.gov/adhocrpt/adspr.html)
+both report 5,467,642. A comparison with the 0.0.219 PEIMS counts found
+two separate differences.
+
+- The STUD district sum is 41 lower. Texhoma ISD (211901) accounts for
+  the entire difference. PEIMS reports 138 and STUD reports 97. The same
+  difference appears at Texhoma Elementary (211901101). Count it once.
+- STUD campus totals are a further 186 lower. PEIMS includes eight
+  additional campuses, one in each affected district. Five of the eight
+  totals are suppressed. Roster overlap cannot prove the missing values.
+
+Among shared entities with disclosed counts, foster care differs in 139
+districts and 175 campuses. Title I differs in five districts and 11
+campuses. Both measures also differ statewide. Keep the published count
+and percentage with their own report, year and denominator. Never fill
+a masked count or infer a reporting rule from the differences.
+
 ## Historical campus October ethnicity
 
 Release 0.0.216 preserves 195,967 observed counts and 80,149 masked cells

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import csv
 from decimal import Decimal
 from functools import lru_cache
@@ -402,3 +402,82 @@ def qualify_membership_groups(release: DataRelease, store: ProvenanceStore) -> d
             "build_id": release.build_id, "editions": len(keys), "original_header_csv": True,
             "rows": rows, "added_cells": rows * len(_FIELDS), "independent_controls": checks,
             "qualification_scope": "TAPR 2013–2025 state, district and campus membership groups, retaining two ESC editions"}
+
+
+# Independent STUD intake. These receipts do not extend the published edition registry.
+_STUD_2026 = {
+    "state": (1,
+        "10a1c6507db0c0f9beeaed881e946e2f3e293078dfa7c3ec1f9502fcfba34af8",
+        "d380dd82eec2d290037bf99f22cddfa73d6b3de32488142d457729d64b826995"),
+    "region": (20,
+        "fde4e936913a338b040eb017a2a4db60e6a667886cbf245480d79c2f6901c7f3",
+        "05ea8162ea3b4a4ad1b03941753aac4e40c654bc8907a3eac25009586c9ffea8"),
+    "district": (1202,
+        "d5b02c1fce91870c74ea25510453f6b190532744da4a27f87b3664e8213b1bae",
+        "a96d88a43b28f21fdb4bf124623259cbc948d71bbc30d4b36b54998ba0fc956f"),
+}
+
+
+def _check_rollup(expected: Mapping[str, tuple[int, ...]], actual: Mapping[str, tuple[int, ...]],
+                  columns: tuple[str, ...]) -> None:
+    _require(expected.keys() == actual.keys(), "TAPR membership rosters differ across reporting levels")
+    for identifier, counts in expected.items():
+        for code, published, summed in zip(columns, counts, actual[identifier], strict=True):
+            _require(published == summed, f"TAPR membership mismatch for {identifier} {code}")
+
+
+def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
+    """Reconcile direct STUD membership counts offline. Never infer rates or admit an edition."""
+    from .native_tapr_campus_enrollment import _source
+    from .native_tapr_membership_history import _input
+    from .tapr_dictionary import extract_tapr_dictionary
+
+    campus = _source(2026)
+    inputs = {**_STUD_2026, "campus": (campus.campuses, campus.csv_receipt, campus.dictionary_receipt)}
+    columns = tuple(code[1:] for code in _codes("district").values() if code.endswith("C"))
+    terms = {"ALL": ("All Students",), "SPE": ("Special Ed",), "ECO": ("Econ Disadv",),
+             **{code: names[1:] for code, names in _GROUPS.items()}}
+    pattern = {"state": "S", "region": "0[1-9]|1[0-9]|20", "district": "[0-9]{6}", "campus": "[0-9]{9}"}
+    levels: dict[str, tuple[int, ...]] = {}
+    districts: dict[str, tuple[int, ...]] = {}
+    campuses: dict[str, tuple[int, ...]] = {}
+    for scope, (size, data, dictionary) in inputs.items():
+        for receipt in (data, dictionary):
+            _require(store.read_record(receipt)["dataset"] == f"{scope}_tapr_student_profile",
+                     f"Wrong STUD source for {scope}")
+        definitions = extract_tapr_dictionary(_input(store, dictionary, 2026).read_bytes(), encoding="utf-8")
+        header, rows = _read_csv(_input(store, data, 2026), 2)
+        _require(len(rows) == size, f"Unexpected {scope} STUD roster")
+        positions = []
+        for suffix in columns:
+            code = scope[0].upper() + suffix
+            matches = [e for e in definitions if e.code == code]
+            _require(len(matches) == 1 and matches[0].publisher_type == "Number"
+                     and matches[0].publisher_description in {
+                f"{scope.title()} 2026 Student Membership {name} Count" for name in terms[suffix[3:-1]]
+            } and code in header, f"Missing or changed STUD definition for {code}")
+            positions.append(header.index(code))
+        seen: set[str] = set()
+        totals = [0] * len(columns)
+        key = header.index(scope.upper()) if scope != "state" else None
+        operator = header.index("DISTRICT") if scope == "campus" else None
+        for row in rows:
+            entity = row[key] if key is not None else "S"
+            _require(entity not in seen and re.fullmatch(pattern[scope], entity) is not None,
+                     f"Invalid or repeated STUD identifier in {scope}")
+            seen.add(entity)
+            _require(all(_COUNT.fullmatch(row[i]) for i in positions), f"Missing STUD count for {entity}")
+            counts = tuple(int(row[i]) for i in positions)
+            for i, count in enumerate(counts):
+                totals[i] += count
+            if scope == "district":
+                districts[entity] = counts
+            if operator is not None:
+                district = row[operator]
+                _require(district == entity[:6], f"Campus operator differs for {entity}")
+                prior = campuses.get(district, (0,) * len(columns))
+                campuses[district] = tuple(a + b for a, b in zip(prior, counts, strict=True))
+        levels[scope] = tuple(totals)
+    _check_rollup(districts, campuses, columns)
+    _check_rollup({level: levels["state"] for level in levels}, levels, columns)
+    return dict(zip(columns, levels["state"], strict=True))
