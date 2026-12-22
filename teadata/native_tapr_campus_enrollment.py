@@ -66,10 +66,10 @@ def _source(year: int) -> EnrollmentSource:
         # The December STUD bulk response supersedes the failed November download.
         return EnrollmentSource(
             year,
-            "273ed13203d17ff46badfe297775ba46326b3e6a7b9903f54077c965f0c9345a",
+            "f1696d436cf07feb6ac05377e073c04a49a1a1d2fd9f7ad012baf90d0e30e808",
             "9d31fcaf5b8453f977f177e0f05f592fa0595852920d804cdc326905e2533a79",
-            "a295233523dbe8215317eafb6bb258058145de6f8f13d10badbd084ee17a328b",
-            "0c6428dc252ddf37a2b9c6ab6cec8f588465b01a0534a971894d0f66fb7185e0",
+            "22f8efe6665963c7f349233c0f2af63f7485399be10acc72217c37018fd4d981",
+            "343a1128b31a9e52f853d2cd0c72db7d37a78da9c392436396f71ccf4a980bd7",
             9105,
         )
     if year in _LEGACY_DICTIONARIES:

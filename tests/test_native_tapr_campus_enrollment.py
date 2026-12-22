@@ -77,7 +77,7 @@ def test_no_year_fallback(year):
 def test_december_2026_enrollment_inventory():
     source = enrollment._source(2026)
     assert source.csv_sha256 == "9d31fcaf5b8453f977f177e0f05f592fa0595852920d804cdc326905e2533a79"
-    assert source.dictionary_sha256 == "0c6428dc252ddf37a2b9c6ab6cec8f588465b01a0534a971894d0f66fb7185e0"
+    assert source.dictionary_sha256 == "343a1128b31a9e52f853d2cd0c72db7d37a78da9c392436396f71ccf4a980bd7"
     fields = enrollment._inventory(2026)
     assert len(fields) == 83
     assert {"CPNTALLC", "CPNTBILC", "CPNTBILP", "CPNTFOSP"} <= fields
