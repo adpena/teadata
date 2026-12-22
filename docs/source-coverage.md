@@ -138,18 +138,28 @@ reporting rule. Keep the series separate pending publisher clarification.
 ## Campus TAPR enrollment audit (on hold)
 
 The [TAPR student downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html)
-for 2019–20 through 2024–25 contain 53,882 campus rows. The offline audit
-checked 4,385,164 numeric cells across all six editions. It reads the complete
+for 2019–20 through 2025–26 contain 62,987 campus rows. The offline audit
+checked 5,140,879 numeric cells across seven editions. It reads the complete
 CPNT inventory one row at a time, including economic disadvantage and special
 education. Use the retained CSV and dictionary provenance stores.
 
 ```python
 from teadata.native_tapr_campus_enrollment import audit_campus_enrollment
 
-audit = audit_campus_enrollment(2020, data=csv_store, dictionaries=dictionary_store)
+audit = audit_campus_enrollment(2026, data=csv_store, dictionaries=dictionary_store)
 print(audit.source, audit.numeric_cells, audit.vhs_missing_dots)
 print([(field.code, field.description) for field in audit.fields])
 ```
+
+The December 2026 STUD download contains 9,105 campus records. All 83
+enrollment fields matched the dictionary and passed the numeric checks
+(755,715 cells). The roster, total enrollment, total membership and eight
+program count and percentage pairs matched the 2025–26 TPRS Student
+Information reports in [teadata 0.0.219](https://github.com/adpena/teadata/releases/tag/v0.0.219).
+This comparison covers at risk, dyslexia, foster care, gifted and talented,
+homelessness, military connected, Section 504 and Title I. Preserve the
+publisher and source row of each observation. CPNTBILP combines bilingual
+and ESL participation and cannot supply separate program percentages.
 
 The 2019–20 career education rate (CPNTVHSP) agrees with the published
 grades 9–12 count (CPNTG9XC) for 2,374 campuses. Another 6,492 have zero

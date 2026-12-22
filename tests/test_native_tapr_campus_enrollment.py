@@ -68,14 +68,24 @@ def test_wrong_or_ambiguous_dictionary_rejected(tmp_path, old, new):
         enrollment._screen(source, path, dictionary.replace(old, new))
 
 
-@pytest.mark.parametrize("year", [2019, 2026, 2020.0])
+@pytest.mark.parametrize("year", [2019, 2027, 2020.0, 2026.0])
 def test_no_year_fallback(year):
     with pytest.raises(ContractError, match="school year"):
         enrollment._source(year)
 
 
+def test_december_2026_enrollment_inventory():
+    source = enrollment._source(2026)
+    assert source.csv_sha256 == "9d31fcaf5b8453f977f177e0f05f592fa0595852920d804cdc326905e2533a79"
+    assert source.dictionary_sha256 == "0c6428dc252ddf37a2b9c6ab6cec8f588465b01a0534a971894d0f66fb7185e0"
+    fields = enrollment._inventory(2026)
+    assert len(fields) == 83
+    assert {"CPNTALLC", "CPNTBILC", "CPNTBILP", "CPNTFOSP"} <= fields
+    assert not any(code.startswith("CPET") for code in fields)
+
+
 def test_full_stud_downloads_and_dictionary_pins():
-    assert [enrollment._source(y).campuses for y in range(2020, 2026)] == [8866, 8840, 8966, 9044, 9082, 9084]
+    assert [enrollment._source(y).campuses for y in range(2020, 2027)] == [8866, 8840, 8966, 9044, 9082, 9084, 9105]
     assert enrollment._source(2024).csv_sha256 == "8dc181ee75c5da8451a45c8f405f8cbc8fe9987efb198d9ded90d7d512f161a0"
     assert enrollment._source(2025).csv_sha256 == "27947f7ace1dba61aa81336302ebc39ca78d453b129a1f87d8448de1a21024fa"
     assert enrollment._source(2025).dictionary_sha256 == "d8a2f7228951f5ca4c01d780ba1bfe926131e83947f705681abe2cc12abc5e4e"

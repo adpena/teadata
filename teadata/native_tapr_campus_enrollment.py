@@ -60,8 +60,18 @@ class EnrollmentSource:
 
 
 def _source(year: int) -> EnrollmentSource:
-    if type(year) is not int or year not in range(2020, 2026):
-        raise ContractError("Historical campus enrollment requires a 2020–2025 school year end")
+    if type(year) is not int or year not in range(2020, 2027):
+        raise ContractError("Historical campus enrollment requires a 2020–2026 school year end")
+    if year == 2026:
+        # The December STUD bulk response supersedes the failed November download.
+        return EnrollmentSource(
+            year,
+            "273ed13203d17ff46badfe297775ba46326b3e6a7b9903f54077c965f0c9345a",
+            "9d31fcaf5b8453f977f177e0f05f592fa0595852920d804cdc326905e2533a79",
+            "a295233523dbe8215317eafb6bb258058145de6f8f13d10badbd084ee17a328b",
+            "0c6428dc252ddf37a2b9c6ab6cec8f588465b01a0534a971894d0f66fb7185e0",
+            9105,
+        )
     if year in _LEGACY_DICTIONARIES:
         source = next(s for s in _campus_history() if s.selection.year == year)
         return EnrollmentSource(year, source.selection.acquisition, source.raw_sha256,
@@ -223,7 +233,7 @@ def _screen(source: EnrollmentSource, path: Path, dictionary: bytes) -> Enrollme
 
 
 def screen_campus_enrollment(year: int, *, data: ProvenanceStore, dictionaries: ProvenanceStore) -> EnrollmentScreen:
-    """Screen one school year ending in 2020–2025 using retained publisher downloads.
+    """Screen one school year ending in 2020–2026 using retained publisher downloads.
 
     Supply the CSV and dictionary provenance stores separately or pass the same
     store twice for consolidated evidence. Each campus row keeps the original
