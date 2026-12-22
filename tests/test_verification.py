@@ -820,7 +820,8 @@ def test_runtime_startup_injection_is_removed_and_assertions_enabled(monkeypatch
     assert not {"PYTHONPATH", "PYTHONHOME", "PYTHONWARNINGS", "NODE_OPTIONS", "NODE_PATH"} & environment.keys()
 
 
-def test_push_hook_cannot_certify_uncommitted_fixes_instead_of_the_pushed_revision(project):
+def test_push_hook_cannot_certify_uncommitted_fixes_instead_of_the_pushed_revision(project, monkeypatch):
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
     scripts = project / "scripts"
     scripts.mkdir()
     checker = scripts / "check"

@@ -566,7 +566,8 @@ project_root=$(git rev-parse --show-toplevel)
 head_revision=$(git rev-parse HEAD)
 git ls-files -v | while IFS= read -r entry; do
   case "$entry" in
-    [a-zS]' '*)
+    # Locale collation can put the ordinary uppercase H inside a-z.
+    [abcdefghijklmnopqrstuvwxyzS]' '*)
       printf >&2 '%s\\n' 'Hidden index flags prevent committed-source verification; use a clean checkout without assume-unchanged or skip-worktree.'
       exit 1
       ;;
