@@ -174,8 +174,7 @@ def test_district_notice_survives_the_december_navigation_update_only():
                                url=url.replace("ccyy=2026", "ccyy=2025"), edition="2025")
 
 
-def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
-    url = _URL.replace("ccyy=2025", "ccyy=2026")
+def _campus_rows_2026():
     heading = [["", "Texas Education Agency", ""], ["2025-26 Attendance, Graduation, and Dropout Rates"],
                ["AUSTIN H S (227901002) - AUSTIN ISD - TRAVIS COUNTY"]]
     rates = [
@@ -186,6 +185,13 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
         ["2025-26", "16.5%", "21.5%", "14.7%", "23.1%", "21.0%", "9.7%", "40.0%", "5.6%", "*", "17.0%", "25.0%", "27.2%", "34.8%", "7.4%"],
         _ROWS[5] + ["8.5%"], *[[token, *row] for token, row in zip(("-", "*", "?"), _ROWS[7:10], strict=True)],
     ]
+    return rates
+
+
+def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
+    url = _URL.replace("ccyy=2025", "ccyy=2026")
+    rates = _campus_rows_2026()
+    heading = rates[:3]
     report = _report(rates)
     result = read_attendance_report(report, scope="campus", identifier="227901002", url=url, edition="2026")
     assert result[2026]["attendance_all_students_percent"] == Decimal("94.9")
@@ -386,8 +392,12 @@ def test_current_producer_rejects_stale_glossary_before_projecting(tmp_path, mon
 
 
 def test_december_native_review_is_specific_to_the_verified_revision(tmp_path):
-    from types import SimpleNamespace
+    from functools import partial
+    from unittest.mock import Mock
+
     from teadata.current_tprs_attendance import qualify_current_attendance
+    from teadata.provenance import ProvenanceStore
+    from teadata.release import DataRelease
     from teadata.native_witnesses import reviewed_source_additions
     from teadata.verification import _native_review
 
@@ -396,8 +406,129 @@ def test_december_native_review_is_specific_to_the_verified_revision(tmp_path):
     assert reviewed_source_additions("aaed66afc720e93f14c5f077bd3fc2cddc757b1a012bf39f7cd32eb2c7442e9a") is None
     for subdir in ("objects", "records"):
         (tmp_path / "provenance" / subdir).mkdir(parents=True)
-    release = SimpleNamespace(manifest_sha256=pin, path=tmp_path / "release.json", offline=False)
-    review = _native_review(release, None)
-    assert review.qualify.func is qualify_current_attendance
+    release = Mock(spec=DataRelease, manifest_sha256=pin, path=tmp_path / "release.json", offline=False)
+    review = _native_review(release, ProvenanceStore(tmp_path / "provenance"))
+    assert isinstance(review.qualify, partial) and review.qualify.func is qualify_current_attendance
     with pytest.raises(ContractError, match="offline evidence"):
         review.qualify()
+
+
+def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, monkeypatch):
+    import json
+    from urllib.parse import urlencode
+
+    from teadata import campus_attendance_audit as audit
+    from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset
+    from teadata.named_district_attendance import _BROKER
+    from teadata.provenance import ProvenanceStore
+    from teadata.scripts.refresh_attendance import main
+
+    tmp_path = tmp_path / "journal"
+    tmp_path.mkdir()
+    campus = "015910001"
+    roster = tmp_path / "rosters.json"
+    roster.write_text(json.dumps({"2026": [campus, "015910002", "015910003"]}))
+    roster_pin = sha256(roster.read_bytes()).hexdigest()
+    monkeypatch.setattr(audit, "_ROSTER", roster_pin)
+    store = ProvenanceStore(tmp_path / "provenance")
+
+    def retain(level, identifier, rows):
+        controls = {"_debug": "0", "_program": "perfrept.perfmast.sas", "_service": "marykay",
+                    "ccyy": "2026", "id": identifier, "lev": level, "prgopt": "reports/tapr/attendgrad.sas"}
+        if level == "C":
+            controls["dds_report"] = "D3"
+        url = _BROKER + "?" + urlencode(controls)
+        path = tmp_path / f"{identifier}.html"
+        path.write_bytes(_report(rows))
+        source = ResolvedDataset(f"reference:tprs-campus-attendance:2026:{identifier}", "reference",
+                                 2026, 2026, "", DatasetMetadata(title="Test", version="2026",
+                                 notes=f"Campus roster SHA-256 {roster_pin}"))
+        return store.record_acquisition(path, source, requested_url=url, resolved_url=url,
+            downloaded_at=datetime(2026, 12, 9, tzinfo=timezone.utc),
+            parameters={"form_controls": list(controls.items()), "form_url": _BROKER,
+                        "http_method": "GET", "http_status": 200})
+
+    rows = _campus_rows_2026()
+    rows[2] = [f"TEST ({campus}) - TEST ISD"]
+    district = _campus_rows_2026()
+    district[2] = ["TEST ISD (015910) - BEXAR"]
+    district[4][2:4] = ["Region 20", "District"]
+    state = _campus_rows_2026()
+    state[2] = ["State"]
+    for i in (4, 6, 7, 9, 10):
+        del state[i][2:4]
+        if i != 4:
+            district[i][3] = rows[i][2]
+    state[9][1] = "17.1%"
+    rows[7][2] = district[7][3] = "*"
+    intake = tmp_path / "intake.json"
+    intake.write_text(json.dumps({"direct": {"S": retain("S", "S", state)},
+                                  "districts": {"015910": retain("D", "015910", district)}}))
+    pin = sha256(intake.read_bytes()).hexdigest()
+    monkeypatch.setattr(audit, "_DECEMBER_19_INTAKE", pin)
+    outcomes = tmp_path / "outcomes"
+    outcomes.mkdir()
+
+    def outcome(cid, receipt):
+        path = outcomes / f"2026-{cid}.json"
+        path.write_text(json.dumps({"campus": cid, "edition": "2026", "roster_sha256": roster_pin,
+                                    "status": "layout_hold" if receipt else "transport_hold", "receipt": receipt}))
+
+    outcome(campus, retain("C", campus, rows))
+    outcome("015910002", None)
+    output = tmp_path.parent / "result.json"
+    args = ["audit-campus-tprs", "--store", str(store.root), "--output", str(output), "--journal", str(tmp_path),
+            "--intake", str(intake), "--intake-sha256", pin]
+    assert main(args) == 0
+    report = json.loads(output.read_bytes())
+    assert report["summary"] == {"unattempted": 1, "transport_hold": 1, "benchmark_hold": 1}
+    assert report["unattempted"] == ["015910003"]
+    assert report["reports"][campus]["exceptions"] == {
+        "2026/chronic_absence/state": {"campus_report": "16.5%", "direct": "17.1%", "status": "different"},
+        "2025/attendance/district": {"campus_report": "*", "direct": "*", "status": "undisclosed"},
+    }
+    assert report["local_statuses"]["2026/attendance/american_indian/suppressed"] == 1
+    assert report["comparisons"]["2026/attendance/district/equal"] == 1
+
+    def replay():
+        return audit.audit_campus_attendance(store, intake=intake, intake_sha256=pin, journal=tmp_path)
+
+    assert main(args) == 0
+    deltas = _campus_rows_2026()
+    deltas[2] = ["TEST (015910001) - TEST ISD"]
+    deltas[9][1] = "17.1%"
+    outcome(campus, retain("C", campus, deltas))
+    with pytest.raises(ValueError, match="Conflicting immutable"):
+        main(args)
+    assert json.loads(output.read_bytes()) == report
+    assert replay()["reports"][campus]["exceptions"] == {
+        "2025/attendance/district": {"campus_report": "92.3%", "direct": "*", "status": "undisclosed"}
+    }
+
+    rows[6][2] = "200%"
+    outcome(campus, retain("C", campus, rows))
+    assert replay()["summary"]["layout_hold"] == 1
+    rows[2] = ["OTHER CAMPUS (015910002) - TEST ISD"]
+    outcome(campus, retain("C", campus, rows))
+    with pytest.raises(ContractError, match="different publisher edition or entity"):
+        replay()
+    outcome(campus, retain("C", "015910002", rows))
+    with pytest.raises(ContractError, match="receipt"):
+        replay()
+    with pytest.raises(ContractError, match="December 19"):
+        audit.audit_campus_attendance(store, intake=intake, intake_sha256="0" * 64, journal=tmp_path)
+    roster.write_text("{}")
+    with pytest.raises(ContractError, match="roster"):
+        replay()
+
+
+def test_campus_journal_requires_a_successful_directory_scan(tmp_path, monkeypatch):
+    from pathlib import Path
+    from teadata.campus_attendance_audit import _journal
+
+    def denied(path):
+        raise PermissionError(path)
+
+    monkeypatch.setattr(Path, "iterdir", denied)
+    with pytest.raises(PermissionError):
+        _journal(tmp_path, {"015910001"})

@@ -12,7 +12,7 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR, CHRONIC_ARCHIVE_EDI
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("family", choices=("sof", "statewide-sof-final", "chronic", "tapr", "district-rate",
-                                           "current-tprs", "campus-distinction"))
+                                           "current-tprs", "campus-distinction", "audit-campus-tprs"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
+    parser.add_argument("--journal", type=Path, help="Read the retained campus attendance queue without contacting TEA.")
     coverage = parser.add_mutually_exclusive_group()
     coverage.add_argument("--expand-tapr-coverage", action="store_true",
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
@@ -37,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
     from teadata.provenance import ProvenanceStore
 
     store = ProvenanceStore(args.store)
+    if args.family == "audit-campus-tprs" and args.journal is None:
+        parser.error("audit-campus-tprs requires --journal")
+    if args.journal is not None and args.family != "audit-campus-tprs":
+        parser.error("--journal applies only to audit-campus-tprs")
     if args.family == "tapr":
         if args.witness_store is None or any(value is not None for value in (
             args.dictionary, args.dictionary_origin, args.intake, args.intake_sha256,
@@ -71,7 +76,16 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if args.intake is None or args.intake_sha256 is None or args.dictionary is not None or args.dictionary_origin is not None:
             parser.error("This attendance family requires --intake and --intake-sha256")
-        if args.family == "current-tprs":
+        if args.family == "audit-campus-tprs":
+            from teadata.campus_attendance_audit import audit_campus_attendance
+            from teadata.scripts.acquire_tprs_campuses import _save
+
+            if any(args.output.resolve().is_relative_to(path.resolve()) for path in (args.journal, args.store)):
+                parser.error("Keep the campus audit output outside the source journal and direct store")
+            audit = audit_campus_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
+                                            journal=args.journal)
+            result = {"audit_sha256": _save(args.output, audit), "summary": audit["summary"]}
+        elif args.family == "current-tprs":
             from teadata.current_tprs_attendance import materialize_current_attendance
 
             result = materialize_current_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,

@@ -1,0 +1,152 @@
+"""Offline revision checks for retained TPRS campus reports. No release or fetch."""
+
+from __future__ import annotations
+
+from collections import Counter
+from functools import lru_cache
+from hashlib import sha256
+import json
+from pathlib import Path
+from typing import Any
+
+from .attendance_chronic import (
+    AttendanceIdentityError, AttendanceReportUnavailable, _percent, _read_attendance_report, definition,
+)
+from .column_schema import _unique_object
+from .current_tprs_attendance import _DECEMBER_19_INTAKE
+from .manifest import ContractError
+from .named_district_attendance import _CONTROLS, _publisher
+from .provenance import ProvenanceStore
+
+_ROSTER = "e395e4f86c1cf58935d8e7d74b1eed49cd6e06c114d5d9c5fef9981445c2701e"
+_BROKER_ERROR = "ebda8ec872de0a63190eed2bafaa7ed1e611114858c3f5b60d01e0f8e02458ce"
+_DirectTokens = dict[tuple[int, str], str]
+
+
+def _journal(outcomes: Path, roster: set[str]) -> tuple[str, dict[str, str | None]]:
+    """Take the current selection only. Superseded attempts stay in the store."""
+    if not outcomes.is_dir():
+        raise ContractError("Missing campus outcomes directory")
+    digest = sha256()
+    selected: dict[str, str | None] = {}
+    # A failed directory scan must never look like an empty queue.
+    for path in sorted(outcomes.iterdir()):
+        if not path.name.startswith("2026-") or path.suffix != ".json":
+            continue
+        raw = path.read_bytes()
+        result = json.loads(raw, object_pairs_hook=_unique_object)
+        campus = result["campus"]
+        receipt = result["receipt"]
+        if (campus not in roster or campus in selected or path.name != f"2026-{campus}.json"
+                or result["roster_sha256"] != _ROSTER or result["edition"] != "2026"
+                or (receipt is None and result["status"] != "transport_hold")):
+            raise ContractError("Campus outcome does not match its roster, report edition or identity")
+        digest.update(sha256(raw).digest())
+        selected[campus] = receipt
+    return digest.hexdigest(), selected
+
+
+def _body(store: ProvenanceStore, receipt: str, identifier: str, level: str) -> bytes:
+    controls = {**_CONTROLS, "_program": "perfrept.perfmast.sas", "lev": level,
+                "id": identifier, "prgopt": "reports/tapr/attendgrad.sas"}
+    if level == "C":
+        controls["dds_report"] = "D3"
+    return _publisher(store, receipt, controls)
+
+
+def _compare(token: str, expected: str | None, grid: dict[str, Any]) -> str:
+    if expected is None:
+        return "no_reference"
+    _, status = _percent(token, grid)
+    _, direct_status = _percent(expected, grid)
+    if status != "observed" or direct_status != "observed":
+        return "undisclosed"
+    return "equal" if token == expected else "different"
+
+
+def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha256: str,
+                            journal: Path) -> dict[str, Any]:
+    """Compare each campus benchmark with the pinned direct reports, without admitting local rates."""
+    raw = intake.read_bytes()
+    if sha256(raw).hexdigest() != intake_sha256 or intake_sha256 != _DECEMBER_19_INTAKE:
+        raise ContractError("Use the reviewed December 19 direct attendance intake")
+    direct = json.loads(raw)
+    raw = (journal / "rosters.json").read_bytes()
+    if sha256(raw).hexdigest() != _ROSTER:
+        raise ContractError("Campus attendance roster differs from the reviewed selection")
+    roster = set(json.loads(raw)["2026"])
+    outcomes = journal / "outcomes"
+    pin, selected = _journal(outcomes, roster)
+    grid = definition("2026")
+    campus_store = ProvenanceStore(journal / "provenance")
+
+    @lru_cache(maxsize=16)
+    def reference(identifier: str) -> _DirectTokens:
+        state = identifier == "S"
+        receipt = direct["direct"]["S"] if state else direct["districts"].get(identifier)
+        if receipt is None:
+            return {}
+        body = _body(store, receipt, identifier, "S" if state else "D")
+        try:
+            rows = _read_attendance_report(body, scope="state" if state else "district", identifier=identifier,
+                                           url=store.read_record(receipt)["requested_url"], edition="2026", grid=grid)
+        except AttendanceReportUnavailable:
+            if identifier != "111801":
+                raise
+            return {}
+        return {(year, prefix): row[f"attendance_raw_{prefix}_all_students_percent"]
+                for year, row in rows.items() for prefix in grid["sections"].values()}
+
+    texas = reference("S")
+    reports: dict[str, dict[str, Any]] = {}
+    counts: Counter[str] = Counter()
+    local: Counter[str] = Counter()
+    comparisons: Counter[str] = Counter()
+    for campus, receipt in selected.items():
+        if receipt is None:
+            reports[campus] = {"status": "transport_hold"}
+            continue
+        record = campus_store.read_record(receipt)
+        if (record["dataset"] != f"reference:tprs-campus-attendance:2026:{campus}"
+                or record["source_metadata"].get("notes") != f"Campus roster SHA-256 {_ROSTER}"):
+            raise ContractError("Campus receipt does not match the selected dataset and roster")
+        item: dict[str, Any] = {"receipt": receipt, "downloaded_at": record["downloaded_at"]}
+        reports[campus] = item
+        body = _body(campus_store, receipt, campus, "C")
+        if record["artifact"]["sha256"] == _BROKER_ERROR:
+            item["status"] = "transport_hold"
+            continue
+        benchmarks: dict[tuple[int, str], tuple[str, str]] = {}
+        try:
+            rows = _read_attendance_report(body, scope="campus", identifier=campus, edition="2026",
+                                           url=record["requested_url"], grid=grid, campus_benchmarks=benchmarks)
+        except AttendanceIdentityError:
+            raise
+        except AttendanceReportUnavailable as error:
+            item.update(status="publisher_notice", notice=error.notice)
+            continue
+        except ContractError as error:
+            item.update(status="layout_hold", reason=str(error))
+            continue
+        district = reference(campus[:6])
+        issues = {}
+        for key, tokens in benchmarks.items():
+            year, measure = key
+            for scope, token, expected in (("state", tokens[0], texas[key]), ("district", tokens[1], district.get(key))):
+                status = _compare(token, expected, grid)
+                column = f"{year}/{measure}/{scope}"
+                comparisons[f"{column}/{status}"] += 1
+                if status != "equal":
+                    issues[column] = {"campus_report": token, "direct": expected, "status": status}
+            for group in grid["populations"]:
+                status = rows[year][f"attendance_status_{measure}_{group}_percent"]
+                local[f"{year}/{measure}/{group}/{status}"] += 1
+        item.update(status="benchmark_hold" if issues else "benchmarks_match", exceptions=issues)
+    counts.update(report["status"] for report in reports.values())
+    unattempted = sorted(roster - reports.keys())
+    counts["unattempted"] = len(unattempted)
+    if _journal(outcomes, roster)[0] != pin:
+        raise ContractError("Campus selection changed during the audit. Retry with a stable journal.")
+    return {"schema_version": 1, "roster_sha256": _ROSTER, "journal_sha256": pin, "intake_sha256": intake_sha256,
+            "summary": dict(counts), "local_statuses": dict(local), "comparisons": dict(comparisons),
+            "reports": reports, "unattempted": unattempted}

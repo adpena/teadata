@@ -1095,6 +1095,37 @@ establish the date of any event. [AskTED reports](https://tealprod.tea.state.tx.
 
 [School-year selection and source identity](querying.md#school-years-and-source-editions)
 
+## Checking retained campus attendance against the December revision
+
+The [TPRS reports](https://rptsvr1.tea.texas.gov/perfreport/tprs/tprs_srch.html?tab=campus)
+show Texas and district comparison columns beside local rates. TEA revised
+chronic absence within the same report edition. Check each measure and
+measurement year against the retained December 19 state and district reports
+before considering a campus release.
+
+```sh
+uv run --offline python -m teadata.scripts.refresh_attendance audit-campus-tprs \
+  --store "$DIRECT/provenance" --intake "$DIRECT/intake.json" \
+  --intake-sha256 b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e \
+  --journal "$CAMPUS" --output "$RESULTS/campus-revision.json"
+```
+
+The original queue directory contains `rosters.json`, `outcomes/` and
+`provenance/`. Run with a stable journal and a separate output. The audit
+reads the selected 2026 receipts, verifies the exact publisher requests
+and report identities, and reports both measurement years. It leaves the
+journal untouched and never fetches or admits observations. Matching masks
+and missing references cannot establish numerical agreement.
+
+Of 9,105 campuses in the retained roster, 2,644 had readable tables on
+December 26. All showed 16.5% statewide chronic absence in 2025–26 against
+17.1% in the revised direct report. Their statewide attendance comparisons
+all matched. The 2024–25 state and district comparisons matched for both
+measures. Another 305 campuses had explicit publisher notices, 736 had
+transport failures and 5,420 had no attempt in the 2026 journal. A matching
+benchmark cannot establish the revision of a campus value. Reacquire
+current reports and verify local rates before release.
+
 ## 2025–26 TPRS class size
 
 `teadata.tprs_class_size.read_class_size_report` reads one retained Student

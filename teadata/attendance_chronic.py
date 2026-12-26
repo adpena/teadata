@@ -46,6 +46,10 @@ _NO_CAMPUS_DATA = "There is no data for this campus."
 _NO_DISTRICT_DATA = "There is no data for this district."
 
 
+class AttendanceIdentityError(ContractError):
+    """The publisher report does not identify the requested edition and entity."""
+
+
 class AttendanceReportUnavailable(ContractError):
     """TEA published an explicit absence notice instead of an edition's table."""
 
@@ -92,6 +96,7 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
                             district_region: str | None = None,
                             district_benchmarks: Mapping[tuple[int, str], tuple[str, str]] | None = None,
                             grid: dict[str, Any] | None = None,
+                            campus_benchmarks: dict[tuple[int, str], tuple[str, str]] | None = None,
                             ) -> dict[int, dict[str, Any]]:
     if grid is None:
         grid = definition(edition)
@@ -121,7 +126,7 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
                      and len(rows) >= 3 and len(rows[2]) == 1
                      and _current_attendance_identity(rows[2][0], scope, identifier))
     if (edition == "2026" or absent) and not named_heading:
-        raise ContractError("Named attendance report identifies a different publisher edition or entity")
+        raise AttendanceIdentityError("Named attendance report identifies a different publisher edition or entity")
     if absent:
         allowed = {"campus": {_NO_CAMPUS_DATA, campus_exclusion}, "district": {_NO_DISTRICT_DATA}}
         # TEA added a year to district navigation without changing the report edition.
@@ -176,6 +181,12 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
             label = f"{year - 1}-{year % 100:02d}"
             if len(row) != len(header) or row[0] != label:
                 raise ContractError("Attendance report has a different actual measurement period or row width")
+            if campus_benchmarks is not None:
+                if scope != "campus" or edition != "2026":
+                    raise ContractError("Campus benchmark extraction requires the 2026 campus layout")
+                for raw_token in row[1:3]:
+                    _percent(raw_token, grid)
+                campus_benchmarks[year, prefix] = row[1], row[2]
             if district_benchmarks is not None and tuple(row[1:3]) != district_benchmarks[year, prefix]:
                 raise ContractError("Attendance district benchmarks disagree with the direct Texas or ESC report")
             for position, population in enumerate(populations):
