@@ -112,3 +112,55 @@ def test_stud_candidate_never_replaces_or_exposes_partial_output(tmp_path):
     target.mkdir()
     with pytest.raises(FileExistsError):
         prepare_stud_membership_2026(store, target)
+
+
+def test_stud_review_is_offline_and_bound_to_one_child_and_its_retained_sources(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from teadata import native_membership_groups as stud, verification
+    from teadata.provenance import ProvenanceStore
+    from teadata.release import DataRelease
+
+    release = Mock(spec=DataRelease, path=tmp_path / "release.json", offline=True,
+                   manifest_sha256=stud.STUD_MEMBERSHIP_2026_SHA256)
+    store = ProvenanceStore(tmp_path / "unrelated")
+    with pytest.raises(verification.ReceiptError, match="retained provenance"):
+        verification._native_review(release, store)
+    for folder in ("records", "objects"):
+        (tmp_path / "provenance" / folder).mkdir(parents=True)
+    evidence = Mock(return_value={})
+    monkeypatch.setattr(verification, "_native_record_evidence", evidence)
+    plan = verification._native_review(release, store)
+    plan.evidence()
+    _, processing_store, publisher_store, receipts = evidence.call_args.args
+    assert processing_store is publisher_store and processing_store is not store
+    roots = set(receipts)
+    assert len(roots) == 16
+    assert roots == {root for _, *pair in stud._stud_inputs().values() for root in pair} | {
+        root for reports in stud._STUD_CONTROLS.values() for root in reports.values()}
+    assert set(stud._STUD_2026["region"][1:]) <= set(stud._stud_roots("state"))
+    assert set(stud._STUD_CONTROLS) == {"state", "district", "campus"}
+    with monkeypatch.context() as patch:
+        patch.setattr(release, "offline", False)
+        with pytest.raises(ContractError, match="reviewed offline"):
+            plan.qualify()
+    release.manifest_sha256 = "0" * 64
+    with pytest.raises(ContractError, match="reviewed offline"):
+        plan.qualify()
+
+
+def test_stud_replay_preserves_physical_identity_decimal_type_tokens_and_status():
+    from teadata.native_membership_groups import _check_stud_table
+
+    expected = pa.table({
+        "campus_number": ["015910001", "015911001"], "tapr_source_record": [3, 4],
+        "special_education_membership_percent": [Decimal("3.0"), Decimal("0.0")],
+        "tapr_raw_special_education_membership_percent": ["3.0", "0.0"],
+        "tapr_status_special_education_membership_percent": ["observed"] * 2,
+    })
+    _check_stud_table(expected.select(list(reversed(expected.column_names))), expected, "campus")
+    for index, values in enumerate((["15910001", "015911001"], [4, 3], [3.0, 0.0], ["3", "0.0"],
+                                    ["observed", "suppressed"])):
+        changed = expected.set_column(index, expected.column_names[index], pa.array(values))
+        with pytest.raises(ContractError, match="source records differ"):
+            _check_stud_table(changed, expected, "campus")

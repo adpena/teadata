@@ -96,6 +96,11 @@ class _Selection:
     def key_columns(self) -> list[str]:
         return {"district": [_DISTRICT], "campus": [_CAMPUS], "state": [], "region": ["region_number"]}[self.scope]
 
+    def edition_key(self, digest: str) -> EditionKey:
+        grain = f"one original publisher row per {self.key_columns[0]}" if self.key_columns else STATEWIDE_SINGLETON_GRAIN
+        return EditionKey(self.target_dataset, str(self.year), EditionKey.source_revision((digest,)),
+                          self.scope, _TABLE, grain)
+
 
 _CAMPUS_2025 = _Selection(
     2025, "campus", "campus_tapr_student_profile", _FIELD,
@@ -550,8 +555,7 @@ def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
     for selection, table, recipe, closure, digest in prepared:
         dataset = selection.target_dataset
         source = cfg.resolve_dataset(dataset, selection.year, exact=True, reader_profile="source")
-        key = EditionKey(dataset, str(selection.year), EditionKey.source_revision((digest,)), selection.scope, _TABLE,
-                         f"one original publisher row per {selection.key_columns[0]}" if selection.key_columns else STATEWIDE_SINGLETON_GRAIN)
+        key = selection.edition_key(digest)
         metrics = tuple(source.metadata.metrics)
         declaration = recorder.leaf_contract(
             key, source, native_schema=table.schema.serialize().to_pybytes(), columns=table.column_names,

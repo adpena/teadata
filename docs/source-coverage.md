@@ -205,7 +205,20 @@ The candidate covers 21 membership fields for Texas, 1,202 districts and
 9,105 campuses. Eight named controls check local membership values against
 individual reports. The 20 regions are reconciliation evidence only.
 Original CSV export checks preserve the published codes and tokens.
-The candidate remains separate from the normal release, Explorer and profiles.
+To verify the reviewed December child, set `STUD` to its directory. A new
+build with a different digest needs its own review.
+
+```sh
+scripts/check --native-release "$STUD/release.json" \
+  --native-pin 2f98f48afc649fad4779a360de701ec2f04cce463892aa491d09e9c717bcb4f9 \
+  --source-store "$STUD/provenance"
+```
+
+This check replays all 216,468 membership values from the retained sources.
+It checks the published percentages, exact tokens, row positions, definitions
+and receipt chains, including 168 individual report comparisons. The regional
+control compares statewide sums only. Qualification covers membership alone.
+Normal release inclusion and Explorer activation are separate steps.
 
 **October enrollment uses a different population.** The statewide STUD
 row and [PEIMS Student Program reports](https://rptsvr1.tea.texas.gov/adhocrpt/adspr.html)
