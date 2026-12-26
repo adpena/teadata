@@ -2249,6 +2249,12 @@ def _add_reporting_entities(repo: DataEngine, frame: pd.DataFrame) -> dict[str, 
             or (not _record_value_is_missing(row.get("school_type")) and str(row["school_type"]).strip().lower() != "district")
         ):
             raise ContractError("Reporting campus row is missing its campus identifier")
+        enrollment_type = row.get("campus_enrollment_type")
+        if "campus_enrollment_type" in row:
+            if campus_number is None and not _record_value_is_missing(enrollment_type):
+                raise ContractError("District row has a campus enrollment type")
+            if campus_number is not None and (not isinstance(enrollment_type, str) or not enrollment_type.strip()):
+                raise ContractError("Reporting campus lacks a valid campus enrollment type")
         identity = (district_number, campus_number)
         if identity in seen:
             raise ContractError("Reporting roster has duplicate entity identifiers")
@@ -2286,6 +2292,9 @@ def _add_reporting_entities(repo: DataEngine, frame: pd.DataFrame) -> dict[str, 
             campuses[campus_number] = campus
             added["campuses"] += 1
         campus.meta["accountability_student_count"] = row.get("accountability_student_count")
+        if "campus_enrollment_type" in row:
+            # Reported enrollment practice is independent of the operator's charter status.
+            campus.meta["campus_enrollment_type"] = enrollment_type
     if not seen:
         raise ContractError("Reporting roster is empty")
     return added

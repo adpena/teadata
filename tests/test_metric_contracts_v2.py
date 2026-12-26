@@ -823,3 +823,38 @@ def test_private_campus_tapr_total_is_not_applicable_without_changing_raw_source
     assert result.status == ValueStatus.NOT_APPLICABLE and result.numeric is None
     assert result.reason == "outside_metric_population"
     assert subject.meta[field] == "8" and subject.enrollment == 999
+
+
+@pytest.mark.parametrize(("charter", "label"), [
+    ("No", "OPEN ENROLLMENT CHARTER SCHOOL"),
+    ("Yes", "SPECIAL ASSIGNMENT SCHOOL"),
+])
+def test_enrollment_practice_is_independent_of_charter_status(charter, label):
+    repo = DataEngine()
+    frame = pd.DataFrame([roster_row(charter_status=charter, campus_enrollment_type=label)])
+    _add_reporting_entities(repo, frame)
+    campus = next(iter(repo.campuses.values()))
+    assert campus.campus_enrollment_type == label
+    assert campus.is_charter == (charter == "Yes")
+    assert campus.charter_type == "" and campus.enrollment is None
+    _add_reporting_entities(repo, frame.assign(campus_enrollment_type="COMBINED ENROLLMENT TYPE SCHOOL"))
+    _add_reporting_entities(repo, frame.drop(columns="campus_enrollment_type"))
+    assert campus.campus_enrollment_type == "COMBINED ENROLLMENT TYPE SCHOOL"
+    assert campus.is_charter == (charter == "Yes")
+
+
+@pytest.mark.parametrize("value", [None, " ", 4, False])
+def test_selected_enrollment_type_cannot_be_empty_or_guessed(value):
+    repo = DataEngine()
+    with pytest.raises(ContractError, match="campus enrollment type"):
+        _add_reporting_entities(repo, pd.DataFrame([roster_row(campus_enrollment_type=value)]))
+    assert not repo.campuses and not repo.districts
+
+
+def test_enrollment_type_cannot_be_assigned_to_a_district():
+    repo = DataEngine()
+    row = roster_row(campus_number=None, campus_name=None, school_type="District",
+                     campus_enrollment_type="SPECIAL ASSIGNMENT SCHOOL")
+    with pytest.raises(ContractError, match="District row has a campus enrollment type"):
+        _add_reporting_entities(repo, pd.DataFrame([row]))
+    assert not repo.districts

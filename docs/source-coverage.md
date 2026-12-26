@@ -1195,6 +1195,34 @@ local child manifest, with its store named `provenance`. The composed release
 check uses the same qualification and rechecks the evidence when verifying
 an existing receipt.
 
+## 2026 academic accountability
+
+The [final announcement](https://tea.texas.gov/taa-letters/final-2026-f-accountability-ratings-federal-school-report-cards-and-2027-28-final-peg-list-available-and-essa-plan-amendment-notice)
+and [statewide workbook](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/2026-statewide-multi-year-ratings-spreadsheet.xlsx)
+describe the final edition. TEA reused the preliminary download URL. The release
+verifier selects by workbook digest and checks the matching edition, period and
+acquisition records in `reference_cases/publisher_2026.json`. Preliminary
+releases retain their original reference cases. An unknown 2026 revision fails.
+
+For an offline producer check, call
+`teadata.academic_ratings.qualify_final_ratings(store)` with the retained
+`ProvenanceStore` for both editions, the publication notices and the
+[enrollment type definitions](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/campus-enrollment-type-faq).
+The normal final release check also runs this reconciliation. It matches
+1,202 districts and 9,105 campuses across the two summaries and checks the
+19 changed annual cells at five entities. The multi-year sheet preserves
+the minimum size reason. A dot in the score column is missing, never zero.
+Checking scores and flags here does not make them released entity metrics.
+
+To include campus enrollment type, select the exact `Campus Enrollment`
+line break `Type` header (AS) in the 2026 State Summary population reader,
+map it to `campus_enrollment_type` and declare the corresponding text metric
+for school year 2025–26 with the dictionary receipt. The final publisher
+cases require it. Read the original label via `campus.campus_enrollment_type`
+or the catalog metric `accountability.campus_enrollment_type`. Districts
+have no value. Enrollment practice and the publisher’s Charter column are
+independent. Neither establishes a student's eligibility to attend.
+
 ## School FIRST financial accountability
 
 The final **2025–26** FIRST rating edition was released November 5, 2026 and

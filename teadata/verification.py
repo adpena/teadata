@@ -639,9 +639,14 @@ def _publisher_reference_for_release(datasets: Mapping[str, Any]) -> dict[str, A
                 labels = canonical["labels"].get(locator["source_id"], {})
                 if locator.get("code") in labels:
                     locator["header_row1"] = labels[locator["code"]]
-    edition = json.loads(resources.joinpath("publisher_2026.json").read_text())
-    workbook = edition["accountability"]
-    if datasets.get("accountability", {}).get("artifact", {}).get("sha256") != workbook["sha256"]:
+    from teadata.academic_ratings import reference_2026, select_workbook
+
+    edition = reference_2026()
+    try:
+        workbook = select_workbook(datasets.get("accountability", {}), edition)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ReceiptError(f"2026 publisher accountability reference rejected: {exc}") from exc
+    if workbook is None:
         return reference
 
     calendar_year = {"kind": "calendar_year", "year": 2026}
@@ -660,9 +665,9 @@ def _publisher_reference_for_release(datasets: Mapping[str, Any]) -> dict[str, A
         if any(receipt not in receipts.get(name, []) for name, receipt in source["references"].items()):
             raise ReceiptError(f"2026 publisher reference input lacks retained source evidence: {dataset}")
     if datasets["accountability"]["metadata"].get("source_qualifiers") != {
-        "family": "accountability", "publisher_release_status": "preliminary", "reference_id": "publication",
+        "family": "accountability", "publisher_release_status": workbook["status"], "reference_id": "publication",
     }:
-        raise ReceiptError("2026 publisher accountability reference requires the preliminary release status")
+        raise ReceiptError(f"2026 publisher accountability reference requires the {workbook['status']} release status")
 
     source_id = "accountability_2026"
     reference["sources"][source_id] = {"url": workbook["url"], "sha256": workbook["sha256"],
@@ -685,10 +690,28 @@ def _publisher_reference_for_release(datasets: Mapping[str, Any]) -> dict[str, A
             case["facts"] = [rating(updates[case_id]) if fact["field"] == "overall_rating" else fact
                              for fact in case["facts"]]
     reporting = edition["reporting_campus"]
-    reference["cases"].append({"case_id": reporting["case_id"], "entity": reporting["entity"],
-                               "facts": [rating(reporting)], "attribute_metrics": {"rating": "overall_rating"}})
+    for witness in [reporting, *workbook.get("rating_cases", ())]:
+        reference["cases"].append({"case_id": witness["case_id"], "entity": witness["entity"],
+                                   "facts": [rating(witness)], "attribute_metrics": {"rating": "overall_rating"}})
     coverage["case_ids"] = [reporting["case_id"] if key == edition["replace_case"] else key
                             for key in coverage["case_ids"]]
+    coverage["case_ids"].extend(case["case_id"] for case in workbook.get("rating_cases", ()))
+    if workbook["status"] == "final":
+        reference["sources"][source_id]["qualification"] = "final_academic_ratings"
+        for witness in workbook["enrollment_cases"]:
+            raw = witness["raw_token"]
+            fact = {
+                "field": "campus_enrollment_type",
+                "source": {"source_id": source_id, "sheet": "2026 State Summary", "cell": f"AS{witness['row']}",
+                           "identifier_cells": {"district": f"A{witness['row']}", "campus": f"C{witness['row']}"},
+                           "raw_token": raw},
+                "expected": {"metric": "accountability.campus_enrollment_type", "status": "observed",
+                             "unit": "text", "period": school_year, "value": raw},
+            }
+            reference["cases"].append({"case_id": witness["case_id"], "entity": witness["entity"],
+                                       "facts": [fact], "attribute_metrics": {}})
+            coverage["case_ids"].append(witness["case_id"])
+        coverage["unit_metrics"].append("accountability.campus_enrollment_type")
     coverage["uncovered"] += ["2025 Rocketship campus enrollment and membership in the 2026 entity build",
                               "2026 accountability scores and distinctions",
                               "2026 campus transfer values in this scalar gate; use the separate edge readback"]
@@ -704,6 +727,14 @@ def _validate_publisher_cases(release: DataRelease) -> dict[str, Any]:
 
     datasets = release.catalog.datasets
     reference = _publisher_reference_for_release(datasets)
+    checks = {}
+    if reference["sources"].get("accountability_2026", {}).get("qualification") == "final_academic_ratings":
+        from teadata.academic_ratings import qualify_final_ratings
+
+        try:
+            checks["final_academic_ratings"] = qualify_final_ratings(_retained_store(release.path.parent / "provenance"))
+        except (OSError, KeyError, ValueError) as exc:
+            raise ReceiptError(f"Final academic ratings evidence failed: {exc}") from exc
     coverage = reference["release_validation"]
     selected = {case["case_id"]: case for case in reference["cases"]}
     cases = [selected[key] for key in coverage["case_ids"]]
@@ -779,7 +810,7 @@ def _validate_publisher_cases(release: DataRelease) -> dict[str, Any]:
                     if not matches:
                         raise ReceiptError(f"Publisher reference {case['case_id']} metric {metric} {component} differs")
                 facts_checked += 1
-    return {"cases": len(cases), "measurements": facts_checked, "attributes": attributes_checked,
+    return {**checks, "cases": len(cases), "measurements": facts_checked, "attributes": attributes_checked,
             "uncovered": coverage["uncovered"]}
 
 

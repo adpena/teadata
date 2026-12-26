@@ -8,6 +8,71 @@
       "publisher_workbook": "bce1d7ae24b3ee57e54df9972b9d7b1c5eadcad3d4fc3418bd79ea5095b1d393"
     }
   },
+  "final_accountability": {
+    "sha256": "f180390c4091f00c29635ddeb5fa25559a11ce63ed4b2a40d1b10326e0d31dae",
+    "publication_url": "https://tea.texas.gov/taa-letters/final-2026-f-accountability-ratings-federal-school-report-cards-and-2027-28-final-peg-list-available-and-essa-plan-amendment-notice",
+    "type_url": "https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/campus-enrollment-type-faq",
+    "type_sha256": "97dcee981e8d11fb8a4bf328e7aa734b0ef10e4078d31867651aa59b4dfc94b9",
+    "publication_sha256": "2d400a027e46f8f79e6934b4c4229113b3ad91f7c656fcb93892a5ea6022271f",
+    "references": {
+      "campus_enrollment_type": "71e25b5d97dec62526538ae145132f6fdbd6434f3400f94d0bcc910ab9d83d22",
+      "publication": "5362079b0f5354adddf25fca93ae1c69a0b9cc466990e7da969c6e2827b3da79",
+      "publisher_workbook": "1287f25da32449723da5f85e18a099cab9dca190c4f6a6aaaa79130b10a4494f"
+    },
+    "rating_cases": [
+      {
+        "case_id": "monte-alto-final-2026",
+        "entity": {"type": "district", "number": "108915", "name": "MONTE ALTO ISD"},
+        "row": 6162, "raw_token": "C"
+      },
+      {
+        "case_id": "community-services-sec-final-2026",
+        "entity": {"type": "campus", "number": "101912013", "name": "COMMUNITY SERVICES-SEC", "governing_district": "101912"},
+        "row": 4929, "raw_token": "Not Rated"
+      },
+      {
+        "case_id": "th-rogers-final-2026",
+        "entity": {"type": "campus", "number": "101912039", "name": "T H ROGERS SCHOOL", "governing_district": "101912"},
+        "row": 4944, "raw_token": "A"
+      }
+    ],
+    "enrollment_cases": [
+      {
+        "case_id": "learn4life-enrollment-type-2026",
+        "entity": {"type": "campus", "number": "015905016", "name": "LEARN4LIFE", "governing_district": "015905"},
+        "row": 530, "raw_token": "OPEN ENROLLMENT CHARTER SCHOOL", "charter": "No"
+      },
+      {
+        "case_id": "lake-granbury-enrollment-type-2026",
+        "entity": {"type": "campus", "number": "111801001", "name": "LAKE GRANBURY ACADEMY", "governing_district": "111801"},
+        "row": 6228, "raw_token": "SPECIAL ASSIGNMENT SCHOOL", "charter": "Yes"
+      }
+    ],
+    "annual_changes": {
+      "015916045": {"Public Education Grant": ["Yes", null]},
+      "101912013": {
+        "Overall Rating": ["F", "Not Rated"],
+        "Overall Score": [50, "."],
+        "Student Achievement Rating": ["F", "Not Rated"],
+        "School Progress Rating": ["F", "Not Rated"],
+        "Relative Performance Rating": ["F", "Not Rated"],
+        "Closing the Gaps Rating": ["F", "Not Rated"]
+      },
+      "101912039": {
+        "School Type": ["Elem/Secondary", "Elementary"],
+        "Grades Served": ["KG - 12", "EE - 08"],
+        "Overall Score": [92, 98],
+        "School Progress Score": [97, 96],
+        "Academic Growth Score": [95, 96],
+        "Relative Performance Score": [97, 96],
+        "Closing the Gaps Rating": ["C", "A"],
+        "Closing the Gaps Score": [78, 98],
+        "Support Label": ["CSI", null]
+      },
+      "108915": {"Overall Rating": ["B", "C"], "Overall Score": [82, 79]},
+      "137901110": {"Public Education Grant": ["Yes", null]}
+    }
+  },
   "campus_transfers": {
     "sha256": "6cbc650aa1618b8cf02fb681096a98bcccc07b8dcfc17aad0a91eca8285ffe98",
     "references": {
