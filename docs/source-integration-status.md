@@ -1,20 +1,33 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.219**. This is a
+The packaged selector identifies **normal data release 0.0.220**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.219.json), generated from
-the composed 0.0.219 manifest and current source configuration on December 21,
+The [machine inventory](source-integration-status-0.0.220.json), generated from
+the composed 0.0.220 manifest and current source configuration on December 26,
 2026, records
 128 registered IDs, 345 configured editions,
-13 base inputs and 130 native attachments covering 92 dataset IDs and
-888 edition/scope keys. Registration, acquisition, qualification and query
+13 base inputs and 131 native attachments covering 92 dataset IDs and
+891 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `3069bd1aacfc04f0b14b72816a54191e4d8a47ebd05c00db089bfcf96748dc7c`.
+- Manifest: `8256c02adba87045168dd2a40878f76654d0069f258d5503764c31b1a74691f2`.
 - Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
 - Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
 - Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+
+Release 0.0.220 retains all 130 earlier attachments and adds the December
+2025–26 TAPR Student Profile membership tables for Texas, 1,202 districts
+and 9,105 campuses. The 11 reported counts and 10 reported percentages
+match the corresponding TPRS values in Explorer revision 9. The source
+records and field codes differ. Retain release pins when citing earlier
+work.
+
+The [membership reconciliation](source-coverage.md#202526-membership-and-enrollment-reconciliation)
+covers 216,468 values. The 20 regional rows provide a statewide count
+cross-check only. October enrollment remains a separate PEIMS measure.
+This addition leaves attendance and chronic absence coverage unchanged.
+[Previous inventory](source-integration-status-0.0.219.json)
 
 Release 0.0.219 retains all 126 earlier attachments and adds four.
 The December 19 named TPRS reports cover 2025–26 attendance and chronic
