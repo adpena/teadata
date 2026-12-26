@@ -20,7 +20,7 @@ from .column_schema import source_schema_fingerprint
 from .dataset_metadata import ArtifactRef, DatasetMetadata, EditionKey, ResolvedDataset
 from .manifest import ContractError, canonical_json, file_identity
 from .native_tapr_membership_history import (
-    _COUNT, _FIELD, _PERCENT, _RECORD, _Selection, _column_support, _district, _publish_membership, _read_csv,
+    _COUNT, _FIELD, _PERCENT, _RECORD, _Selection, _column_support, _district, _publish_student_tables, _read_csv,
     _require, _retain,
 )
 from .native_witnesses import _Rows
@@ -218,15 +218,16 @@ def _mapping(stage: Path, store: ProvenanceStore, key: EditionKey, header: list[
     fields.sort(key=lambda f: header.index(f["code"]))
     for position, field in enumerate(fields, 1):
         field["position"] = position
-    mapping = stage / f"membership-{scope}-{year}.json"
+    family = key.table.removeprefix("student_")
+    mapping = stage / f"{family}-{scope}-{year}.json"
     mapping.write_text(canonical_json({"schema_version": 2, "mapping_version": 1, "datasets": [{
         "dataset": key.dataset, "edition": key.edition, "source_only": True, "tables": [{
             "table": key.table, "metric_period": period, "fields": fields, "input_sha256": digest,
             "source_schema_sha256": source_schema_fingerprint([f["label"] for f in fields], [f["code"] for f in fields]),
         }]}]}) + "\n", encoding="utf-8")
     mapping_id = store.record_acquisition(mapping, ResolvedDataset(
-        f"reference:{key.dataset}:membership_projection", "reference", year, year, "",
-        DatasetMetadata(title="Reviewed TAPR membership columns")))
+        f"reference:{key.dataset}:{family}_projection", "reference", year, year, "",
+        DatasetMetadata(title=f"Reviewed TAPR {family} columns")))
     return mapping, mapping_id
 
 
@@ -343,7 +344,7 @@ def materialize_membership_groups(parents: Sequence[DataRelease], sources: Seque
         config: dict = {"data_sources": {}, "value_policies": {}}
         prepared = [_prepare(p, k, sources, stage, store, config)
                     for p in sorted(parents, key=lambda p: p.manifest_sha256) for k in _keys(p)]
-        manifest = _publish_membership(stage, store, config, prepared)
+        manifest = _publish_student_tables(stage, store, config, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
         release.verify()
         qualify_membership_groups(release, store)
@@ -577,7 +578,8 @@ class _StudProjection:
     table: pa.Table
 
     def recipe(self) -> dict:
-        return {"operation": "tapr_stud_membership_candidate", "publisher_csv_header_row": 2,
+        return {"operation": f"tapr_stud_{self.key.table.removeprefix('student_')}_candidate",
+                "publisher_csv_header_row": self.selection.header_record,
                 "publisher_csv_columns": {f["field"]: self.header.index(f["code"]) + 1 for f in self.fields},
                 "dictionary_basis": "direct"}
 
@@ -625,32 +627,39 @@ def _stud_projection(store: ProvenanceStore, scope: str) -> _StudProjection:
 def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict
                   ) -> tuple[_Selection, pa.Table, dict, list[str], str]:
     projection = _stud_projection(store, scope)
+    return _stage_stud(stage, store, config, projection, _stud_inputs()[scope][2], _stud_roots(scope), _codes(scope))
+
+
+def _stage_stud(stage: Path, store: ProvenanceStore, config: dict, projection: _StudProjection,
+                dictionary: str, closure: Sequence[str], fields: Mapping[str, str]
+                ) -> tuple[_Selection, pa.Table, dict, list[str], str]:
     selection, key, digest = projection.selection, projection.key, projection.digest
-    _, raw, dictionary = _stud_inputs()[scope]
+    year, scope = selection.year, selection.scope
+    family = key.table.removeprefix("student_")
+    raw = selection.acquisition
     dataset = key.dataset
-    title = f"2025–26 TAPR {scope.title()} Student Information"
+    title = f"{year - 1}–{year % 100:02d} TAPR {scope.title()} Student Information"
     period = selection.period.to_dict()
     mapping, mid = _mapping(stage, store, key, projection.header, projection.fields, digest, period)
-    bound = store.record_acquisition(store.verify_artifact(digest), ResolvedDataset(dataset, "data_sources", 2026, 2026, "",
-        DatasetMetadata(title=title, version="2026", period=selection.period)),
+    bound = store.record_acquisition(store.verify_artifact(digest), ResolvedDataset(dataset, "data_sources", year, year, "",
+        DatasetMetadata(title=title, version=str(year), period=selection.period)),
         parameters={"original_publisher_receipt": raw})
-    references = [{"reference_id": "membership_projection", "role": "schema", "path": mapping.name,
+    references = [{"reference_id": f"{family}_projection", "role": "schema", "path": mapping.name,
                    "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mid]}]
-    closure = _stud_roots(scope)
     for receipt in closure:
         record = store.read_record(receipt)
         references.append({"reference_id": "source_" + receipt[:10],
                            "role": "data_dictionary" if receipt in (dictionary, _STUD_2026["region"][2]) else "source_notes",
                            "title": record["source_metadata"]["title"], "url": record["requested_url"],
                            "reviewed_sha256": record["artifact"]["sha256"], "provenance_ids": [receipt]})
-    config["data_sources"][dataset] = {"2026": {
+    config["data_sources"].setdefault(dataset, {})[str(year)] = {
         "path": f"provenance/objects/{digest}",
         "reader": {"encoding": "cp1252", "profiles": {"source": {"column_schema": mapping.name}}},
-        "metadata": {"title": title, "publisher": "Texas Education Agency", "version": "2026",
-                     "source_url": "https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026",
+        "metadata": {"title": title, "publisher": "Texas Education Agency", "version": str(year),
+                     "source_url": f"https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year={year}",
                      "period": period, "identifiers": selection.key_columns, "references": references,
                      "provenance_ids": [bound], "metrics": {
-                         name: {"field": name, "unit": name.rsplit("_", 1)[1], "period": period} for name in _codes(scope)}}}}
+                         name: {"field": name, "unit": name.rsplit("_", 1)[1], "period": period} for name in fields}}}
     return replace(selection, acquisition=bound), projection.table, projection.recipe(), [*closure, mid, bound], digest
 
 
@@ -689,7 +698,7 @@ def prepare_stud_membership_2026(store: ProvenanceStore, output: Path) -> Path:
         audit_stud_membership_2026(retained)
         config: dict = {"data_sources": {}, "value_policies": {}}
         prepared = [_prepare_stud(stage, retained, scope, config) for scope in _STUD_CONTROLS]
-        manifest = _publish_membership(stage, retained, config, prepared)
+        manifest = _publish_student_tables(stage, retained, config, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
         release.verify()
         _check_stud_exports(release, retained)

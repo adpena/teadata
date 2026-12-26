@@ -1,0 +1,233 @@
+"""Offline TAPR STUD enrollment evidence, separate from October PEIMS counts.
+
+Build privately for source reconciliation. There is deliberately no production
+manifest pin or scientific admission while cross-report differences remain.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import re
+import subprocess
+from collections.abc import Sequence
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .dataset_metadata import ArtifactRef, EditionKey
+from .manifest import ContractError, file_identity
+from .native_membership_groups import _StudProjection, _check_stud_table, _stage_stud
+from .native_tapr_campus_enrollment import _inputs, _rows, _source
+from .native_tapr_membership_history import (
+    _RECORD, _Selection, _input, _publish_student_tables, _require, _retain, _student_support,
+)
+from .provenance import ProvenanceStore
+from .release import DataRelease, _install_candidate
+
+DATASET = "campus_tapr_student_enrollment"
+_TABLE = "student_enrollment"
+_GROUPS = {
+    "ECO": ("economically_disadvantaged", "Economically Disadvantaged"),
+    "RSK": ("at_risk", "At-Risk"),
+    "DSL": ("students_w_dyslexia", "Students w/ Dyslexia"),
+    "FOS": ("foster_care", "Foster Care"),
+    "GIF": ("gifted_and_talented_education", "Gifted and Talented Education"),
+    "HOM": ("homeless", "Homeless"),
+    "MLC": ("military_connected", "Military Connected"),
+    "504": ("section_504_students", "Section 504 Students"),
+    "TT1": ("title_i", "Title I"),
+}
+_CODES = {"enrollment_total_students_count": "CPNTALLC", **{
+    f"enrollment_{name}_{unit}": f"CPNT{suffix}{unit[0].upper()}"
+    for suffix, (name, _) in _GROUPS.items() for unit in ("count", "percent")
+}}
+_NAMES = {code: name for name, code in _CODES.items()}
+# Original Austin ISD copies of TEA campus reports, keyed by measurement year.
+_CONTROLS = {
+    2020: {
+        "227901002": "1f140bda7f72d006d8b29238ec930bae295b0a96531b0c4bc2aa40015f102b7f",
+        "227901025": "2be52fbca98437fb95a764b726b59199ca8de7beb64e267e43c5f74d2108e519",
+        "227901154": "685ccec30210371da0003ebac7cab652b86d08e8d5618325fc687dc496adde8e",
+    },
+    2021: {
+        "227901002": "e03f580256e4781751dec420000057317e3e0383bf6cecebeb11a8b70730d1a1",
+        "227901154": "9950a4ced11719ebac95154e4579a2c4e2644b8eafb70549b35b32b8e6ece11b",
+    },
+    2022: {
+        "227901002": "3cb8d913c5cc156b6023534d18bf2c91cbab29e849a030e423cd6b33761afb16",
+        "227901154": "0c6f352e9ef02a9d3f67240ca8f64ba9d934958c6bd74e97eff69e1292983170",
+    },
+    2023: {
+        "227901002": "89d8b7262accb8f71858bde06a945bba22be76accf3f42bd01833b1aded7e456",
+        "227901154": "dad53e046cd1d9eba8c0f91435980d6bd79cb20a1dd7e303a69a724f133fbe8d",
+    },
+    2024: {
+        "227901002": "064868366d6fe5e45fa80719ce9d73a1c50690e3df30ee586a09153f398d6e67",
+        "227901154": "74cde322b8909c6af75c789b14234db6deccc33e3ff1f1bd2e511c4218efee4b",
+    },
+    2025: {
+        "227901002": "60220052e81054f1d304588837b2e26dd21561d0fd54398d4e83e56f0373c0cd",
+        "227901154": "a8eeb7e701ddb39fc18b438cad686d2adff3ebe167113f5373e87884971788c0",
+    },
+}
+
+
+def _printed_cells(text: str, year: int, campus: str) -> dict[str, Decimal]:
+    """Read the campus enrollment pair following the four membership cells."""
+    period = f"{year - 1}-{year % 100:02d}"
+    labels = {label: code for code, (_, label) in _GROUPS.items()}
+    labels["Gifted & Talented Education"] = "GIF"
+    labels["Total Students"] = "ALL"
+    found: dict[str, Decimal] = {}
+    for page in text.split("\f"):
+        lines = [" ".join(line.split()) for line in page.splitlines()]
+        heading = "Student Information Count Percent District State Count Percent District State"
+        if heading not in lines:
+            continue
+        pos = lines.index(heading)
+        header = " ".join(lines[:pos])
+        _require(bool(re.search(rf"\b{campus}\b", header)) and period in header
+                 and sum(bool(re.fullmatch(r"[- ]*Membership[- ]+Enrollment[- ]*", line))
+                         for line in lines[:pos]) == 1,
+                 f"Unexpected report identity or column order for {campus} in {year}")
+        for line in lines[pos + 1:]:
+            cells = line.rsplit(" ", 8)
+            if len(cells) != 9 or cells[0] not in labels:
+                continue
+            group = labels[cells[0]]
+            code = f"CPNT{group}"
+            _require(code + "C" not in found and bool(re.fullmatch(r"(?:\d{1,3}(?:,\d{3})+|\d+)", cells[5]))
+                     and bool(re.fullmatch(r"\d+\.\d%", cells[6])),
+                     f"Missing or ambiguous {group} enrollment in campus report")
+            found[code + "C"] = Decimal(cells[5].replace(",", ""))
+            if group != "ALL":
+                found[code + "P"] = Decimal(cells[6][:-1])
+    _require(found.keys() == _NAMES.keys(), f"Incomplete enrollment control for {campus} in {year}")
+    return found
+
+
+def _controls(store: ProvenanceStore, year: int) -> dict[str, dict[str, Decimal]]:
+    controls = {}
+    for campus, receipt in _CONTROLS[year].items():
+        pdf = _input(store, receipt, year)
+        text = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], timeout=30).decode()
+        controls[campus] = _printed_cells(text, year, campus)
+    return controls
+
+
+def _projection(store: ProvenanceStore, year: int) -> _StudProjection:
+    import pyarrow as pa
+
+    _require(year in _CONTROLS, "No reviewed TAPR campus enrollment controls for this year")
+    source, path, dictionary = _inputs(year, store, store)
+    controls = _controls(store, year)
+    record = 2 if year >= 2024 else 1
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        labels = next(reader) if record == 2 else None
+        header = next(reader)
+    selection = _Selection(year, "campus", "campus_tapr_student_profile", "enrollment_total_students_count",
+                           source.csv_receipt, record, header.index("CPNTALLC") + 1, source.campuses, {}, _TABLE)
+    data: dict[str, list] = {"campus_number": [], "tapr_raw_campus_number": [], _RECORD: []}
+    for field in _CODES:
+        data[field], data["tapr_raw_" + field] = [], []
+    columns = [{"field": "campus_number", "code": "CAMPUS", "label": labels[0] if labels else header[0],
+                "disposition": "identity", "dictionary_status": "not_applicable",
+                "publisher_type": None, "publisher_description": None}]
+    for fields, row in _rows(source, path, dictionary, complete=True):
+        if not data[_RECORD]:
+            columns.extend({"field": _NAMES[f.code], "code": f.code, "label": f.csv_label if labels else f.code,
+                            "disposition": "fact", "dictionary_status": "documented",
+                            "publisher_type": "Numeric" if year < 2024 else "Number",
+                            "publisher_description": f.description} for f in fields if f.code in _NAMES)
+        data["campus_number"].append(row.campus)
+        data["tapr_raw_campus_number"].append(row.raw_campus)
+        data[_RECORD].append(row.line)
+        selected = {cell.field.code: cell for cell in row.cells if cell.field.code in _NAMES}
+        _require(selected.keys() == _NAMES.keys(), f"Incomplete campus enrollment row {row.line}")
+        if row.campus in controls:
+            _require(controls.pop(row.campus) == {k: v.value for k, v in selected.items()},
+                     f"Printed enrollment differs for {row.campus} in {year}")
+        for code, cell in selected.items():
+            name = _NAMES[code]
+            data[name].append(cell.value)
+            data["tapr_raw_" + name].append(cell.raw)
+    _require(not controls, "Missing campus control in STUD")
+    arrays = {name: pa.array(values, type=pa.decimal128(4, 1) if name in _CODES and name.endswith("_percent")
+                             else None) for name, values in data.items()}
+    observed = pa.repeat(pa.scalar("observed"), source.campuses)
+    arrays.update({"tapr_status_" + name: observed for name in _CODES})
+    return _StudProjection(selection, selection.edition_key(source.csv_sha256), source.csv_sha256,
+                           header, columns, pa.table(arrays))
+
+
+def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[dict]) -> dict[str, str] | None:
+    key = artifact.edition
+    if key.dataset != DATASET:
+        return None
+    if key.edition not in {str(y) for y in _CONTROLS}:
+        raise ContractError("Unknown campus STUD enrollment edition")
+    source = _source(int(key.edition))
+    expected = {"campus_number": "CAMPUS", **_CODES}
+    records = release.catalog.acquisitions(DATASET, edition=key)
+    order = ("ECO", "504", "DSL", "FOS", "HOM", "TT1", "MLC", "RSK", "GIF")
+    codes = ["CAMPUS", "CPNTALLC", *(f"CPNT{group}{unit}" for group in order for unit in "CP")]
+    _require(key.scope == "campus" and key.table == _TABLE
+             and key.revision_sha256 == EditionKey.source_revision((source.csv_sha256,))
+             and len(records) == 1 and records[0]["artifact"]["sha256"] == source.csv_sha256
+             and records[0]["parameters"]["original_publisher_receipt"] == source.csv_receipt
+             and len(headers) == len(expected) and {r["field"]: r["code"] for r in headers} == expected
+             and [r["code"] for r in headers] == codes
+             and set(artifact.public_columns) == expected.keys()
+             and artifact.contract["key_columns"] == ["campus_number"]
+             and artifact.contract["column_support"] == _student_support(["campus_number"], tuple(_CODES)),
+             "Unverified campus enrollment source or header binding")
+    return {name: "tapr_raw_" + name for name in expected}
+
+
+def _replay(release: DataRelease, projection: _StudProjection, retained: ProvenanceStore) -> None:
+    view = release.table(projection.key)
+    _check_stud_table(view.to_arrow(), projection.table, "campus enrollment")
+    headers = view.header_records()
+    expected = {f["field"]: f for f in projection.fields}
+    _require(len(headers) == len(expected) and all(expected[h["field"]].items() <= h.items() for h in headers),
+             "Campus enrollment definition or header mismatch")
+    output = io.BytesIO()
+    view.to_csv(output, restore_original_headers=True)
+    output.seek(0)
+    exported = csv.reader(io.TextIOWrapper(output, encoding="utf-8-sig", newline=""), strict=True)
+    with retained.verify_artifact(projection.digest).open(encoding="utf-8-sig", newline="") as stream:
+        raw = csv.reader(stream, strict=True)
+        if projection.selection.header_record == 2:
+            next(raw)
+        header = next(raw)
+        positions = [header.index(h["code"]) for h in headers]
+        _require(positions == sorted(positions) and next(exported) == [header[i] for i in positions]
+                 and all(next(exported, None) == [row[i] for i in positions] for row in raw)
+                 and next(exported, None) is None, "Campus enrollment CSV replay failed")
+
+
+def prepare_campus_program_shares(*, sources: Sequence[ProvenanceStore], output: Path) -> Path:
+    """Prepare six private editions atomically. Success grants no scientific admission."""
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    with TemporaryDirectory(dir=output.parent, prefix=".campus-stud-") as tmp:
+        stage = Path(tmp)
+        retained = ProvenanceStore(stage / "provenance")
+        config: dict = {"data_sources": {}, "value_policies": {}}
+        projections, prepared = [], []
+        for year, reports in _CONTROLS.items():
+            source = _source(year)
+            closure = [source.csv_receipt, source.dictionary_receipt, *reports.values()]
+            for receipt in closure:
+                _retain(retained, sources, receipt)
+            projection = _projection(retained, year)
+            projections.append(projection)
+            prepared.append(_stage_stud(stage, retained, config, projection, source.dictionary_receipt, closure, _CODES))
+        path = _publish_student_tables(stage, retained, config, prepared)
+        release = DataRelease(path, offline=True, expected_sha256=file_identity(path)["sha256"])
+        release.verify()
+        for projection in projections:
+            _replay(release, projection, retained)
+        _install_candidate(stage, output)
+    return output / "release.json"

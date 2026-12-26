@@ -172,6 +172,36 @@ Elementary (211901101). Keep the findings separate from released observations
 pending definition, roster and independent report review. The existing
 `screen_campus_enrollment` still returns its original 17 fields.
 
+### Private campus enrollment replay
+
+Use `teadata.native_campus_program_shares.prepare_campus_program_shares`
+with retained provenance stores and a new output directory to check the
+six STUD editions from 2019–20 through 2024–25. The check runs offline
+and requires `pdftotext` for the original campus reports. A missing
+receipt, conflicting column, changed campus, invalid token or failed CSV
+round trip stops the build before the output is installed.
+
+The candidate keeps the campus enrollment total (CPNTALLC) with nine
+count and published percentage pairs. These cover economic disadvantage,
+at risk, dyslexia, foster care, gifted and talented, homelessness,
+military connection, Section 504 and Title I. In 2020–21 and 2022–23,
+the dictionaries alone do not distinguish all membership and enrollment
+labels. Check both column groups in the printed reports. For example,
+[TEA’s 2019–20 report for Graduation Prep Academy Travis, page 17](https://www.austinisd.org/sites/default/files/dept/cda/docs/campus-tapr/2019-2020/227901025.pdf#page=17)
+shows five students with dyslexia under each measure. The published
+percentage is 7.9% of 63 students in membership and 7.6% of 66 enrolled.
+
+The private comparison with Explorer revision 10 covers 53,882 campus years
+and 484,938 published percentages. Both counts agreed with PEIMS in 345,254
+comparisons. Another 138,475 had no visible disagreement but lacked a
+comparable count, including 17,705 Section 504 observations before the
+corresponding PEIMS field was available. At least one disclosed count
+differed in 1,209 cases. Another 38 PEIMS campus years have no STUD row.
+These are comparisons of counts across reports, not errors in published
+percentages. Do not infer suppressed cells or combine denominators.
+Keep the candidate out of the normal release until the differences are
+resolved and scientific review admits the exact revision.
+
 ## 2025–26 membership and enrollment reconciliation
 
 Run the membership check on retained [TAPR Student Profile downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)

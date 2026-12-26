@@ -16,7 +16,7 @@ from pathlib import Path
 import platform
 import re
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from .column_schema import crosswalk_dataset, parse_column_schema, source_schema_fingerprint
 from .dataset_metadata import ArtifactRef, DataPeriod, DatasetMetadata, EditionKey, ResolvedDataset, STATEWIDE_SINGLETON_GRAIN
@@ -71,10 +71,11 @@ class _Selection:
     column: int
     row_count: int
     witness: dict[str, str]
+    table: Literal["student_membership", "student_enrollment"] = "student_membership"
 
     @property
     def target_dataset(self) -> str:
-        return f"{self.scope}_tapr_student_membership"
+        return f"{self.scope}_tapr_{self.table}"
 
     @property
     def code(self) -> str:
@@ -99,7 +100,7 @@ class _Selection:
     def edition_key(self, digest: str) -> EditionKey:
         grain = f"one original publisher row per {self.key_columns[0]}" if self.key_columns else STATEWIDE_SINGLETON_GRAIN
         return EditionKey(self.target_dataset, str(self.year), EditionKey.source_revision((digest,)),
-                          self.scope, _TABLE, grain)
+                          self.scope, self.table, grain)
 
 
 _CAMPUS_2025 = _Selection(
@@ -198,8 +199,12 @@ def is_historical_membership_projection(edition: EditionKey) -> bool:
 
 
 def _column_support(selection: _Selection, fields: Sequence[str]) -> dict:
+    return _student_support(selection.key_columns, fields)
+
+
+def _student_support(keys: Sequence[str], fields: Sequence[str]) -> dict:
     return {"fields": {field: {"raw": f"tapr_raw_{field}", "status": f"tapr_status_{field}"} for field in fields},
-            "context": [_RECORD, *(f"tapr_raw_{name}" for name in selection.key_columns)]}
+            "context": [_RECORD, *(f"tapr_raw_{name}" for name in keys)]}
 
 
 def membership_export_contract(release: DataRelease, artifact: ArtifactRef) -> dict[str, str]:
@@ -543,7 +548,7 @@ def _prepare(parent: DataRelease, selection: _Selection, sources: Sequence[Prove
     return source_config, _arrow(facts, bool(selection.key_columns), subgroup, special=special), recipe, closure, digest
 
 
-def _publish_membership(stage: Path, store: ProvenanceStore, config: dict,
+def _publish_student_tables(stage: Path, store: ProvenanceStore, config: dict,
                         prepared: Sequence[tuple[_Selection, pa.Table, dict, list[str], str]]) -> Path:
     from .analytical import write_leaf_artifact
 
@@ -594,7 +599,7 @@ def materialize_tapr_membership_history(parent: DataRelease, *, sources: Sequenc
             )
             config["data_sources"].setdefault(selection.target_dataset, {})[str(selection.year)] = source
             prepared.append((selection, table, recipe, closure, digest))
-        manifest = _publish_membership(stage, store, config, prepared)
+        manifest = _publish_student_tables(stage, store, config, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
         qualify_tapr_membership_history(release, store, require_registered=False, candidate_special=special)
         _install_candidate(stage, output)
@@ -928,7 +933,7 @@ def _materialize_campus_membership(*, sources: Sequence[ProvenanceStore], output
             config, edition = _prepare_campus(stage, store, source, sources)
             configurations[source.selection.year] = config
             prepared.append(edition)
-        manifest = _publish_membership(stage, store, {
+        manifest = _publish_student_tables(stage, store, {
             "data_sources": {_CAMPUS_2025.target_dataset: configurations},
         }, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
