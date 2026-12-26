@@ -631,7 +631,8 @@ def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict
 
 
 def _stage_stud(stage: Path, store: ProvenanceStore, config: dict, projection: _StudProjection,
-                dictionary: str, closure: Sequence[str], fields: Mapping[str, str]
+                dictionary: str, closure: Sequence[str], fields: Mapping[str, str],
+                *, projection_id: str | None = None
                 ) -> tuple[_Selection, pa.Table, dict, list[str], str]:
     selection, key, digest = projection.selection, projection.key, projection.digest
     year, scope = selection.year, selection.scope
@@ -641,9 +642,11 @@ def _stage_stud(stage: Path, store: ProvenanceStore, config: dict, projection: _
     title = f"{year - 1}–{year % 100:02d} TAPR {scope.title()} Student Information"
     period = selection.period.to_dict()
     mapping, mid = _mapping(stage, store, key, projection.header, projection.fields, digest, period)
+    parameters = {"original_publisher_receipt": raw}
+    if projection_id is not None:
+        parameters["projection_id"] = projection_id
     bound = store.record_acquisition(store.verify_artifact(digest), ResolvedDataset(dataset, "data_sources", year, year, "",
-        DatasetMetadata(title=title, version=str(year), period=selection.period)),
-        parameters={"original_publisher_receipt": raw})
+        DatasetMetadata(title=title, version=str(year), period=selection.period)), parameters=parameters)
     references = [{"reference_id": f"{family}_projection", "role": "schema", "path": mapping.name,
                    "reviewed_sha256": file_identity(mapping)["sha256"], "provenance_ids": [mid]}]
     for receipt in closure:

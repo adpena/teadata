@@ -128,8 +128,10 @@ first two school years, supply the October enrollment inputs folder with
 This is a private qualification tool. The release catalog and Explorer
 do not yet include this series.
 
-For 2019–20 through 2025–26, 302,526 disclosed campus grade counts agreed
-with the corresponding TAPR or TPRS enrollment counts. All ten disclosed
+For 2019–20 through 2025–26, 302,546 disclosed campus grade counts agreed
+with the corresponding TAPR enrollment counts. The 2025–26 STUD file
+confirmed 43,551 counts, including 20 across 17 campuses without a matching
+TPRS observation. Another 8,706 PEIMS counts were suppressed. All ten disclosed
 differences were in grades 5–12 at Texhoma Elementary (211901101).
 The [legislative history](https://capitol.texas.gov/tlodocs/84R/analysis/pdf/HB02593E.pdf)
 describes a cross-state schooling arrangement. It does not establish the
@@ -191,14 +193,27 @@ labels. Check both column groups in the printed reports. For example,
 shows five students with dyslexia under each measure. The published
 percentage is 7.9% of 63 students in membership and 7.6% of 66 enrolled.
 
-The private comparison with Explorer revision 10 covers 53,882 campus years
-and 484,938 published percentages. Both counts agreed with PEIMS in 345,254
+The original nine pairs cover 53,882 campus years and 484,938 published
+percentages in checks against Explorer revision 10. Both counts agreed with PEIMS in 345,254
 comparisons. Another 138,475 had no visible disagreement but lacked a
 comparable count, including 17,705 Section 504 observations before the
 corresponding PEIMS field was available. At least one disclosed count
 differed in 1,209 cases. Another 38 PEIMS campus years have no STUD row.
 These are comparisons of counts across reports, not errors in published
 percentages. Do not infer suppressed cells or combine denominators.
+To check all 18 groups in the same pass, set `include_demographic_shares=True`.
+This adds seven race and ethnicity groups, emergent bilingual students and
+special education. The 37 measures use the same enrollment row and total.
+The retained acquisition distinguishes this selection from the original
+19 measures even though both use the same source files. The 13 printed
+controls use the label “English Learners (EL)” in 2019–20 and “EB Students/EL”
+in subsequent years. Graduation Prep Academy Travis reports 17 students,
+25.8% of enrollment and 27.0% of membership.
+
+Of the additional 484,938 pairs, 254,268 matched both PEIMS counts and
+230,625 lacked a complete comparison. The remaining 45 share five annual
+total differences at Texhoma Elementary from 2020–21 through 2024–25.
+Four of the nine group counts also differ in each of these five years.
 Keep the candidate out of the normal release until the differences are
 resolved and scientific review admits the exact revision.
 

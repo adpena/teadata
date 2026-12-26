@@ -53,3 +53,65 @@ def test_intake_never_replaces_a_candidate_or_leaves_partial_output(tmp_path):
     with pytest.raises(ContractError, match="receipt"):
         prepare_campus_program_shares(sources=[], output=tmp_path / "empty")
     assert list(tmp_path.iterdir()) == [occupied]
+
+
+# 2019–20 Graduation Prep Academy Travis. District/state columns are synthetic.
+_EXTRA = """
+African American 5 7.9% 3% 4% 6 9.1% 3% 4%
+Hispanic 55 87.3% 3% 4% 57 86.4% 3% 4%
+White 3 4.8% 3% 4% 3 4.5% 3% 4%
+American Indian 0 0.0% 3% 4% 0 0.0% 3% 4%
+Asian 0 0.0% 3% 4% 0 0.0% 3% 4%
+Pacific Islander 0 0.0% 3% 4% 0 0.0% 3% 4%
+Two or More Races 0 0.0% 3% 4% 0 0.0% 3% 4%
+English Learners (EL) 17 27.0% 3% 4% 17 25.8% 3% 4%
+Special Education 6 9.5% 3% 4% 6 9.1% 3% 4%
+"""
+
+
+def test_complete_demographic_projection_checks_year_and_enrollment_columns():
+    report = _REPORT + _EXTRA
+    cells = _printed_cells(report, 2020, "227901025", expanded=True)
+    assert len(cells) == 37
+    assert _printed_cells(report, 2020, "227901025").items() < cells.items()
+    assert (cells["CPNTBLAC"], cells["CPNTHISP"], cells["CPNTLEPP"], cells["CPNTSPEP"]) == (
+        6, Decimal("86.4"), Decimal("25.8"), Decimal("9.1"))
+    later = report.replace("English Learners (EL)", "EB Students/EL")
+    assert _printed_cells(later.replace("2019-20", "2020-21"), 2021, "227901025", expanded=True) == cells
+    for broken in (later, _REPORT, report + _EXTRA, report.replace("Asian ", "Other ")):
+        with pytest.raises(ContractError):
+            _printed_cells(broken, 2020, "227901025", expanded=True)
+
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_export_shape_bound_to_acquisition_even_for_same_csv(expanded):
+    from types import SimpleNamespace
+
+    from teadata import native_campus_program_shares as stud
+
+    source = stud._source(2020)
+    key = SimpleNamespace(dataset=stud.DATASET, table="student_enrollment", scope="campus", edition="2020",
+                          revision_sha256=stud.EditionKey.source_revision((source.csv_sha256,)))
+    parameters = {"original_publisher_receipt": source.csv_receipt}
+    record = {"artifact": {"sha256": source.csv_sha256}, "parameters": parameters}
+    release = SimpleNamespace(catalog=SimpleNamespace(acquisitions=lambda *a, **kw: [record]))
+    if expanded:
+        parameters["projection_id"] = stud._EXPANDED
+    for shape in (expanded, not expanded):
+        fields = stud._codes(shape)
+        contract = {"key_columns": ["campus_number"],
+                    "column_support": stud._student_support(["campus_number"], tuple(fields))}
+        artifact = SimpleNamespace(edition=key, contract=contract, public_columns=["campus_number", *fields])
+        order = "ALL BLA HIS WHI IND ASI PCI TWO ECO 504 LEP DSL FOS HOM TT1 MLC RSK GIF SPE".split()
+        names = {code: field for field, code in fields.items()}
+        headers = [{"field": "campus_number", "code": "CAMPUS"}]
+        headers.extend({"field": names[code], "code": code} for group in order for unit in "CP"
+                       if (code := f"CPNT{group}{unit}") in names)
+        if shape == expanded:
+            assert len(stud.export_columns(release, artifact, headers)) == (38 if expanded else 20)
+            headers[-1], headers[-2] = headers[-2], headers[-1]
+        with pytest.raises(ContractError, match="binding"):
+            stud.export_columns(release, artifact, headers)
+    parameters["projection_id"] = "unknown"
+    with pytest.raises(ContractError, match="Unknown"):
+        stud.export_columns(release, artifact, headers)
