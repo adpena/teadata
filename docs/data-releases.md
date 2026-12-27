@@ -42,6 +42,15 @@ available in the documented release. The manifest identifies the complete
 selection, including analytical tables. Two different selections can use
 the same serialized district and campus records.
 
+## Data release 0.0.221
+
+The [0.0.221 inventory](source-integration-status-0.0.221.json) selects
+TEA's final 2026 academic ratings for 1,202 districts and 9,105 campuses.
+The new entity core includes the campus enrollment type. Keep an older
+release pin to reproduce a preliminary result. The core declares one
+analytical attachment and the parent declares 130. Together they resolve
+to the same ordered editions and sources as 0.0.220.
+
 ## Data release 0.0.220
 
 The [0.0.220 inventory](source-integration-status-0.0.220.json) adds 2025–26

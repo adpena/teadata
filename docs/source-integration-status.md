@@ -1,20 +1,27 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.220**. This is a
+The packaged selector identifies **normal data release 0.0.221**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.220.json), generated from
-the composed 0.0.220 manifest and current source configuration on December 26,
+The [machine inventory](source-integration-status-0.0.221.json), generated from
+the composed 0.0.221 manifest and current source configuration on December 27,
 2026, records
 128 registered IDs, 345 configured editions,
 13 base inputs and 131 native attachments covering 92 dataset IDs and
 891 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `8256c02adba87045168dd2a40878f76654d0069f258d5503764c31b1a74691f2`.
-- Entity core manifest: `8182fb625c076c942c891c6c433284d4a6420de7c0437b5f44d211c04c4e7f02`.
-- Build: `02f984d9de59b1d01ec8a163007884782b85b167f5d109146f2c3432ada40d35`.
-- Processing record: `f9c21994cd4cc048cbfb99393beb879d9163a482ada0c4e5ac98ec5056d9d3e8`.
+- Manifest: `8f81eefe9087c4da457ffad0ba7cda0b66bdc0f30b056a221e53e303b203943d`.
+- Entity core manifest: `46ac1bc71738515d3f2bcc20a416cbffc2fbd216c82a97d566f5143e62254fe6`.
+- Build: `29cb2179bb1e7f3cb8a878d33ad65d0ad312b141539eac440c9d84a0ce5649b6`.
+- Processing record: `4843c6cb9d399603371ce414dc820d7c52f61b909b408a3472b29ca6b8935550`.
+
+Release 0.0.221 uses the final 2026 accountability workbook. The annual
+summary revises 19 existing cells across five entities. The new campus
+enrollment type describes admissions and is separate from the charter
+indicator. The 12 other base inputs and all 131 resolved analytical
+attachments match the [0.0.220 inventory](source-integration-status-0.0.220.json).
+The new entity build leaves Explorer coverage unchanged.
 
 Release 0.0.220 retains all 130 earlier attachments and adds the December
 2025–26 TAPR Student Profile membership tables for Texas, 1,202 districts
