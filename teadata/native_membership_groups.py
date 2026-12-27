@@ -28,6 +28,7 @@ from .provenance import ProvenanceStore
 from .release import DataRelease, _install_candidate
 
 if TYPE_CHECKING:
+    from .tapr_dictionary import TaprDictionaryOccurrence
     import pyarrow as pa
 
 # The language cohort overlaps the ethnicity partition. Never sum it into that partition.
@@ -62,9 +63,29 @@ def publisher_roots() -> list[str]:
     return sorted(roots)
 
 
-def _codes(scope: str) -> dict[str, str]:
-    return {name: scope[0].upper() + "PET" + suffix
-            for name, suffix in (_BASE if scope == "region" else _BASE | _FIELDS).items()}
+_GRADES = {
+    "GEE": ("early_childhood_education", "EE"),
+    "GPK": ("pre_kindergarten", "PK"),
+    "GP3": ("pre_kindergarten_age_3_and_under", "PK Ages 3 and Under"),
+    "GP4": ("pre_kindergarten_age_4_and_over", "PK Ages 4 and Over"),
+    "GKN": ("kindergarten", "KG"),
+    **{f"G{n:02d}": (f"grade_{n}", f"{n:02d}") for n in range(1, 13)},
+}
+_GRADE_FIELDS = {f"{name}_membership_{unit}": code + unit[0].upper()
+                 for code, (name, _) in _GRADES.items() for unit in ("count", "percent")}
+_GRADE_PROJECTION = "tapr_stud_membership_grades_2026_v1"
+_GRADE_HEADERS = {
+    "state": "de1b5a53019b78b020584e3543d6f7aa6ef096073e2adad4bcded4244f6465ec",
+    "district": "bf4c4906b67f9b7a9ad117fa40d3db9b3414661a1ce4e5ca500d69edae9bc067",
+    "campus": "7ea346c31c028466cbc056b1e3337a42af016cdd7eb5a8dae769a9efc63b80d1",
+}
+
+
+def _codes(scope: str, *, include_grades: bool = False) -> dict[str, str]:
+    fields = _BASE if scope == "region" else _BASE | _FIELDS
+    if include_grades:
+        fields = fields | _GRADE_FIELDS
+    return {name: scope[0].upper() + "PET" + suffix for name, suffix in fields.items()}
 
 
 def _selection(key: EditionKey, item: dict, acquisition: str, header: list[str]) -> _Selection:
@@ -75,21 +96,26 @@ def _selection(key: EditionKey, item: dict, acquisition: str, header: list[str])
 def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[dict]) -> dict[str, str] | None:
     """Preserve legacy export checks unless the extended membership contract is present."""
     key = artifact.edition
-    if key.table != "student_membership" or not set(_FIELDS).intersection(artifact.public_columns):
+    grades = not _GRADE_FIELDS.keys().isdisjoint(artifact.public_columns)
+    if key.table != "student_membership" or (not grades and _FIELDS.keys().isdisjoint(artifact.public_columns)):
         return None
+    _require(not grades or key.edition == "2026", "Unreviewed TAPR membership grade edition")
     item = _review().get(f"{key.scope}-{key.edition}")
     if key.edition == "2026":
-        item = _stud_export_layout(key.scope, headers)
+        item = _stud_export_layout(key.scope, headers, include_grades=grades)
     if item is None:
         raise ContractError("Unreviewed TAPR membership edition")
     _require(key.dataset == f"{key.scope}_tapr_student_membership"
              and key.revision_sha256 == EditionKey.source_revision((item["raw"],)),
              "Unknown TAPR membership subgroup source")
-    codes = _codes(key.scope)
+    codes = _codes(key.scope, include_grades=grades)
     expected = dict(codes)
     if key.scope != "state":
         expected[key.scope + "_number"] = key.scope.upper()
     acquisition, = release.catalog.acquisitions(key.dataset, edition=key)
+    if key.edition == "2026":
+        _require(acquisition["parameters"].get("projection_id") == (_GRADE_PROJECTION if grades else None),
+                 "Unexpected STUD membership projection")
     selection = _selection(key, item, acquisition["record_id"], [h["code"] for h in headers])
     _require(acquisition["artifact"]["sha256"] == item["raw"]
              and (acquisition["parameters"].get("original_publisher_receipt") == item["replacement"]
@@ -138,7 +164,8 @@ def _dictionary(store: ProvenanceStore, key: EditionKey, item: dict) -> dict[str
     return fields
 
 
-def _append_groups(table: pa.Table, scope: str, header: list[str], rows: list[list[str]]) -> pa.Table:
+def _append_groups(table: pa.Table, scope: str, header: list[str], rows: list[list[str]], *,
+                   include_grades: bool = False) -> pa.Table:
     import pyarrow as pa
     import pyarrow.compute as compute
 
@@ -146,8 +173,9 @@ def _append_groups(table: pa.Table, scope: str, header: list[str], rows: list[li
 
     totals = table[_FIELD]
     partition = pa.repeat(pa.scalar(0, type=pa.int64()), len(rows))
-    codes = _codes(scope)
-    for code, (group, *_) in _GROUPS.items():
+    codes = _codes(scope, include_grades=include_grades)
+    groups = _GROUPS | _GRADES if include_grades else _GROUPS
+    for code, (group, *_) in groups.items():
         for unit, dtype, pattern in (("count", pa.int64(), _COUNT), ("percent", pa.decimal128(4, 1), _PERCENT)):
             name = f"{group}_membership_{unit}"
             i = header.index(codes[name])
@@ -157,6 +185,8 @@ def _append_groups(table: pa.Table, scope: str, header: list[str], rows: list[li
             values = pc.cast(tokens, dtype)
             table = (table.append_column(name, values).append_column("tapr_raw_" + name, tokens)
                      .append_column("tapr_status_" + name, pa.repeat(pa.scalar("observed"), len(rows))))
+        if code in _GRADES:  # Separate partition, already reconciled by audit_stud_membership_2026.
+            continue
         counts = table[f"{group}_membership_count"]
         if code != "LEP":
             partition = pc.add_checked(partition, counts)
@@ -448,8 +478,9 @@ def _stud_inputs() -> dict[str, tuple[int, str, str]]:
     return {**_STUD_2026, "campus": (campus.campuses, campus.csv_receipt, campus.dictionary_receipt)}
 
 
-def _stud_export_layout(scope: str, headers: list[dict]) -> dict:
-    _require(scope in _STUD_HEADERS and sha256(canonical_json(headers).encode()).hexdigest() == _STUD_HEADERS[scope],
+def _stud_export_layout(scope: str, headers: list[dict], *, include_grades: bool = False) -> dict:
+    approved = _GRADE_HEADERS if include_grades else _STUD_HEADERS
+    _require(scope in approved and sha256(canonical_json(headers).encode()).hexdigest() == approved[scope],
              f"Unreviewed TAPR 2026 membership layout for {scope}")
     rows, receipt, _ = _stud_inputs()[scope]
     return {"header": 2, "rows": rows, "raw": headers[0]["input_sha256"], "replacement": receipt}
@@ -463,7 +494,43 @@ def _check_rollup(expected: Mapping[str, tuple[int, ...]], actual: Mapping[str, 
             _require(published == summed, f"TAPR membership mismatch for {identifier} {code}")
 
 
-def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
+def _grade_positions(scope: str, header: list[str], labels: list[str], definitions: Sequence[TaprDictionaryOccurrence]
+                     ) -> dict[str, tuple[int, int]]:
+    """Pair the two measures by TEA code, never by adjacent column or consecutive grade."""
+    positions = {}
+    for code, (_, term) in _GRADES.items():
+        if scope != "campus":
+            term = term.replace("PK Ages", "PK Count Ages")
+        stem = scope[0].upper() + "PET" + code
+        for unit in ("Count", "Percent"):
+            field = stem + unit[0]
+            matches = [entry for entry in definitions if entry.code == field]
+            description = f"{scope.title()} 2026 Student Membership {term} {unit}"
+            _require(len(matches) == 1 and matches[0].publisher_type == "Number"
+                     and matches[0].publisher_description == description and header.count(field) == 1
+                     and len(labels) == len(header)
+                     and labels[header.index(field)] == description.replace("Membership ", "Membership: "),
+                     f"Missing or changed STUD grade definition for {field}")
+        positions[code] = (header.index(stem + "C"), header.index(stem + "P"))
+    return positions
+
+
+def _check_grade_row(entity: str, row: list[str], total: int, positions: Mapping[str, tuple[int, int]]) -> None:
+    _require(total > 0, f"Nonpositive STUD membership for {entity}")
+    counts = {}
+    for code, (c, p) in positions.items():
+        _require(_COUNT.fullmatch(row[c]) is not None and _PERCENT.fullmatch(row[p]) is not None,
+                 f"Missing or malformed STUD grade for {entity} {code}")
+        count = counts[code] = int(row[c])
+        # Check the publisher's tenths using integer half-up. Always retain the original percentage.
+        tenths = int(row[p].replace(".", "")) if "." in row[p] else int(row[p]) * 10
+        _require(count <= total and tenths == (2000 * count + total) // (2 * total),
+                 f"STUD grade percentage mismatch for {entity} {code}")
+    _require(counts.pop("GP3") + counts.pop("GP4") == counts["GPK"], f"PK ages differ for {entity}")
+    _require(sum(counts.values()) == total, f"STUD grade partition differs for {entity}")
+
+
+def audit_stud_membership_2026(store: ProvenanceStore, *, include_grades: bool = False) -> dict[str, int]:
     """Reconcile direct STUD membership counts offline. Never infer rates or admit an edition."""
     from .native_tapr_membership_history import _input
     from .tapr_dictionary import extract_tapr_dictionary
@@ -472,6 +539,8 @@ def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
     columns = tuple(code[1:] for code in _codes("district").values() if code.endswith("C"))
     terms = {"ALL": ("All Students",), "SPE": ("Special Ed",), "ECO": ("Econ Disadv",),
              **{code: names[1:] for code, names in _GROUPS.items()}}
+    if include_grades:
+        columns += tuple("PET" + code + "C" for code in _GRADES)
     pattern = {"state": "S", "region": "0[1-9]|1[0-9]|20", "district": "[0-9]{6}", "campus": "[0-9]{9}"}
     levels: dict[str, tuple[int, ...]] = {}
     districts: dict[str, tuple[int, ...]] = {}
@@ -483,8 +552,15 @@ def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
         definitions = extract_tapr_dictionary(_input(store, dictionary, 2026).read_bytes(), encoding="utf-8")
         header, rows = _read_csv(_input(store, data, 2026), 2)
         _require(len(rows) == size, f"Unexpected {scope} STUD roster")
+        grades = {}
+        if include_grades:
+            with _input(store, data, 2026).open(encoding="cp1252", newline="") as stream:
+                grades = _grade_positions(scope, header, next(csv.reader(stream, strict=True)), definitions)
         positions = []
         for suffix in columns:
+            if suffix[3:-1] in grades:
+                positions.append(grades[suffix[3:-1]][0])
+                continue
             code = scope[0].upper() + suffix
             matches = [e for e in definitions if e.code == code]
             _require(len(matches) == 1 and matches[0].publisher_type == "Number"
@@ -503,6 +579,8 @@ def audit_stud_membership_2026(store: ProvenanceStore) -> dict[str, int]:
             seen.add(entity)
             _require(all(_COUNT.fullmatch(row[i]) for i in positions), f"Missing STUD count for {entity}")
             counts = tuple(int(row[i]) for i in positions)
+            if grades:
+                _check_grade_row(entity, row, counts[columns.index("PETALLC")], grades)
             for i, count in enumerate(counts):
                 totals[i] += count
             if scope == "district":
@@ -546,6 +624,16 @@ def _check_stud_report(store: ProvenanceStore, scope: str, identifier: str, rece
     index = 0 if scope == "state" else table[scope + "_number"].to_pylist().index(identifier)
     expected = {("membership_total_students_count" if name == _FIELD else
                  "membership_" + name.replace("_membership_", "_")): name for name in _codes(scope)}
+    if "grade_1_membership_count" in table.column_names:
+        # The reports omit nonoffered grades and use single ages, unlike STUD's PK age bands.
+        controls = {"227901119": (False, 5), "057829001": (True, 6), "211901101": (True, 4)}
+        pk, last = controls[identifier] if scope == "campus" else (True, 12)
+        grades = ["kindergarten", *(f"grade_{n}" for n in range(1, last + 1))]
+        if pk:
+            grades.append("pre_kindergarten")
+        if scope != "campus":
+            grades.append("early_childhood_education")
+        expected.update({f"membership_{g}_{u}": f"{g}_membership_{u}" for g in grades for u in ("count", "percent")})
     for cell in report.cells:
         if cell.geography_role != "local" or cell.field not in expected:
             continue
@@ -584,7 +672,7 @@ class _StudProjection:
                 "dictionary_basis": "direct"}
 
 
-def _stud_projection(store: ProvenanceStore, scope: str) -> _StudProjection:
+def _stud_projection(store: ProvenanceStore, scope: str, *, include_grades: bool = False) -> _StudProjection:
     from .native_tapr_membership_history import _CampusSource, _arrow, _campus_rows, _publisher_rows
     from .tapr_dictionary import extract_tapr_dictionary
 
@@ -604,7 +692,11 @@ def _stud_projection(store: ProvenanceStore, scope: str) -> _StudProjection:
     else:
         _, facts, groups = _publisher_rows(data, selection, economic=True, special=True)
         base = _arrow(facts, scope == "district", groups, special=True)
-    table = _append_groups(base, scope, header, rows)
+    table = _append_groups(base, scope, header, rows, include_grades=include_grades)
+    if include_grades:
+        import pyarrow as pa
+        codes = _codes(scope, include_grades=True)
+        table = pa.Table.from_batches(table.to_batches(max_chunksize=4096))
     for identifier, receipt in _STUD_CONTROLS[scope].items():
         _check_stud_report(store, scope, identifier, receipt, table)
     with data.open(encoding="cp1252", newline="") as stream:
@@ -624,10 +716,12 @@ def _stud_projection(store: ProvenanceStore, scope: str) -> _StudProjection:
     return _StudProjection(selection, key, digest, header, fields, table)
 
 
-def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict
+def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict, *, include_grades: bool = False
                   ) -> tuple[_Selection, pa.Table, dict, list[str], str]:
-    projection = _stud_projection(store, scope)
-    return _stage_stud(stage, store, config, projection, _stud_inputs()[scope][2], _stud_roots(scope), _codes(scope))
+    projection = _stud_projection(store, scope, include_grades=include_grades)
+    return _stage_stud(stage, store, config, projection, _stud_inputs()[scope][2], _stud_roots(scope),
+                       _codes(scope, include_grades=include_grades),
+                       projection_id=_GRADE_PROJECTION if include_grades else None)
 
 
 def _stage_stud(stage: Path, store: ProvenanceStore, config: dict, projection: _StudProjection,
@@ -666,13 +760,16 @@ def _stage_stud(stage: Path, store: ProvenanceStore, config: dict, projection: _
     return replace(selection, acquisition=bound), projection.table, projection.recipe(), [*closure, mid, bound], digest
 
 
-def _check_stud_exports(release: DataRelease, retained: ProvenanceStore) -> list[EditionKey]:
+def _check_stud_exports(release: DataRelease, retained: ProvenanceStore, *,
+                        include_grades: bool = False) -> list[EditionKey]:
     import io
 
     keys = _keys(release)
     _require(len(keys) == 3 and {k.scope for k in keys} == set(_STUD_CONTROLS), "Incomplete STUD candidate")
     for key in keys:
         view = release.table(key)
+        _require(key.edition == "2026", "Unexpected STUD year")
+        _stud_export_layout(key.scope, view.header_records(), include_grades=include_grades)
         output_csv = io.BytesIO()
         view.to_csv(output_csv, restore_original_headers=True)
         output_csv.seek(0)
@@ -689,7 +786,7 @@ def _check_stud_exports(release: DataRelease, retained: ProvenanceStore) -> list
     return keys
 
 
-def prepare_stud_membership_2026(store: ProvenanceStore, output: Path) -> Path:
+def prepare_stud_membership_2026(store: ProvenanceStore, output: Path, *, include_grades: bool = False) -> Path:
     """Build a private offline candidate. Never update a normal release or its verification registry."""
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -698,13 +795,17 @@ def prepare_stud_membership_2026(store: ProvenanceStore, output: Path) -> Path:
         retained = ProvenanceStore(stage / "provenance")
         for receipt in stud_membership_publisher_roots():
             retained.copy_record_from(store, receipt)
-        audit_stud_membership_2026(retained)
+        audit_stud_membership_2026(retained, include_grades=include_grades)
         config: dict = {"data_sources": {}, "value_policies": {}}
-        prepared = [_prepare_stud(stage, retained, scope, config) for scope in _STUD_CONTROLS]
+        prepared = [_prepare_stud(stage, retained, scope, config, include_grades=include_grades)
+                    for scope in _STUD_CONTROLS]
         manifest = _publish_student_tables(stage, retained, config, prepared)
         release = DataRelease(manifest, expected_sha256=file_identity(manifest)["sha256"], offline=True)
         release.verify()
-        _check_stud_exports(release, retained)
+        keys = _check_stud_exports(release, retained, include_grades=include_grades)
+        tables = {selection.scope: table for selection, table, *_ in prepared}
+        for key in keys:
+            _check_stud_table(release.table(key).to_arrow(), tables[key.scope], key.scope)
         _install_candidate(stage, output)
     return output / "release.json"
 

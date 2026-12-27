@@ -6,6 +6,24 @@ editions, scopes and remaining gaps. That page and its immutable machine-readabl
 inventory are the authority for current coverage; this page explains source
 definitions, methodological limits and historical releases.
 
+## Grade membership in the 2025–26 TAPR bulk files
+
+The offline builder in `teadata.native_membership_groups` can prepare a
+private grade candidate with `prepare_stud_membership_2026(store, output,
+include_grades=True)`. This keeps the published release unchanged. The
+[TEA Student Information download](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
+reports counts and percentages for Texas, districts and campuses. Each
+`PET` field refers to membership. A printed zero is an observation. A
+missing report row alone cannot establish zero.
+
+Use `grade_1_membership_count` and `grade_1_membership_percent` together.
+The prekindergarten breakdown uses ages **3 and under** and **4 and over**.
+Those two groups sum to prekindergarten and must be excluded from a sum of
+all grades. The builder checks every campus rollup against its operator,
+then checks statewide totals against the full campus, district and region
+files. It keeps the source percentages, including trailing decimal places,
+in the original header export.
+
 ## Historical chronic absence
 
 The original TAPR tables cover 2018–19 through 2023–24 for districts

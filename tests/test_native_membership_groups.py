@@ -8,14 +8,18 @@ from teadata.manifest import ContractError
 from teadata.native_membership_groups import _append_groups, _codes, _FIELD, _FIELDS, _review
 
 
-def _row(scope, updates=None):
+def _group_inputs(scope, updates=None):
     # 1/16 is exactly halfway between two tenths. Retain both publisher rounding choices.
     row = {"INDC": "1", "INDP": "6.3", "ASIC": "1", "ASIP": "6.2", "PCIC": "0", "PCIP": "0",
            "TWOC": "0", "TWOP": "0.0", "BLAC": "4", "BLAP": "25", "HISC": "6", "HISP": "37.5",
            "WHIC": "4", "WHIP": "25.0", "LEPC": "8", "LEPP": "50"}
     row.update(updates or {})
     header = [scope[0].upper() + "PET" + code for code in reversed(row)]
-    return _append_groups(pa.table({_FIELD: [16]}), scope, header, [list(reversed(row.values()))])
+    return header, [list(reversed(row.values()))]
+
+
+def _row(scope, updates=None):
+    return _append_groups(pa.table({_FIELD: [16]}), scope, *_group_inputs(scope, updates))
 
 
 @pytest.mark.parametrize("scope", ["campus", "district", "state"])
@@ -164,3 +168,70 @@ def test_stud_replay_preserves_physical_identity_decimal_type_tokens_and_status(
         changed = expected.set_column(index, expected.column_names[index], pa.array(values))
         with pytest.raises(ContractError, match="source records differ"):
             _check_stud_table(changed, expected, "campus")
+
+
+def _grade_row():
+    from teadata.native_membership_groups import _GRADES
+
+    # 1 out of 16 is halfway between 6.2 and 6.3. Only the printed grade series uses half-up.
+    pairs = {code: ("0", "0.0") for code in _GRADES}
+    pairs.update(GPK=("1", "6.3"), GP3=("1", "6.3"), G01=("15", "93.8"))
+    return [v for pair in pairs.values() for v in pair], {k: (2 * i, 2 * i + 1) for i, k in enumerate(pairs)}
+
+
+def test_grade_projection_retains_printed_zero_and_band_identity():
+    from teadata.native_membership_groups import _check_grade_row, _GRADE_FIELDS
+
+    row, positions = _grade_row()
+    _check_grade_row("015910001", row, 16, positions)
+    assert _GRADE_FIELDS.keys().isdisjoint(_codes("campus"))
+    codes = _codes("campus", include_grades=True)
+    assert len(codes) == len(set(codes.values())) == 55
+    assert codes["pre_kindergarten_age_4_and_over_membership_count"] == "CPETGP4C"
+    assert "pre_kindergarten_4_year_old_membership_count" not in codes
+    base = _group_inputs("campus")
+    header = ["CPET" + c + u for c in positions for u in ("C", "P")]
+    t = _append_groups(pa.table({_FIELD: [16]}), "campus", base[0] + header, [base[1][0] + row], include_grades=True)
+    assert t["grade_2_membership_count"][0].as_py() == 0
+    assert t["tapr_raw_grade_2_membership_percent"][0].as_py() == "0.0"
+    assert t["tapr_status_grade_2_membership_percent"][0].as_py() == "observed"
+    assert t["grade_1_membership_percent"][0].as_py() == Decimal("93.8")
+
+
+@pytest.mark.parametrize("key, pair", [
+    ("GEE", ("", "")), ("GEE", ("*", "0")), ("GEE", ("0", "-")), ("GEE", ("0", "0.00")),
+    ("G01", ("15", "93.7")), ("G01", ("14", "87.5")), ("GP4", ("1", "6.3")),
+    ("GP3", ("1", "6.2")), ("G01", ("17", "106.3")),
+])
+def test_grade_row_rejects_partial_or_inconsistent_source(key, pair):
+    from teadata.native_membership_groups import _check_grade_row
+
+    row, positions = _grade_row()
+    i, j = positions[key]
+    row[i], row[j] = pair
+    with pytest.raises(ContractError):
+        _check_grade_row("015910001", row, 16, positions)
+    with pytest.raises(ContractError, match="Nonpositive"):
+        _check_grade_row("015910001", row, 0, positions)
+
+
+def test_grade_dictionary_is_bound_to_membership_year_and_exact_headers():
+    from types import SimpleNamespace
+    from teadata.native_membership_groups import _grade_positions, _GRADES, _stud_export_layout
+
+    header, labels, definitions = [], [], []
+    for code, (_, term) in reversed(list(_GRADES.items())):
+        for unit in ("Percent", "Count"):
+            header.append("CPET" + code + unit[0])
+            label = f"Campus 2026 Student Membership: {term} {unit}"
+            labels.append(label)
+            definitions.append(SimpleNamespace(code=header[-1], publisher_type="Number",
+                                               publisher_description=label.replace(":", "")))
+    assert _grade_positions("campus", header, labels, definitions)["G12"] == (1, 0)
+    for wrong in (labels[0].replace("2026", "2025"), labels[0].replace("Membership", "Enrollment")):
+        with pytest.raises(ContractError, match="definition"):
+            _grade_positions("campus", header, [wrong, *labels[1:]], definitions)
+    with pytest.raises(ContractError, match="definition"):
+        _grade_positions("campus", header, labels, definitions[:-1])
+    with pytest.raises(ContractError, match="layout"):
+        _stud_export_layout("campus", [{"code": "CPETG01C"}], include_grades=True)
