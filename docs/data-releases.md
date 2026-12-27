@@ -42,6 +42,15 @@ available in the documented release. The manifest identifies the complete
 selection, including analytical tables. Two different selections can use
 the same serialized district and campus records.
 
+## Data release 0.0.223
+
+The [0.0.223 inventory](source-integration-status-0.0.223.json) selects
+[2025–26 TAPR membership by grade](source-coverage.md#grade-membership-in-the-202526-tapr-bulk-files).
+This release replaces one analytical attachment on the 0.0.221 core.
+It preserves the original entity build and processor record. The software
+version identifies the package that selects this composition. Version
+0.0.222 of the package selected data release 0.0.221.
+
 ## Data release 0.0.221
 
 The [0.0.221 inventory](source-integration-status-0.0.221.json) selects

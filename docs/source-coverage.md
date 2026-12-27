@@ -8,9 +8,28 @@ definitions, methodological limits and historical releases.
 
 ## Grade membership in the 2025–26 TAPR bulk files
 
-The offline builder in `teadata.native_membership_groups` can prepare a
-private grade candidate with `prepare_stud_membership_2026(store, output,
-include_grades=True)`. This keeps the published release unchanged. The
+Data release 0.0.223 exposes 55 fields at each of three levels through
+the existing series API. Select only the fields you need. For example,
+
+```python
+from teadata.release import current_release
+
+grades = current_release().series(
+    "district_tapr_student_membership",
+    "grade_1_membership_count",
+    "grade_1_membership_percent",
+    scope="district",
+    years=(2026,),
+)
+districts = grades.to_arrow()
+sources = grades.provenance()
+```
+
+For Texas or campuses, replace the dataset prefix and scope with
+`state` or `campus`. To reproduce the underlying attachment offline,
+use `prepare_stud_membership_2026(store, output, include_grades=True)`
+in `teadata.native_membership_groups` with the reviewed source store.
+The
 [TEA Student Information download](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
 reports counts and percentages for Texas, districts and campuses. Each
 `PET` field refers to membership. A printed zero is an observation. A

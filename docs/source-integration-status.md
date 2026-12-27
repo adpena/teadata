@@ -1,20 +1,28 @@
 # Source integration status
 
-The packaged selector identifies **normal data release 0.0.221**. This is a
+The packaged selector identifies **normal data release 0.0.223**. This is a
 frozen analysis release. Software publication and application deployment are
 separate gates. Historical requests keep their pins.
-The [machine inventory](source-integration-status-0.0.221.json), generated from
-the composed 0.0.221 manifest and current source configuration on December 27,
+The [machine inventory](source-integration-status-0.0.223.json), generated from
+the composed 0.0.223 manifest and current source configuration on December 27,
 2026, records
 128 registered IDs, 345 configured editions,
 13 base inputs and 131 native attachments covering 92 dataset IDs and
 891 edition/scope keys. Registration, acquisition, qualification and query
 access are separate statuses.
 
-- Manifest: `8f81eefe9087c4da457ffad0ba7cda0b66bdc0f30b056a221e53e303b203943d`.
+- Manifest: `fcf1cf0e604f01f250d759f13acb618453de7010ec3900cc1b90a83c3f22be6d`.
 - Entity core manifest: `46ac1bc71738515d3f2bcc20a416cbffc2fbd216c82a97d566f5143e62254fe6`.
 - Build: `29cb2179bb1e7f3cb8a878d33ad65d0ad312b141539eac440c9d84a0ce5649b6`.
 - Processing record: `4843c6cb9d399603371ce414dc820d7c52f61b909b408a3472b29ca6b8935550`.
+
+Release 0.0.223 expands the [2025–26 TAPR membership projection](source-coverage.md#grade-membership-in-the-202526-tapr-bulk-files)
+from 21 to 55 fields without changing the number of editions. The 34 added
+fields contain 350,472 observations across Texas, districts and campuses.
+The 216,468 earlier observations retain their values, statuses and source rows.
+The revised projection has its own acquisition records. Use the
+[0.0.221 inventory](source-integration-status-0.0.221.json) and release
+when reproducing earlier citations. This change adds no attendance years.
 
 Release 0.0.221 uses the final 2026 accountability workbook. The annual
 summary revises 19 existing cells across five entities. The new campus
