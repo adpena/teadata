@@ -48,6 +48,39 @@ all 593 raw DPE facts and selects a reviewed subset with exact decimal storage,
 field-specific periods and explicit holds. Its producer and scientific replay
 do not activate or replace the selected normal release automatically.
 
+### Planned Comptroller property value intake
+
+The [existing Comptroller PVS reader](spatial.md#comptroller-taxable-property-county-rosters)
+provides county and school district reporting relationships and worksheet URLs.
+Certified numeric measures are a gap in the released interface. Add them to
+the same source and provenance workflow. Use a six-digit district ID, a
+Comptroller county split or an explicitly published districtwide total, tax
+year, preliminary or final edition, exact source revision, and publisher
+measure code. Preserve the worksheet and cell location, original label and
+token, exact dollars, certification revision, and distinct blank and zero
+states. County reporting relationships do not establish parcel location.
+
+The December 4, 2026 handoff supplied two positive reconciliation controls
+for the Comptroller's 2025 Final all-splits T2 amount against the existing
+2025–26 Near Final SOF Line 7 DPE input and output.
+
+| District | SOF district row run | Comptroller county splits | T2 total |
+| --- | --- | --- | ---: |
+| [Leander ISD `246913`](https://comptroller.texas.gov/auto-data/PT2/PVS/2025F/2272469131D.php) | `47299` | Travis $15,050,648,869 and Williamson $28,858,875,816 | $43,909,524,685 |
+| [Albany ISD `209901`](https://comptroller.texas.gov/auto-data/PT2/PVS/2025F/2152099011D.php) | `47223` | Shackelford $327,011,965 and Stephens $2,058,803 | $329,070,768 |
+
+The controls used TEA Data commit `636a8c328965540321aae530cbf854e7614a8e64`
+and normal release `v0.0.204`, manifest
+`b8bb9dd3db28d9cdecdc8e07c90b46292244b524312ef3069968990831cde376`.
+The SOF parent publication run is `47422`. Its pinned November workbook and
+the separately reconciled December workbook have distinct source revisions.
+Qualification should reject a mismatched year or measure and prevent adding a
+district total to its splits. Keep T2, other M&O or I&S measures, local
+appraisal values, and TEA school-year estimate fields distinct. Current SOF
+exports already serve the district-level controls. Project assessment also
+requires separate parcel and equipment accounts, school taxable values, and
+deal terms. Albany is a reconciliation control.
+
 The [PEIMS single-file archive](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/peims-single-file-financial-data-downloads)
 publishes separate district and charter account files. Historical packaging
 varies. The FY2014 and FY2018 district budget ZIPs include a charter CSV
