@@ -129,9 +129,9 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
         raise AttendanceIdentityError("Named attendance report identifies a different publisher edition or entity")
     if absent:
         allowed = {"campus": {_NO_CAMPUS_DATA, campus_exclusion}, "district": {_NO_DISTRICT_DATA}}
-        # TEA added a year to district navigation without changing the report edition.
+        # The extra navigation year was verified only on 2026 no-data pages.
         navigation = [_REPORT_NAVIGATION]
-        if scope == "district" and edition == "2026":
+        if edition == "2026" and (scope == "district" or (scope == "campus" and absent == [_NO_CAMPUS_DATA])):
             navigation.append([*_REPORT_NAVIGATION, "2026-27"])
         if (len(absent) != 1 or absent[0] not in allowed.get(scope, set())
                 or rows[0] != _REPORT_HEADING or len(rows) != 6 or rows[3] not in navigation

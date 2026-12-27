@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,7 +22,6 @@ from .provenance import ProvenanceStore
 
 _ROSTER = "e395e4f86c1cf58935d8e7d74b1eed49cd6e06c114d5d9c5fef9981445c2701e"
 _BROKER_ERROR = "ebda8ec872de0a63190eed2bafaa7ed1e611114858c3f5b60d01e0f8e02458ce"
-_DirectTokens = dict[tuple[int, str], str]
 
 
 def _journal(outcomes: Path, roster: set[str]) -> tuple[str, dict[str, str | None]]:
@@ -71,11 +70,17 @@ def _compare(token: str, expected: str | None, grid: dict[str, Any]) -> str:
 
 
 @dataclass(frozen=True)
+class _Reference:
+    tokens: dict[tuple[int, str], str]
+    issue: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
 class _Evidence:
     roster: set[str]
     campuses: ProvenanceStore
     grid: dict[str, Any]
-    reference: Callable[[str], _DirectTokens]
+    reference: Callable[[str], _Reference]
 
 
 def _evidence(store: ProvenanceStore, intake: Path, intake_sha256: str, journal: Path) -> _Evidence:
@@ -90,22 +95,32 @@ def _evidence(store: ProvenanceStore, intake: Path, intake_sha256: str, journal:
     grid = definition("2026")
     campus_store = ProvenanceStore(journal / "provenance")
 
-    @lru_cache(maxsize=16)
-    def reference(identifier: str) -> _DirectTokens:
+    @cache
+    def reference(identifier: str) -> _Reference:
         state = identifier == "S"
         receipt = direct["direct"]["S"] if state else direct["districts"].get(identifier)
         if receipt is None:
-            return {}
+            return _Reference({}, {"status": "missing_receipt"})
         body = _body(store, receipt, identifier, "S" if state else "D")
         try:
             rows = _read_attendance_report(body, scope="state" if state else "district", identifier=identifier,
                                            url=store.read_record(receipt)["requested_url"], edition="2026", grid=grid)
-        except AttendanceReportUnavailable:
+        except AttendanceReportUnavailable as error:
             if identifier != "111801":
                 raise
-            return {}
-        return {(year, prefix): row[f"attendance_raw_{prefix}_all_students_percent"]
-                for year, row in rows.items() for prefix in grid["sections"].values()}
+            return _Reference({}, {"status": "publisher_notice", "receipt": receipt, "notice": error.notice})
+        tokens = {}
+        controls = {}
+        for year in grid["measurement_years"]:
+            for measure in grid["sections"].values():
+                field = f"{measure}_all_students_percent"
+                token = rows[year][f"attendance_raw_{field}"]
+                tokens[year, measure] = token
+                status = rows[year][f"attendance_status_{field}"]
+                if status != "observed":
+                    controls[f"{year}/{measure}"] = {"token": token, "status": status}
+        issue = {"status": "undisclosed", "receipt": receipt, "controls": controls} if controls else None
+        return _Reference(tokens, issue)
 
     return _Evidence(roster, campus_store, grid, reference)
 
@@ -113,7 +128,7 @@ def _evidence(store: ProvenanceStore, intake: Path, intake_sha256: str, journal:
 def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
              local: Counter[str] | None = None, comparisons: Counter[str] | None = None) -> dict[str, Any]:
     campus_store, grid = evidence.campuses, evidence.grid
-    texas = evidence.reference("S")
+    texas = evidence.reference("S").tokens
     if receipt is None:
         return {"status": "transport_hold"}
     record = campus_store.read_record(receipt)
@@ -137,7 +152,7 @@ def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
     except ContractError as error:
         item.update(status="layout_hold", reason=str(error))
         return item
-    district = evidence.reference(campus[:6])
+    district = evidence.reference(campus[:6]).tokens
     issues = {}
     for key, tokens in benchmarks.items():
         year, measure = key
@@ -173,8 +188,16 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
     counts.update(report["status"] for report in reports.values())
     unattempted = sorted(roster - reports.keys())
     counts["unattempted"] = len(unattempted)
+    selected_counts = Counter(campus[:6] for campus in selected)
+    pending_counts = Counter(campus[:6] for campus in unattempted)
+    district_issues = {}
+    for district in sorted(selected_counts.keys() | pending_counts.keys()):
+        issue = evidence.reference(district).issue
+        if issue is not None:
+            district_issues[district] = {**issue, "selected": selected_counts[district],
+                                         "unattempted": pending_counts[district]}
     if _journal(outcomes, roster)[0] != pin:
         raise ContractError("Campus selection changed during the audit. Retry with a stable journal.")
     return {"schema_version": 1, "roster_sha256": _ROSTER, "journal_sha256": pin, "intake_sha256": intake_sha256,
             "summary": dict(counts), "local_statuses": dict(local), "comparisons": dict(comparisons),
-            "reports": reports, "unattempted": unattempted}
+            "reports": reports, "unattempted": unattempted, "district_reference_issues": district_issues}

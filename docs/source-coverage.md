@@ -1117,12 +1117,27 @@ and report identities, and reports both measurement years. It leaves the
 journal untouched and never fetches or admits observations. Matching masks
 and missing references cannot establish numerical agreement.
 
-The December 27 audit found 2,644 readable tables in the 9,105 campus
+The audit also checks district references for the entire roster, including
+unattempted campuses. `district_reference_issues` lists each affected district
+once with its selected and unattempted campus counts. It distinguishes a
+missing intake receipt from TEA's explicit no-data notice for 111801. For
+each undisclosed control it records the original token and status by measure
+and year. The planner skips campuses without numeric district references
+for both measures in both years. These issues do not change the journal counts.
+
+The initial December 27 audit found 2,644 readable tables in the 9,105 campus
 roster. All showed 16.5% statewide chronic absence in 2025–26 against
 17.1% in the revised direct report. Their statewide attendance comparisons
 all matched. The 2024–25 state and district comparisons matched for both
 measures. Another 305 campuses had explicit publisher notices, 739 had
 transport failures and 5,417 had no attempt in the 2026 journal.
+
+On December 27 the retained 2025–26 report for campus 084901010 added
+2026–27 to its navigation. Offline replay of receipt
+`48c74ceac8268ee1a2484a1af0e560b76aaba5f083e8447f946c5e9de05db986`
+confirmed the complete “There is no data for this campus.” notice.
+The audit classifies that response as `publisher_notice` even when the
+original journal says `layout_hold`. It supplies no campus rates.
 
 ### Resume a campus attendance batch
 
@@ -1162,8 +1177,11 @@ Only a unique matching report can replace a prior outcome. The previous
 bytes remain in `superseded/` and acquisition receipts stay in the store.
 A stop leaves completed selections in place. After interruption, plan
 again to recover retained downloads. A first response recovered as a hold
-needs an explicit retry cohort. Conflicting matches, uncertain
-layouts and publisher notices require review. A benchmark match alone
+needs an explicit retry cohort. A first request for an unattempted campus
+can continue the batch after recording the exact no-data notice. An
+accountability exclusion, a notice on retry or an unexpected layout stops
+the batch for review. Selected notices are never retried automatically.
+Conflicting matches require review. A benchmark match alone
 cannot establish the revision of a campus value. Reaudit the journal
 and independently verify local rates before release.
 

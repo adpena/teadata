@@ -232,22 +232,42 @@ def test_2026_report_binds_campus_both_years_and_its_expanded_grid():
     assert not isinstance(error.value, AttendanceReportUnavailable)
 
 
-@pytest.mark.parametrize("edition", ["2025", "2026"])
-def test_campus_no_data_has_the_exact_notice_identity_and_source_row(edition):
+def _campus_notice(edition, *, updated=False, campus="227901002"):
     period = "2024-25" if edition == "2025" else "2025-26"
-    notice = "There is no data for this campus."
-    rows = [["", "Texas Education Agency", ""], [f"{period} Attendance, Graduation, and Dropout Rates"],
-            ["AUSTIN H S (227901002) - AUSTIN ISD - TRAVIS COUNTY"],
-            ["2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"],
-            [notice], ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]]
+    years = ["2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"]
+    if updated:
+        years.append("2026-27")
+    return [["", "Texas Education Agency", ""], [f"{period} Attendance, Graduation, and Dropout Rates"],
+            [f"TEST ({campus}) - TEST ISD"], years, ["There is no data for this campus."],
+            ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]]
+
+
+@pytest.mark.parametrize("edition,updated", [("2025", False), ("2026", False), ("2026", True)])
+def test_campus_no_data_has_the_exact_notice_identity_and_source_row(edition, updated):
+    rows = _campus_notice(edition, updated=updated)
     url = _URL.replace("ccyy=2025", f"ccyy={edition}")
     with pytest.raises(AttendanceReportUnavailable) as unavailable:
         read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=url, edition=edition)
-    assert (unavailable.value.notice, unavailable.value.source_row) == (notice, 5)
+    assert (unavailable.value.notice, unavailable.value.source_row) == ("There is no data for this campus.", 5)
     rows[2][0] = rows[2][0].replace("227901002", "227901003")
     with pytest.raises(ContractError, match="different publisher edition or entity") as invalid:
         read_attendance_report(_report(rows), scope="campus", identifier="227901002", url=url, edition=edition)
     assert not isinstance(invalid.value, AttendanceReportUnavailable)
+
+
+def test_updated_campus_notice_rejects_other_editions_and_partial_or_conflicting_layouts():
+    with pytest.raises(ContractError, match="exclusion layout"):
+        read_attendance_report(_report(_campus_notice("2025", updated=True)), scope="campus",
+                               identifier="227901002", url=_URL)
+    rows = _campus_notice("2026", updated=True)
+    for invalid in ([*rows[:3], [*rows[3][:-1], "2027-28"], *rows[4:]],
+                    [rows[0], ["2026-27 Attendance, Graduation, and Dropout Rates"], *rows[2:]],
+                    [*rows[:-1], ["Other footer"]], [*rows, rows[4]], [*rows, ["Attendance Rate"]],
+                    [*rows, ["*"]], [*rows[:4], ["There is no data for this district."], rows[-1]]):
+        with pytest.raises(ContractError) as error:
+            read_attendance_report(_report(invalid), scope="campus", identifier="227901002",
+                                   url=_URL.replace("ccyy=2025", "ccyy=2026"), edition="2026")
+        assert not isinstance(error.value, AttendanceReportUnavailable)
 
 
 def test_generated_attendance_crosswalk_covers_every_source_only_field(tmp_path, monkeypatch):
@@ -413,7 +433,7 @@ def test_december_native_review_is_specific_to_the_verified_revision(tmp_path):
         review.qualify()
 
 
-def _attendance_journal(tmp_path, monkeypatch, *, mask=False):
+def _attendance_journal(tmp_path, monkeypatch, *, district_controls=(), extra_campuses=()):
     import json
     from urllib.parse import urlencode
 
@@ -426,7 +446,7 @@ def _attendance_journal(tmp_path, monkeypatch, *, mask=False):
     tmp_path.mkdir()
     campus = "015910001"
     roster = tmp_path / "rosters.json"
-    roster.write_text(json.dumps({"2026": [campus, "015910002", "015910003"]}))
+    roster.write_text(json.dumps({"2026": [campus, "015910002", "015910003", *extra_campuses]}))
     roster_pin = sha256(roster.read_bytes()).hexdigest()
     monkeypatch.setattr(audit, "_ROSTER", roster_pin)
     store = ProvenanceStore(tmp_path / "provenance")
@@ -459,8 +479,8 @@ def _attendance_journal(tmp_path, monkeypatch, *, mask=False):
         if i != 4:
             district[i][3] = rows[i][2]
     state[9][1] = "17.1%"
-    if mask:
-        rows[7][2] = district[7][3] = "*"
+    for position, token in district_controls:
+        rows[position][2] = district[position][3] = token
     intake = tmp_path / "intake.json"
     intake.write_text(json.dumps({"direct": {"S": retain("S", "S", state)},
                                   "districts": {"015910": retain("D", "015910", district)}}))
@@ -483,7 +503,7 @@ def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, mo
     from teadata import campus_attendance_audit as audit
     from teadata.scripts.refresh_attendance import main
 
-    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch, mask=True)
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch, district_controls=[(7, "*")])
     tmp_path = intake.parent
     roster = tmp_path / "rosters.json"
     campus = "015910001"
@@ -533,6 +553,45 @@ def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, mo
     roster.write_text("{}")
     with pytest.raises(ContractError, match="roster"):
         replay()
+
+
+def test_direct_controls_cover_the_whole_roster_independently_of_selection(tmp_path, monkeypatch):
+    import json
+
+    from teadata import campus_attendance_audit as audit
+    from teadata.scripts.resume_campus_attendance import resume_campus_attendance
+
+    store, rows, intake, _, retain, outcome = _attendance_journal(
+        tmp_path, monkeypatch, district_controls=[(6, "?"), (7, "*"), (9, "*"), (10, "-")],
+        extra_campuses=["015911001", "111801001"])
+    outcome("015910001", retain("C", "015910001", rows))
+    outcome("015910002", None)
+    notice = _campus_notice("2026", updated=True)
+    notice[2] = ["LAKE GRANBURY ACADEMY CHARTER SCHOOL (111801) - HOOD COUNTY"]
+    notice[4] = ["There is no data for this district."]
+    direct = json.loads(intake.read_bytes())
+    direct["districts"]["111801"] = retain("D", "111801", notice)
+    intake.write_text(json.dumps(direct))
+    pin = sha256(intake.read_bytes()).hexdigest()
+    monkeypatch.setattr(audit, "_DECEMBER_19_INTAKE", pin)
+    report = audit.audit_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent)
+    assert report["summary"] == {"benchmark_hold": 1, "transport_hold": 1, "unattempted": 3}
+    assert report["unattempted"] == ["015910003", "015911001", "111801001"]
+    assert report["district_reference_issues"] == {
+        "015910": {"status": "undisclosed", "selected": 2, "unattempted": 1,
+                   "receipt": direct["districts"]["015910"], "controls": {
+                       "2026/attendance": {"token": "?", "status": "invalid"},
+                       "2025/attendance": {"token": "*", "status": "suppressed"},
+                       "2026/chronic_absence": {"token": "*", "status": "suppressed"},
+                       "2025/chronic_absence": {"token": "-", "status": "not_applicable"}}},
+        "015911": {"status": "missing_receipt", "selected": 0, "unattempted": 1},
+        "111801": {"status": "publisher_notice", "selected": 0, "unattempted": 1,
+                   "receipt": direct["districts"]["111801"], "notice": "There is no data for this district."},
+    }
+    plan = resume_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent,
+                                    cohort="unattempted", limit=2)["plan"]
+    assert plan["unusable_reference"] == report["unattempted"]
+    assert plan["request"] == []
 
 
 def test_campus_journal_requires_a_successful_directory_scan(tmp_path, monkeypatch):
@@ -598,6 +657,81 @@ def test_campus_batch_requires_current_plan_and_respects_broker(tmp_path, monkey
     with pytest.raises(ContractError, match="Stale"):
         main([*run, "--output", str(tmp_path / "stale.json")])
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize("first", ["no_data", "exclusion", "malformed", "identity", "mismatch", "retry", "timeout"])
+def test_only_a_first_no_data_notice_allows_the_next_campus(tmp_path, monkeypatch, first):
+    import json
+    from urllib.error import URLError
+
+    from teadata.acquisition import AcquiredSource
+    from teadata.scripts import resume_campus_attendance as recovery
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch)
+    campuses = ["015910001", "015910002"]
+    if first == "timeout":
+        campuses.append("015910003")  # Leave a request slot after the transient retry.
+    initial = _campus_notice("2026", updated=first != "exclusion", campus=campuses[0])
+    selected = intake.parent / "outcomes" / "2026-015910001.json"
+    cohort = "unattempted"
+    if first == "exclusion":
+        initial[4] = ["This campus was not considered for Accountability for school year 2025-26."]
+    elif first == "malformed":
+        initial.append(["Attendance Rate"])
+    elif first == "identity":
+        initial[2] = [f"OTHER ({campuses[1]}) - TEST ISD"]
+    elif first == "mismatch":
+        initial = rows
+    elif first == "retry":
+        cohort = "transport_hold"
+        for campus in campuses:
+            outcome(campus, None)
+        previous = selected.read_bytes()
+    calls = []
+
+    def acquire(client, campus):
+        client.before_open()
+        calls.append(campus)
+        if first == "timeout" and len(calls) == 1:
+            raise URLError(TimeoutError())
+        if campus == campuses[1]:
+            rows[2] = [f"TEST ({campus}) - TEST ISD"]
+            rows[9][1] = "17.1%"
+        receipt = retain("C", campus, initial if campus == campuses[0] else rows)
+        return AcquiredSource(receipt, intake.parent / f"{campus}.html")
+
+    monkeypatch.setattr(recovery, "_request", acquire)
+    monkeypatch.setattr(recovery, "MIN_INTERVAL", 0)
+
+    def resume(group, expected_plan=None):
+        return recovery.resume_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent,
+                                                 cohort=group, limit=len(campuses), expected_plan=expected_plan)
+
+    plan = resume(cohort)
+    assert plan["plan"]["request"] == campuses
+    result = resume(cohort, plan["plan_sha256"])
+    if first == "no_data":
+        assert calls == campuses and result["batch"]["stop"] is None
+        assert [attempt["status"] for attempt in result["batch"]["attempts"].values()] == [
+            "publisher_notice", "benchmarks_match"]
+        report = recovery.audit.audit_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent)
+        assert report["summary"] == {"publisher_notice": 1, "benchmarks_match": 1, "unattempted": 1}
+        assert report["reports"][campuses[0]]["notice"] == "There is no data for this campus."
+        assert report["district_reference_issues"] == {}
+        for group in recovery.COHORTS:
+            assert campuses[0] not in resume(group)["plan"]["request"]
+        return
+    assert result["batch"]["stop"] == "report_hold"
+    assert calls == ([campuses[0]] * 2 if first == "timeout" else campuses[:1])
+    if first == "retry":
+        assert selected.read_bytes() == previous
+        assert resume(cohort)["plan"]["review"] == campuses[:1]
+    elif first == "identity":
+        assert not selected.exists()
+    else:
+        expected = {"exclusion": "publisher_notice", "timeout": "publisher_notice",
+                    "malformed": "layout_hold", "mismatch": "benchmark_hold"}
+        assert json.loads(selected.read_bytes())["status"] == expected[first]
 
 
 def test_campus_recovery_preflights_whole_batch_and_survives_interruption(tmp_path, monkeypatch):
@@ -710,7 +844,7 @@ def test_campus_recovery_rejects_ambiguous_receipts_and_skips_masked_references(
 
     masked = tmp_path / "masked"
     masked.mkdir()
-    store, _, intake, pin, _, _ = _attendance_journal(masked, monkeypatch, mask=True)
+    store, _, intake, pin, _, _ = _attendance_journal(masked, monkeypatch, district_controls=[(7, "*")])
     result = resume_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent,
                                       cohort="unattempted", limit=1)
     assert not result["plan"]["request"]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from contextlib import nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
@@ -10,6 +11,7 @@ from typing import Any
 
 from teadata import campus_attendance_audit as audit
 from teadata.acquisition import AcquiredSource, AcquisitionClient, acquire_form
+from teadata.attendance_chronic import _NO_CAMPUS_DATA
 from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset
 from teadata.manifest import ContractError, canonical_json
 from teadata.named_district_attendance import _BROKER
@@ -63,8 +65,7 @@ def _targets(evidence: audit._Evidence, journal: Path, pin: str, selected: dict[
         if campus in selected and audit._inspect(evidence, campus, selected[campus])["status"] != cohort:
             continue
         # Missing or masked direct values cannot establish agreement on a new download.
-        direct = evidence.reference(campus[:6])
-        if not direct or any(audit._percent(v, evidence.grid)[1] != "observed" for v in direct.values()):
+        if evidence.reference(campus[:6]).issue is not None:
             blocked.append(campus)
             continue
         path = journal / "outcomes" / f"2026-{campus}.json"
@@ -145,15 +146,26 @@ def resume_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha
         for campus, receipt in recover.items():
             targets[campus].record(campus, receipt, retained[campus][receipt])
 
+        # An unattempted target can still be retried after a transient transport failure in this batch.
+        attempts: Counter[str] = Counter()
+
+        def request(client: AcquisitionClient, campus: str) -> AcquiredSource:
+            attempts[campus] += 1
+            return _request(client, campus)
+
         def select(campus: str, receipt: str) -> str:
-            status = audit._inspect(evidence, campus, receipt)["status"]
+            report = audit._inspect(evidence, campus, receipt)
+            status = report["status"]
             targets[campus].record(campus, receipt, status)
+            if (campus not in selected and attempts[campus] == 1
+                    and status == "publisher_notice" and report.get("notice") == _NO_CAMPUS_DATA):
+                return status
             if status != "benchmarks_match":
                 raise ContractError(f"Campus {campus} requires review ({status})")
             return status
 
         holds: dict[str, str] = {}
-        batch = _download_reports(campus_store, pace, pending, holds, request=_request, select=select,
+        batch = _download_reports(campus_store, pace, pending, holds, request=request, select=select,
                                   limit=limit - len(recover), interval=MIN_INTERVAL, jobs=1,
                                   not_before=deadline, fallback_wait=RATE_LIMIT_COOLDOWN)
         for campus, attempt in batch["attempts"].items():
