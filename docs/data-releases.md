@@ -23,7 +23,57 @@ selects the schemas for new acquisitions.
 <a id="current-normal-release-00163"></a>
 <a id="current-normal-release-00164"></a>
 
-## Current normal data release 0.0.216
+## Which release am I using?
+
+The [packaged selector](../teadata/default_release.json) gives the default
+manifest URL and SHA-256. A project can select a different release. Check
+the active manifest before citing a result.
+
+```python
+from teadata.release import current_release
+
+release = current_release()
+print(release.source, release.manifest_sha256)
+print(release.core_manifest_sha256, release.build_id)
+```
+
+The [source inventory](source-integration-status.md) describes the editions
+available in the documented release. The manifest identifies the complete
+selection, including analytical tables. Two different selections can use
+the same serialized district and campus records.
+
+## Data release 0.0.220
+
+The [0.0.220 inventory](source-integration-status-0.0.220.json) adds 2025–26
+TAPR Student Profile membership for Texas, districts and campuses. All 21
+[reviewed membership measures](source-coverage.md#202526-membership-and-enrollment-reconciliation)
+match the corresponding TPRS observations. Their source records differ.
+October enrollment and attendance remain separate measures. Releases
+0.0.219 and 0.0.220 share the same entity core and build.
+
+## Data release 0.0.219
+
+The [0.0.219 inventory](source-integration-status-0.0.219.json) includes
+revised 2025–26 attendance and chronic absence for Texas, regions and
+reporting districts. The campus measures in the 2026 TAPR bulk files cover
+**2024–25**. Check the measurement period before comparing places.
+
+## Data release 0.0.218
+
+The [0.0.218 inventory](source-integration-status-0.0.218.json) adds Texas
+Line 1 refined average daily attendance for 2012–13 through 2024–25 from
+the Final Statewide Summary of Finances. TEA reports this funding measure
+to three decimal places. Attendance rates use percentages.
+
+## Data release 0.0.217
+
+The [0.0.217 inventory](source-integration-status-0.0.217.json) extends
+eight membership groups across 39 historical TAPR editions. The replacement
+attachment preserves all 41 editions from its four predecessors.
+
+<a id="current-normal-data-release-00216"></a>
+
+## Data release 0.0.216
 
 TEA Data adds seven October enrollment counts by ethnicity at the campus level
 for 2012–13 through 2017–18. Query the six editions together with
@@ -1558,6 +1608,23 @@ The AskTED adapter discovers archive controls from publisher year/season labels,
 The builder sets `PYTHONHASHSEED=0`, records code and lockfile content identity and software versions, uses deterministic entity IDs, and writes deterministic gzip framing. It stages the entire bundle, verifies artifact bindings and a processing receipt, and atomically replaces the release pointer only after success. A failure leaves the previous pointer active. Exact-byte reproducibility is gated by publication refusing conflicting artifact bytes for an existing build identity; source and environment identities must match when comparing runs.
 
 `TEADATA_CONFIG`, `TEADATA_PROVENANCE_DIR`, and `TEADATA_OUTPUT_DIR` select alternate build locations. Defaults are portable. The default build output is `teadata/.cache/`. Select an unpublished local build explicitly with `TEADATA_RELEASE`; generating it does not activate the packaged software default. Older tracked assets remain explicit fixture/rollback inputs.
+
+### Rebuilding a core with attached sources
+
+In 0.0.220 the entity core declares 32 attachments and its parent adds 99.
+Use `release.native_sources` for the complete ordered selection. Reading
+only the parent JSON would omit 32 sources. Eight locations in this example
+are relative. Resolve each against the manifest that declared it before
+moving it. A local copy of the parent alone cannot resolve those URLs.
+
+When rebuilding the entity core, verify the new core with its retained
+evidence. Then compare the full ordered source records in the old and new
+selections, including resolved locations, manifest hashes, build IDs and
+edition keys. Check intended differences against the release notes. A
+matching list confirms selection only. It does not verify observation
+values. A change to entity data gives downstream profiles a new build
+identity. Rebuild and verify dependent snapshots before switching readers.
+Keep the previous manifests and snapshots for citations and rollback.
 
 ## Runtime and rollout
 
