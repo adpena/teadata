@@ -87,7 +87,8 @@ def test_stud_report_requires_local_membership_and_exact_year(monkeypatch):
                              field="membership_total_students_count" if name == _FIELD else
                              "membership_" + name.replace("_membership_", "_"), hold=None,
                              raw="10.0%" if name.endswith("_percent") else "10") for name in codes]
-    monkeypatch.setattr(tprs_students, "read_student_report", lambda *a, **kw: SimpleNamespace(cells=cells))
+    monkeypatch.setattr(tprs_students, "read_student_report",
+                        lambda *a, **kw: SimpleNamespace(cells=cells, grid_sha256="0" * 64))
     from unittest.mock import Mock
     store = Mock()
     store.read_record.return_value = {"artifact": {"sha256": "a" * 64}}
@@ -96,6 +97,12 @@ def test_stud_report_requires_local_membership_and_exact_year(monkeypatch):
         _check_stud_report(store, "district", "015911", "b" * 64, table)
 
     verify()
+    cells.append(cells[0])
+    with pytest.raises(ContractError, match="Duplicate"):
+        verify()
+    cells.pop()
+    with pytest.raises(ContractError, match="grid"):
+        _check_stud_report(store, "district", "015911", "b" * 64, table, include_grades=True)
     for attribute, invalid in (("raw", "5"), ("population", "enrollment"), ("geography_role", "state"),
                                ("period", SimpleNamespace(end_year=2025)), ("hold", "unverified")):
         with monkeypatch.context() as patch:
@@ -118,7 +125,8 @@ def test_stud_candidate_never_replaces_or_exposes_partial_output(tmp_path):
         prepare_stud_membership_2026(store, target)
 
 
-def test_stud_review_is_offline_and_bound_to_one_child_and_its_retained_sources(tmp_path, monkeypatch):
+@pytest.mark.parametrize("grades", [True, False])
+def test_stud_review_is_offline_and_bound_to_one_child_and_its_retained_sources(tmp_path, monkeypatch, grades):
     from unittest.mock import Mock
 
     from teadata import native_membership_groups as stud, verification
@@ -126,7 +134,7 @@ def test_stud_review_is_offline_and_bound_to_one_child_and_its_retained_sources(
     from teadata.release import DataRelease
 
     release = Mock(spec=DataRelease, path=tmp_path / "release.json", offline=True,
-                   manifest_sha256=stud.STUD_MEMBERSHIP_2026_SHA256)
+                   manifest_sha256=stud.STUD_GRADES_2026_SHA256 if grades else stud.STUD_MEMBERSHIP_2026_SHA256)
     store = ProvenanceStore(tmp_path / "unrelated")
     with pytest.raises(verification.ReceiptError, match="retained provenance"):
         verification._native_review(release, store)
@@ -135,6 +143,7 @@ def test_stud_review_is_offline_and_bound_to_one_child_and_its_retained_sources(
     evidence = Mock(return_value={})
     monkeypatch.setattr(verification, "_native_record_evidence", evidence)
     plan = verification._native_review(release, store)
+    assert ("grade bands" in plan.label) is grades
     plan.evidence()
     _, processing_store, publisher_store, receipts = evidence.call_args.args
     assert processing_store is publisher_store and processing_store is not store
@@ -235,3 +244,33 @@ def test_grade_dictionary_is_bound_to_membership_year_and_exact_headers():
         _grade_positions("campus", header, labels, definitions[:-1])
     with pytest.raises(ContractError, match="layout"):
         _stud_export_layout("campus", [{"code": "CPETG01C"}], include_grades=True)
+
+
+def test_direct_grade_controls_bind_bands_and_printed_zeros():
+    from teadata.native_membership_groups import _check_grade_control
+
+    columns = {"campus_number": ["057829001"]}
+    for group, count, percent in (
+        ("pre_kindergarten", "126", "14.4"), ("pre_kindergarten_age_3_and_under", "44", "5"),
+        ("pre_kindergarten_age_4_and_over", "82", "9.4"), ("grade_12", "0", "0"),
+    ):
+        for unit, token in (("count", count), ("percent", percent)):
+            columns[f"tapr_raw_{group}_membership_{unit}"] = [token]
+            columns[f"tapr_status_{group}_membership_{unit}"] = ["observed"]
+    _check_grade_control(pa.table(columns))
+    for bad in ({"tapr_raw_pre_kindergarten_age_3_and_under_membership_count": ["82"]},
+                {"tapr_status_grade_12_membership_count": ["missing"]},
+                {"tapr_raw_grade_12_membership_percent": ["0.0"]}):
+        with pytest.raises(ContractError, match="Direct STUD control"):
+            _check_grade_control(pa.table(columns | bad))
+
+
+def test_grade_projection_cannot_reuse_the_original_binding():
+    from teadata.native_membership_groups import _check_stud_identity, _GRADE_PROJECTION
+
+    _check_stud_identity({}, False)
+    _check_stud_identity({"projection_id": _GRADE_PROJECTION}, True)
+    for grades, params in ((True, {}), (True, {"projection_id": "other"}),
+                           (False, {"projection_id": _GRADE_PROJECTION}), (False, {"projection_id": None})):
+        with pytest.raises(ContractError, match="projection"):
+            _check_stud_identity(params, grades)

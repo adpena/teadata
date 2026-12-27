@@ -24,6 +24,13 @@ then checks statewide totals against the full campus, district and region
 files. It keeps the source percentages, including trailing decimal places,
 in the original header export.
 
+Only the [exact reviewed grade child](../teadata/native_membership_groups.py)
+has a scientific replay. It checks 566,940 facts against the original files
+and 358 cells against independent Student Information reports. The
+prekindergarten age bands are checked against the dictionaries and the
+printed totals. The single-age reports cannot verify those bands separately.
+Rebuilding the files does not confer approval on a different manifest.
+
 ## Historical chronic absence
 
 The original TAPR tables cover 2018–19 through 2023–24 for districts

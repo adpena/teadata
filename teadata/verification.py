@@ -1222,9 +1222,13 @@ def _native_review(release: DataRelease, store: ProvenanceStore) -> _NativeRevie
         native_membership_groups, native_tapr_membership, native_tapr_membership_history,
     )
 
-    if release.manifest_sha256 == native_membership_groups.STUD_MEMBERSHIP_2026_SHA256:
+    membership = {
+        native_membership_groups.STUD_MEMBERSHIP_2026_SHA256: "TAPR student membership, 2025–26 state, district and campus",
+        native_membership_groups.STUD_GRADES_2026_SHA256: "TAPR student membership including grade bands, 2025–26",
+    }
+    if release.manifest_sha256 in membership:
         retained = _retained_store(release.path.parent / "provenance")
-        return _NativeReview("TAPR student membership, 2025–26 state, district and campus",
+        return _NativeReview(membership[release.manifest_sha256],
             partial(native_membership_groups.qualify_stud_membership_2026, release, retained),
             partial(_native_record_evidence, release, retained, retained,
                     native_membership_groups.stud_membership_publisher_roots()))

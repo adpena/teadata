@@ -114,8 +114,7 @@ def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[di
         expected[key.scope + "_number"] = key.scope.upper()
     acquisition, = release.catalog.acquisitions(key.dataset, edition=key)
     if key.edition == "2026":
-        _require(acquisition["parameters"].get("projection_id") == (_GRADE_PROJECTION if grades else None),
-                 "Unexpected STUD membership projection")
+        _check_stud_identity(acquisition["parameters"], grades)
     selection = _selection(key, item, acquisition["record_id"], [h["code"] for h in headers])
     _require(acquisition["artifact"]["sha256"] == item["raw"]
              and (acquisition["parameters"].get("original_publisher_receipt") == item["replacement"]
@@ -447,6 +446,7 @@ def qualify_membership_groups(release: DataRelease, store: ProvenanceStore) -> d
 
 
 # Scientific qualification is specific to this offline child. Publication is a separate decision.
+STUD_GRADES_2026_SHA256 = "8e6fbca98b7c06422d0809b6467dc3b821ad39fee9ecbc6356e7413d710d6ed5"
 STUD_MEMBERSHIP_2026_SHA256 = "2f98f48afc649fad4779a360de701ec2f04cce463892aa491d09e9c717bcb4f9"
 
 _STUD_2026 = {
@@ -476,6 +476,11 @@ def _stud_inputs() -> dict[str, tuple[int, str, str]]:
 
     campus = _source(2026)
     return {**_STUD_2026, "campus": (campus.campuses, campus.csv_receipt, campus.dictionary_receipt)}
+
+
+def _check_stud_identity(parameters: Mapping[str, Any], grades: bool) -> None:
+    _require(parameters.get("projection_id") == _GRADE_PROJECTION if grades else "projection_id" not in parameters,
+             "Unexpected STUD membership projection")
 
 
 def _stud_export_layout(scope: str, headers: list[dict], *, include_grades: bool = False) -> dict:
@@ -616,15 +621,18 @@ _STUD_CONTROLS = {
 
 
 def _check_stud_report(store: ProvenanceStore, scope: str, identifier: str, receipt: str,
-                       table: pa.Table) -> None:
-    from .tprs_students import read_student_report
+                       table: pa.Table, *, include_grades: bool = False) -> int:
+    from .tprs_students import _CTE_MEMBERSHIP_GRID, definition, read_student_report
 
     report = read_student_report(store, receipt, scope=scope, identifier=identifier,
-                                 expected_sha256=store.read_record(receipt)["artifact"]["sha256"])
+                                 expected_sha256=store.read_record(receipt)["artifact"]["sha256"],
+                                 contract=definition() if include_grades else None)
+    if include_grades:
+        _require(report.grid_sha256 == _CTE_MEMBERSHIP_GRID, "Unreviewed Student Information grade grid")
     index = 0 if scope == "state" else table[scope + "_number"].to_pylist().index(identifier)
     expected = {("membership_total_students_count" if name == _FIELD else
                  "membership_" + name.replace("_membership_", "_")): name for name in _codes(scope)}
-    if "grade_1_membership_count" in table.column_names:
+    if include_grades:
         # The reports omit nonoffered grades and use single ages, unlike STUD's PK age bands.
         controls = {"227901119": (False, 5), "057829001": (True, 6), "211901101": (True, 4)}
         pk, last = controls[identifier] if scope == "campus" else (True, 12)
@@ -634,14 +642,19 @@ def _check_stud_report(store: ProvenanceStore, scope: str, identifier: str, rece
         if scope != "campus":
             grades.append("early_childhood_education")
         expected.update({f"membership_{g}_{u}": f"{g}_membership_{u}" for g in grades for u in ("count", "percent")})
+    seen: set[str] = set()
     for cell in report.cells:
         if cell.geography_role != "local" or cell.field not in expected:
             continue
-        name = expected.pop(cell.field)
+        _require(cell.field not in seen, f"Duplicate Student Information control for {identifier} {cell.field}")
+        seen.add(cell.field)
+        name = expected[cell.field]
         _require(cell.population == "membership" and cell.period.end_year == 2026 and not cell.hold
                  and Decimal(cell.raw.replace(",", "").removesuffix("%")) == table[name][index].as_py(),
                  f"Student Information control differs for {identifier} {name}")
-    _require(not expected, f"Missing Student Information controls for {identifier}: {sorted(expected)}")
+    missing = expected.keys() - seen
+    _require(not missing, f"Missing Student Information controls for {identifier}: {sorted(missing)}")
+    return len(seen)
 
 
 def _stud_roots(scope: str) -> list[str]:
@@ -664,6 +677,7 @@ class _StudProjection:
     header: list[str]
     fields: list[dict]
     table: pa.Table
+    independent_controls: int = 0
 
     def recipe(self) -> dict:
         return {"operation": f"tapr_stud_{self.key.table.removeprefix('student_')}_candidate",
@@ -697,8 +711,8 @@ def _stud_projection(store: ProvenanceStore, scope: str, *, include_grades: bool
         import pyarrow as pa
         codes = _codes(scope, include_grades=True)
         table = pa.Table.from_batches(table.to_batches(max_chunksize=4096))
-    for identifier, receipt in _STUD_CONTROLS[scope].items():
-        _check_stud_report(store, scope, identifier, receipt, table)
+    controls = sum(_check_stud_report(store, scope, identifier, receipt, table, include_grades=include_grades)
+                   for identifier, receipt in _STUD_CONTROLS[scope].items())
     with data.open(encoding="cp1252", newline="") as stream:
         labels = next(csv.reader(stream, strict=True))
     definitions = extract_tapr_dictionary(
@@ -713,7 +727,7 @@ def _stud_projection(store: ProvenanceStore, scope: str, *, include_grades: bool
                        "dictionary_status": "documented" if entry else "not_applicable",
                        "publisher_type": entry.publisher_type if entry else None,
                        "publisher_description": entry.publisher_description if entry else None})
-    return _StudProjection(selection, key, digest, header, fields, table)
+    return _StudProjection(selection, key, digest, header, fields, table, controls)
 
 
 def _prepare_stud(stage: Path, store: ProvenanceStore, scope: str, config: dict, *, include_grades: bool = False
@@ -819,20 +833,22 @@ def _check_stud_table(actual: pa.Table, expected: pa.Table, scope: str) -> None:
 
 
 def qualify_stud_membership_2026(release: DataRelease, store: ProvenanceStore) -> dict[str, Any]:
-    """Replay only the reviewed December membership child from its own retained evidence."""
-    _require(release.offline and release.manifest_sha256 == STUD_MEMBERSHIP_2026_SHA256,
+    """Replay one exact reviewed child. Both projections use the same original publisher edition keys."""
+    grades = release.manifest_sha256 == STUD_GRADES_2026_SHA256
+    _require(release.offline and (grades or release.manifest_sha256 == STUD_MEMBERSHIP_2026_SHA256),
              "Select the reviewed offline TAPR 2026 membership release")
     release.verify()
-    totals = audit_stud_membership_2026(store)
-    keys = _check_stud_exports(release, store)
+    totals = audit_stud_membership_2026(store, include_grades=grades)
+    keys = _check_stud_exports(release, store, include_grades=grades)
     rows = controls = 0
     for key in keys:
         scope = key.scope
-        projection = _stud_projection(store, scope)
+        projection = _stud_projection(store, scope, include_grades=grades)
         _require(key == projection.key, f"Incorrect STUD edition for {scope}")
         view = release.table(key)
         metadata = view.source_metadata()
         bound, = release.catalog.acquisitions(key.dataset, edition=key)
+        _check_stud_identity(bound["parameters"], grades)
         pid = view.provenance().to_dict()["artifact"]["processing_receipt"]
         closure = store.verify_record_closure([pid])
         roots = set(_stud_roots(scope))
@@ -843,19 +859,38 @@ def qualify_stud_membership_2026(release: DataRelease, store: ProvenanceStore) -
                  and closure[pid]["parameters"]["recipe"] == projection.recipe(),
                  f"Incorrect STUD evidence or column recipe for {scope}")
         fields = view.header_records()
-        _stud_export_layout(scope, fields)
         expected = {f["field"]: f for f in projection.fields}
-        codes = _codes(scope)
+        codes = _codes(scope, include_grades=grades)
         _require(set(metadata.metrics) == codes.keys() and metadata.period == projection.selection.period
                  and all(m.period == metadata.period and m.unit == name.rsplit("_", 1)[1]
                          for name, m in metadata.metrics.items())
                  and all(expected[f["field"]].items() <= f.items() for f in fields),
                  f"Incorrect STUD dictionary, period or unit for {scope}")
-        _check_stud_table(view.to_arrow(), projection.table, scope)
+        actual = view.to_arrow()
+        _check_stud_table(actual, projection.table, scope)
+        if grades and scope == "campus":
+            _check_grade_control(actual)
         rows += len(projection.table)
-        controls += len(_STUD_CONTROLS[scope]) * len(codes)
+        controls += projection.independent_controls
+    _require(rows == 10308 and controls == (358 if grades else 168), "Incomplete STUD control coverage")
     return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256,
             "build_id": release.build_id, "editions": len(keys), "original_header_csv": True,
-            "rows": rows, "membership_cells": rows * len(_codes("state")), "independent_controls": controls,
+            "rows": rows, "membership_cells": rows * len(_codes("state", include_grades=grades)),
+            "independent_controls": controls,
             "state_membership": totals["PETALLC"],
-            "qualification_scope": "2025–26 TAPR state, district and campus membership only"}
+            "qualification_scope": ("2025–26 TAPR state, district and campus membership including grade and PK bands"
+                                    if grades else "2025–26 TAPR state, district and campus membership only")}
+
+
+def _check_grade_control(table: pa.Table) -> None:
+    # Direct STUD source sentinels. Single-age TPRS cells cannot attest to the two age bands.
+    row = table["campus_number"].to_pylist().index("057829001")
+    for group, count, percent in (
+        ("pre_kindergarten", "126", "14.4"), ("pre_kindergarten_age_3_and_under", "44", "5"),
+        ("pre_kindergarten_age_4_and_over", "82", "9.4"), ("grade_12", "0", "0"),
+    ):
+        for unit, token in (("count", count), ("percent", percent)):
+            name = f"{group}_membership_{unit}"
+            _require(table["tapr_raw_" + name][row].as_py() == token
+                     and table["tapr_status_" + name][row].as_py() == "observed",
+                     f"Direct STUD control differs for 057829001 {name}")
