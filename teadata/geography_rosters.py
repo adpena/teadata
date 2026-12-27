@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from typing import Literal, TypedDict
 
 from ._sqlite import verified_database
-from .askted_directory import AskTEDDirectory, DirectoryField, Season, read_askted_directory
+from .askted_directory import AskTEDDirectory, DirectoryEntry, DirectoryField, Season, _place_code, read_askted_directory
 from .comptroller_pvs import ComptrollerCountyRoster, _COUNTIES, read_comptroller_county_roster
 from .dataset_metadata import DataPeriod
 from .legislative_rosters import LegislativePlan, LegislativeSchoolRoster, ResidentOverlap, RosterSource, read_legislative_school_rosters
@@ -66,6 +66,21 @@ class GeographyRoster:
     geography_number: str
     citation: GeographyRosterCitation
     members: tuple[GeographyRosterMember, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class AdministrativeCountyAssignment:
+    district_number: str
+    status: Literal["resolved", "missing", "conflict"]
+    county_code: str | None
+    county_name: str | None
+    source_records: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class AdministrativeCountyDirectory:
+    citation: GeographyRosterCitation
+    assignments: tuple[AdministrativeCountyAssignment, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +144,12 @@ def _create(connection: sqlite3.Connection, *, include_counties: bool) -> None:
             candidate_regions TEXT NOT NULL, source_records TEXT NOT NULL,
             PRIMARY KEY (relationship, district_number)
         ) WITHOUT ROWID;
+        CREATE TABLE administrative_county (
+            district_number TEXT PRIMARY KEY, status TEXT NOT NULL,
+            county_code TEXT, county_name TEXT, source_records TEXT NOT NULL,
+            CHECK ((status = 'resolved' AND county_code IS NOT NULL AND county_name IS NOT NULL)
+                OR (status IN ('missing', 'conflict') AND county_code IS NULL AND county_name IS NULL))
+        ) WITHOUT ROWID;
     """)
     if include_counties:
         # These tables extend v1 without changing the established ESC or legislative tables.
@@ -161,10 +182,36 @@ def _register(connection: sqlite3.Connection, relationship: str, numbers: Iterab
     connection.executemany("INSERT INTO geography VALUES (?, ?)", ((relationship, number) for number in numbers))
 
 
+def _administrative_county(entry: DirectoryEntry) -> AdministrativeCountyAssignment:
+    # Check the pair on every row. Independent sets of nonblank fields could
+    # manufacture an assignment from two different, incomplete observations.
+    field = DirectoryField.ADMINISTRATIVE_COUNTY_NUMBER
+    records = tuple(row.record for row in entry.observations)
+    pairs = {(_place_code(field, row.fields.get(field, "")),
+              row.fields.get(DirectoryField.ADMINISTRATIVE_COUNTY_NAME, "").strip())
+             for row in entry.observations}
+    if len({code for code, _ in pairs if code}) > 1 or len({name for _, name in pairs if name}) > 1:
+        return AdministrativeCountyAssignment(entry.identifier, "conflict", None, None, records)
+    if len(pairs) == 1:
+        code, name = next(iter(pairs))
+        if code and name:
+            return AdministrativeCountyAssignment(entry.identifier, "resolved", code, name, records)
+    return AdministrativeCountyAssignment(entry.identifier, "missing", None, None, records)
+
+
 def _write_directory(connection: sqlite3.Connection, directory: AskTEDDirectory, store: ProvenanceStore) -> None:
     source = directory.source
     acquisitions = tuple(_acquisition(store, receipt) for receipt in (source.receipt, source.index_receipt))
     period = DataPeriod("as_of", as_of=source.publisher_declared_as_of)
+    names: dict[str, str] = {}
+    for entry in directory.districts.values():
+        county = _administrative_county(entry)
+        if county.county_code and county.county_name:
+            if names.setdefault(county.county_code, county.county_name) != county.county_name:
+                raise ValueError(f"Conflicting AskTED names for administrative county {county.county_code}")
+        connection.execute("INSERT INTO administrative_county VALUES (?, ?, ?, ?, ?)",
+                           (county.district_number, county.status, county.county_code, county.county_name,
+                            canonical_json(county.source_records)))
     for field in _ESC_FIELDS:
         _register(connection, field, (f"{number:02}" for number in range(1, 21)),
                   period=period, acquisitions=acquisitions)
@@ -252,6 +299,29 @@ class GeographyRosters:
         if county_tables == 1:
             raise ValueError("Incomplete county tables in geography roster")
         self._has_counties = county_tables == 2
+
+    def administrative_counties(self) -> AdministrativeCountyDirectory | None:
+        """Read the dated AskTED district assignments, or None for earlier roster files."""
+        if not self._connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='administrative_county'"
+        ).fetchone():
+            return None
+        # This projection and every ESC assignment use the same AskTED bulk file.
+        field = DirectoryField.ESC_REGION_PEIMS
+        citation = self._connection.execute("SELECT citation FROM source WHERE relationship = ?", (field,)).fetchone()
+        expected = {row[0] for row in self._connection.execute("""
+            SELECT district_number FROM member WHERE relationship = ?
+            UNION ALL SELECT district_number FROM directory_issue WHERE relationship = ?
+        """, (field, field))}
+        rows = self._connection.execute("""
+            SELECT district_number, status, county_code, county_name, source_records
+            FROM administrative_county ORDER BY district_number
+        """)
+        assignments = tuple(AdministrativeCountyAssignment(identifier, status, code, name, tuple(json.loads(records)))
+                            for identifier, status, code, name, records in rows)
+        if not citation or not expected or expected != {row.district_number for row in assignments}:
+            raise ValueError("Incomplete AskTED administrative county directory")
+        return AdministrativeCountyDirectory(_decode_citation(citation[0]), assignments)
 
     def counties(self) -> tuple[CountyGeography, ...]:
         """List the counties in the selected Comptroller edition by publisher name."""

@@ -16,6 +16,9 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
     def observation(record, identifier, name, region):
         return DirectoryObservation(record, identifier, identifier, {
             DirectoryField.NAME: name, served: region, peims: "02", geographic: "03",
+            DirectoryField.ADMINISTRATIVE_COUNTY_NUMBER: {2: "'15", 3: "015", 4: "234"}.get(record, ""),
+            DirectoryField.ADMINISTRATIVE_COUNTY_NAME: {2: " BEXAR COUNTY ", 3: "BEXAR COUNTY",
+                                                       4: "VAN ZANDT COUNTY"}.get(record, ""),
         })
 
     directory = AskTEDDirectory(DirectorySource(2026, "spring", "2026-03-31", "archive", "index", "directory-sha"), {
@@ -52,6 +55,11 @@ def test_geography_rosters_preserve_scope_source_rows_and_unassigned_districts(t
         assert result.citation.period == DataPeriod("as_of", as_of="2026-03-31")
         assert [source["receipt"] for source in result.citation.acquisitions] == ["archive", "index"]
         assert result.citation.acquisitions[1]["edition"] is None
+        assert reader.administrative_counties() == rosters.AdministrativeCountyDirectory(result.citation, (
+            rosters.AdministrativeCountyAssignment("001901", "resolved", "015", "BEXAR COUNTY", (2,)),
+            rosters.AdministrativeCountyAssignment("001902", "conflict", None, None, (3, 4)),
+            rosters.AdministrativeCountyAssignment("001903", "missing", None, None, (5,)),
+        ))
         assert result.members == (rosters.GeographyRosterMember("001901", "A ISD", (2,)),)
         assert reader.get(served, 2).members == ()
         assert reader.directory_issues(served) == (
@@ -97,6 +105,10 @@ def test_legacy_roster_and_incomplete_resident_extension():
 
     with closing(sqlite3.connect(":memory:")) as db:
         rosters._create(db, include_counties=False)
+        with pytest.raises(ValueError, match="Incomplete AskTED"):
+            rosters.GeographyRosters(db).administrative_counties()
+        db.execute("DROP TABLE administrative_county")
+        assert rosters.GeographyRosters(db).administrative_counties() is None
         db.execute("DROP TABLE member")
         db.execute("CREATE TABLE member (relationship, number, district_number, publisher_label, source_records)")
         plan = LegislativePlan.TEXAS_HOUSE
@@ -108,3 +120,18 @@ def test_legacy_roster_and_incomplete_resident_extension():
         db.execute("ALTER TABLE member ADD COLUMN residents INTEGER")
         with pytest.raises(ValueError, match="Incomplete resident fields"):
             rosters.GeographyRosters(db)
+
+
+@pytest.mark.parametrize("pairs, status", [
+    ([("15", "BEXAR COUNTY"), ("015", "BEXAR COUNTY")], "resolved"),
+    ([("15", ""), ("", "BEXAR COUNTY")], "missing"),
+    ([("15", "BEXAR COUNTY"), ("", "BEXAR COUNTY")], "missing"),
+    ([("15", "BEXAR COUNTY"), ("15", "OTHER COUNTY")], "conflict"),
+])
+def test_county_requires_an_agreeing_pair_on_every_record(pairs, status):
+    rows = tuple(DirectoryObservation(i, "015905", "015905", {
+        DirectoryField.ADMINISTRATIVE_COUNTY_NUMBER: code, DirectoryField.ADMINISTRATIVE_COUNTY_NAME: name,
+    }) for i, (code, name) in enumerate(pairs, 2))
+    result = rosters._administrative_county(DirectoryEntry("015905", rows))
+    assert result.status == status and result.source_records == (2, 3)
+    assert (result.county_code, result.county_name) == (("015", "BEXAR COUNTY") if status == "resolved" else (None, None))

@@ -324,6 +324,33 @@ after padding them, and reports missing or conflicting assignments
 separately. See the [AskTED definitions](https://tea.texas.gov/reports-and-data/school-performance/accountability-research/exploring-askted.pdf)
 and [TEA geographic report notes](https://rptsvr1.tea.texas.gov/adhocrpt/adgeo.html).
 
+### Distinguishing district names
+
+Use the dated AskTED administrative county to distinguish districts with
+the same name. The March 31, 2026 directory lists Edgewood ISD in Bexar
+County (`015905`) and Edgewood ISD in Van Zandt County (`234903`).
+Use the six-digit district number for joins.
+
+```python
+from teadata.geography_rosters import open_geography_rosters
+
+with open_geography_rosters(path, expected_sha256=pin) as rosters:
+    directory = rosters.administrative_counties()
+    if directory is not None:
+        print(directory.citation.period.as_of)
+        for row in directory.assignments:
+            if row.district_number in {"015905", "234903"}:
+                print(row.district_number, row.county_name, row.status, row.source_records)
+```
+
+The roster builder reads “County Number” and “County Name” from the same
+bulk records as the ESC assignments. Every record for a district must
+have a complete, consistent pair. A missing or conflicting assignment
+retains its status and source row numbers without a county label.
+Earlier roster files return `None`. The assignment describes directory
+administration only. Use `county()` for Comptroller taxable property
+relationships and dated site coordinates for physical locations.
+
 ### Reported geography and calculated geography
 
 Use `administrative_county_name` for the AskTED publisher field.
