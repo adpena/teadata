@@ -413,7 +413,7 @@ def test_december_native_review_is_specific_to_the_verified_revision(tmp_path):
         review.qualify()
 
 
-def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, monkeypatch):
+def _attendance_journal(tmp_path, monkeypatch, *, mask=False):
     import json
     from urllib.parse import urlencode
 
@@ -421,7 +421,6 @@ def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, mo
     from teadata.dataset_metadata import DatasetMetadata, ResolvedDataset
     from teadata.named_district_attendance import _BROKER
     from teadata.provenance import ProvenanceStore
-    from teadata.scripts.refresh_attendance import main
 
     tmp_path = tmp_path / "journal"
     tmp_path.mkdir()
@@ -460,7 +459,8 @@ def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, mo
         if i != 4:
             district[i][3] = rows[i][2]
     state[9][1] = "17.1%"
-    rows[7][2] = district[7][3] = "*"
+    if mask:
+        rows[7][2] = district[7][3] = "*"
     intake = tmp_path / "intake.json"
     intake.write_text(json.dumps({"direct": {"S": retain("S", "S", state)},
                                   "districts": {"015910": retain("D", "015910", district)}}))
@@ -474,6 +474,19 @@ def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, mo
         path.write_text(json.dumps({"campus": cid, "edition": "2026", "roster_sha256": roster_pin,
                                     "status": "layout_hold" if receipt else "transport_hold", "receipt": receipt}))
 
+    return store, rows, intake, pin, retain, outcome
+
+
+def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, monkeypatch):
+    import json
+
+    from teadata import campus_attendance_audit as audit
+    from teadata.scripts.refresh_attendance import main
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch, mask=True)
+    tmp_path = intake.parent
+    roster = tmp_path / "rosters.json"
+    campus = "015910001"
     outcome(campus, retain("C", campus, rows))
     outcome("015910002", None)
     output = tmp_path.parent / "result.json"
@@ -532,3 +545,204 @@ def test_campus_journal_requires_a_successful_directory_scan(tmp_path, monkeypat
     monkeypatch.setattr(Path, "iterdir", denied)
     with pytest.raises(PermissionError):
         _journal(tmp_path, {"015910001"})
+
+
+def test_campus_batch_requires_current_plan_and_respects_broker(tmp_path, monkeypatch):
+    import json
+    import time
+    from urllib.error import HTTPError
+
+    from teadata.scripts import resume_campus_attendance as recovery
+    from teadata.scripts.refresh_attendance import main
+
+    store, _, intake, pin, _, _ = _attendance_journal(tmp_path, monkeypatch)
+    args = ["resume-campus-tprs", "--store", str(store.root), "--intake", str(intake), "--intake-sha256", pin,
+            "--journal", str(intake.parent), "--limit", "2"]
+    requests = []
+
+    def refuse(client, url, source, *, filename, fields, method):
+        client.before_open()
+        requests.append(dict(fields))
+        raise HTTPError(url, 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(recovery, "acquire_form", refuse)
+    plan = tmp_path / "plan.json"
+    assert main([*args, "--output", str(plan)]) == 0
+    reviewed = json.loads(plan.read_bytes())
+    assert reviewed["plan"]["request"] == ["015910001", "015910002"]
+    run = [*args, "--acquire", "--expected-plan-sha256", reviewed["plan_sha256"]]
+    output = tmp_path / "result.json"
+    with pytest.raises(SystemExit):
+        main([*args, "--output", str(output), "--acquire"])
+    with pytest.raises(SystemExit):
+        main([*run, "--output", str(plan)])
+    with pytest.raises(SystemExit):
+        main([*run, "--output", str(intake.parent / "extra.json")])
+    with recovery._broker_lock(store) as pace:
+        with pytest.raises(ContractError, match="Cannot lock"):
+            main([*run, "--output", str(output)])
+    pace.write_text(json.dumps({"not_before": time.time() + 60}))
+    assert main([*run, "--output", str(tmp_path / "paused.json")]) == 1
+    assert not requests
+    pace.write_text('{"not_before":0}')
+    assert main([*run, "--output", str(output)]) == 1
+    result = json.loads(output.read_bytes())
+    assert result["batch"]["requested"] == 1
+    assert result["batch"]["stop"] == "HTTP 403"
+    assert [request["id"] for request in requests] == ["015910001"]
+    assert requests[0]["dds_report"] == "D3"
+    assert json.loads(pace.read_bytes())["not_before"] > time.time() + 290
+    journal = intake.parent / "outcomes"
+    assert json.loads((journal / "2026-015910001.json").read_bytes())["status"] == "transport_hold"
+    assert not (journal / "2026-015910002.json").exists()
+    with pytest.raises(ContractError, match="Stale"):
+        main([*run, "--output", str(tmp_path / "stale.json")])
+    assert len(requests) == 1
+
+
+def test_campus_recovery_preflights_whole_batch_and_survives_interruption(tmp_path, monkeypatch):
+    import json
+
+    from teadata.scripts import resume_campus_attendance as recovery
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch)
+    journal = intake.parent
+    kwargs = dict(intake=intake, intake_sha256=pin, journal=journal, cohort="transport_hold", limit=2)
+    campuses = ("015910001", "015910002")
+    for campus in campuses:
+        outcome(campus, None)
+    before = recovery.resume_campus_attendance(store, **kwargs)
+    receipts = {}
+    rows[9][1] = "17.1%"
+    for campus in campuses:
+        rows[2] = [f"TEST ({campus}) - TEST ISD"]
+        receipts[campus] = retain("C", campus, rows)
+    with pytest.raises(ContractError, match="Stale"):
+        recovery.resume_campus_attendance(store, **kwargs, expected_plan=before["plan_sha256"])
+    plan = recovery.resume_campus_attendance(store, **kwargs)
+    assert plan["plan"]["recover"] == receipts
+    assert plan["plan"]["request"] == []
+    backup = journal / "superseded" / plan["plan"]["journal_sha256"]
+    backup.mkdir(parents=True)
+    first, second = (journal / "outcomes" / f"2026-{c}.json" for c in campuses)
+    raw = first.read_bytes()
+    conflict = backup / second.name
+    conflict.write_text("conflict")
+    kwargs["expected_plan"] = plan["plan_sha256"]
+    with pytest.raises(ContractError, match="Conflicting attendance backup"):
+        recovery.resume_campus_attendance(store, **kwargs)
+    assert first.read_bytes() == raw
+    conflict.unlink()
+
+    def interrupt(*args, **kwargs):
+        raise OSError("interrupted")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(recovery, "_save", interrupt)
+        with pytest.raises(OSError, match="interrupted"):
+            recovery.resume_campus_attendance(store, **kwargs)
+    assert first.read_bytes() == (backup / first.name).read_bytes() == raw
+    result = recovery.resume_campus_attendance(store, **kwargs)
+    assert result["batch"]["requested"] == 0
+    assert result["journal_sha256"] != plan["plan"]["journal_sha256"]
+    assert (backup / first.name).read_bytes() == raw
+    for path, receipt in zip((first, second), receipts.values(), strict=True):
+        assert json.loads(path.read_bytes())["receipt"] == receipt
+    with pytest.raises(ContractError, match="Stale"):
+        recovery.resume_campus_attendance(store, **kwargs)
+
+
+def test_failed_campus_replacement_never_erases_previous_evidence_or_blocks_recovery(tmp_path, monkeypatch):
+    import json
+
+    from teadata.acquisition import AcquiredSource
+    from teadata.scripts import resume_campus_attendance as recovery
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch)
+    campus = "015910001"
+    outcome(campus, retain("C", campus, rows))
+    path = intake.parent / "outcomes" / f"2026-{campus}.json"
+    prior = path.read_bytes()
+    rows[9][1] = "17.1%"
+    # The new state benchmark matches, but the earlier district attendance does not.
+    expected = rows[7][2]
+    rows[7][2] = "1.0%"
+    calls = []
+
+    def acquire(client, url, source, *, filename, method, fields):
+        client.before_open()
+        assert dict(fields)["id"] == campus
+        assert method == "GET" and source.dataset == f"reference:tprs-campus-attendance:2026:{campus}"
+        calls.append(retain("C", campus, rows))
+        return AcquiredSource(calls[-1], intake.parent / f"{campus}.html")
+
+    monkeypatch.setattr(recovery, "acquire_form", acquire)
+    kwargs = dict(intake=intake, intake_sha256=pin, journal=intake.parent, cohort="benchmark_hold", limit=1)
+    plan = recovery.resume_campus_attendance(store, **kwargs)
+    result = recovery.resume_campus_attendance(store, **kwargs, expected_plan=plan["plan_sha256"])
+    assert result["batch"]["stop"] == "report_hold"
+    assert path.read_bytes() == prior
+    assert "benchmark_hold" in result["holds"][campus]
+    plan = recovery.resume_campus_attendance(store, **kwargs)
+    assert plan["plan"]["retained"][campus] == {calls[0]: "benchmark_hold"}
+    assert plan["plan"]["request"] == [campus]
+    rows[7][2] = expected
+    (store.root / "tprs-campus-broker-pace.json").write_text('{"not_before":0}')
+    result = recovery.resume_campus_attendance(store, **kwargs, expected_plan=plan["plan_sha256"])
+    assert result["batch"]["stop"] is None
+    assert json.loads(path.read_bytes())["receipt"] == calls[1]
+    assert list((intake.parent / "superseded").rglob(path.name))[0].read_bytes() == prior
+    assert not recovery.resume_campus_attendance(store, **kwargs)["plan"]["request"]
+
+
+def test_campus_recovery_rejects_ambiguous_receipts_and_skips_masked_references(tmp_path, monkeypatch):
+    from teadata.scripts.resume_campus_attendance import resume_campus_attendance
+
+    store, rows, intake, pin, retain, _ = _attendance_journal(tmp_path, monkeypatch)
+    kwargs = dict(intake=intake, intake_sha256=pin, journal=intake.parent, cohort="unattempted", limit=1)
+    rows[9][1] = "17.1%"
+    retain("C", "015910001", rows)
+    rows[6][3] = "77.1%"
+    retain("C", "015910001", rows)
+    with pytest.raises(ContractError, match="Conflicting retained"):
+        resume_campus_attendance(store, **kwargs)
+    assert not list((intake.parent / "outcomes").iterdir())
+
+    masked = tmp_path / "masked"
+    masked.mkdir()
+    store, _, intake, pin, _, _ = _attendance_journal(masked, monkeypatch, mask=True)
+    result = resume_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent,
+                                      cohort="unattempted", limit=1)
+    assert not result["plan"]["request"]
+    assert result["plan"]["unusable_reference"] == ["015910001", "015910002", "015910003"]
+
+
+def test_interrupted_first_hold_requires_explicit_retry_and_prelaunch_failure_is_not_an_attempt(tmp_path, monkeypatch):
+    import json
+
+    from teadata.scripts import resume_campus_attendance as recovery
+
+    store, rows, intake, pin, retain, _ = _attendance_journal(tmp_path, monkeypatch)
+    kwargs = dict(intake=intake, intake_sha256=pin, journal=intake.parent, cohort="unattempted", limit=2)
+    campus = "015910001"
+    # Bytes arrived before a previous process could publish the first selection.
+    receipt = retain("C", campus, rows)
+    plan = recovery.resume_campus_attendance(store, **kwargs)
+    assert plan["plan"]["recover"] == {campus: receipt}
+    assert plan["plan"]["request"] == ["015910002"]
+
+    def fail_before_open(client, identifier):
+        assert identifier == "015910002"
+        raise OSError("temporary directory unavailable")
+
+    monkeypatch.setattr(recovery, "_request", fail_before_open)
+    result = recovery.resume_campus_attendance(store, **kwargs, expected_plan=plan["plan_sha256"])
+    assert result["batch"]["requested"] == 0
+    assert result["batch"]["stop"]
+    outcomes = intake.parent / "outcomes"
+    first = json.loads((outcomes / f"2026-{campus}.json").read_bytes())
+    assert first["receipt"] == receipt and first["status"] == "benchmark_hold"
+    assert not (outcomes / "2026-015910002.json").exists()
+    assert recovery.resume_campus_attendance(store, **kwargs)["plan"]["request"] == ["015910002", "015910003"]
+    kwargs["cohort"] = "benchmark_hold"
+    assert recovery.resume_campus_attendance(store, **kwargs)["plan"]["request"] == [campus]

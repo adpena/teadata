@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
 import json
@@ -46,12 +48,16 @@ def _journal(outcomes: Path, roster: set[str]) -> tuple[str, dict[str, str | Non
     return digest.hexdigest(), selected
 
 
-def _body(store: ProvenanceStore, receipt: str, identifier: str, level: str) -> bytes:
+def _controls(identifier: str, level: str) -> dict[str, str]:
     controls = {**_CONTROLS, "_program": "perfrept.perfmast.sas", "lev": level,
                 "id": identifier, "prgopt": "reports/tapr/attendgrad.sas"}
     if level == "C":
         controls["dds_report"] = "D3"
-    return _publisher(store, receipt, controls)
+    return controls
+
+
+def _body(store: ProvenanceStore, receipt: str, identifier: str, level: str) -> bytes:
+    return _publisher(store, receipt, _controls(identifier, level))
 
 
 def _compare(token: str, expected: str | None, grid: dict[str, Any]) -> str:
@@ -64,9 +70,15 @@ def _compare(token: str, expected: str | None, grid: dict[str, Any]) -> str:
     return "equal" if token == expected else "different"
 
 
-def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha256: str,
-                            journal: Path) -> dict[str, Any]:
-    """Compare each campus benchmark with the pinned direct reports, without admitting local rates."""
+@dataclass(frozen=True)
+class _Evidence:
+    roster: set[str]
+    campuses: ProvenanceStore
+    grid: dict[str, Any]
+    reference: Callable[[str], _DirectTokens]
+
+
+def _evidence(store: ProvenanceStore, intake: Path, intake_sha256: str, journal: Path) -> _Evidence:
     raw = intake.read_bytes()
     if sha256(raw).hexdigest() != intake_sha256 or intake_sha256 != _DECEMBER_19_INTAKE:
         raise ContractError("Use the reviewed December 19 direct attendance intake")
@@ -75,8 +87,6 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
     if sha256(raw).hexdigest() != _ROSTER:
         raise ContractError("Campus attendance roster differs from the reviewed selection")
     roster = set(json.loads(raw)["2026"])
-    outcomes = journal / "outcomes"
-    pin, selected = _journal(outcomes, roster)
     grid = definition("2026")
     campus_store = ProvenanceStore(journal / "provenance")
 
@@ -97,51 +107,69 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
         return {(year, prefix): row[f"attendance_raw_{prefix}_all_students_percent"]
                 for year, row in rows.items() for prefix in grid["sections"].values()}
 
-    texas = reference("S")
+    return _Evidence(roster, campus_store, grid, reference)
+
+
+def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
+             local: Counter[str] | None = None, comparisons: Counter[str] | None = None) -> dict[str, Any]:
+    campus_store, grid = evidence.campuses, evidence.grid
+    texas = evidence.reference("S")
+    if receipt is None:
+        return {"status": "transport_hold"}
+    record = campus_store.read_record(receipt)
+    if (record["dataset"] != f"reference:tprs-campus-attendance:2026:{campus}"
+            or record["source_metadata"].get("notes") != f"Campus roster SHA-256 {_ROSTER}"):
+        raise ContractError("Campus receipt does not match the selected dataset and roster")
+    item: dict[str, Any] = {"receipt": receipt, "downloaded_at": record["downloaded_at"]}
+    body = _body(campus_store, receipt, campus, "C")
+    if record["artifact"]["sha256"] == _BROKER_ERROR:
+        item["status"] = "transport_hold"
+        return item
+    benchmarks: dict[tuple[int, str], tuple[str, str]] = {}
+    try:
+        rows = _read_attendance_report(body, scope="campus", identifier=campus, edition="2026",
+                                       url=record["requested_url"], grid=grid, campus_benchmarks=benchmarks)
+    except AttendanceIdentityError:
+        raise
+    except AttendanceReportUnavailable as error:
+        item.update(status="publisher_notice", notice=error.notice)
+        return item
+    except ContractError as error:
+        item.update(status="layout_hold", reason=str(error))
+        return item
+    district = evidence.reference(campus[:6])
+    issues = {}
+    for key, tokens in benchmarks.items():
+        year, measure = key
+        for scope, token, expected in (("state", tokens[0], texas[key]), ("district", tokens[1], district.get(key))):
+            status = _compare(token, expected, grid)
+            column = f"{year}/{measure}/{scope}"
+            if comparisons is not None:
+                comparisons[f"{column}/{status}"] += 1
+            if status != "equal":
+                issues[column] = {"campus_report": token, "direct": expected, "status": status}
+        if local is None:
+            continue
+        for group in grid["populations"]:
+            status = rows[year][f"attendance_status_{measure}_{group}_percent"]
+            local[f"{year}/{measure}/{group}/{status}"] += 1
+    item.update(status="benchmark_hold" if issues else "benchmarks_match", exceptions=issues)
+    return item
+
+
+def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha256: str,
+                            journal: Path) -> dict[str, Any]:
+    """Compare each campus benchmark with the pinned direct reports, without admitting local rates."""
+    evidence = _evidence(store, intake, intake_sha256, journal)
+    outcomes, roster = journal / "outcomes", evidence.roster
+    pin, selected = _journal(outcomes, roster)
+    evidence.reference("S")
     reports: dict[str, dict[str, Any]] = {}
     counts: Counter[str] = Counter()
     local: Counter[str] = Counter()
     comparisons: Counter[str] = Counter()
     for campus, receipt in selected.items():
-        if receipt is None:
-            reports[campus] = {"status": "transport_hold"}
-            continue
-        record = campus_store.read_record(receipt)
-        if (record["dataset"] != f"reference:tprs-campus-attendance:2026:{campus}"
-                or record["source_metadata"].get("notes") != f"Campus roster SHA-256 {_ROSTER}"):
-            raise ContractError("Campus receipt does not match the selected dataset and roster")
-        item: dict[str, Any] = {"receipt": receipt, "downloaded_at": record["downloaded_at"]}
-        reports[campus] = item
-        body = _body(campus_store, receipt, campus, "C")
-        if record["artifact"]["sha256"] == _BROKER_ERROR:
-            item["status"] = "transport_hold"
-            continue
-        benchmarks: dict[tuple[int, str], tuple[str, str]] = {}
-        try:
-            rows = _read_attendance_report(body, scope="campus", identifier=campus, edition="2026",
-                                           url=record["requested_url"], grid=grid, campus_benchmarks=benchmarks)
-        except AttendanceIdentityError:
-            raise
-        except AttendanceReportUnavailable as error:
-            item.update(status="publisher_notice", notice=error.notice)
-            continue
-        except ContractError as error:
-            item.update(status="layout_hold", reason=str(error))
-            continue
-        district = reference(campus[:6])
-        issues = {}
-        for key, tokens in benchmarks.items():
-            year, measure = key
-            for scope, token, expected in (("state", tokens[0], texas[key]), ("district", tokens[1], district.get(key))):
-                status = _compare(token, expected, grid)
-                column = f"{year}/{measure}/{scope}"
-                comparisons[f"{column}/{status}"] += 1
-                if status != "equal":
-                    issues[column] = {"campus_report": token, "direct": expected, "status": status}
-            for group in grid["populations"]:
-                status = rows[year][f"attendance_status_{measure}_{group}_percent"]
-                local[f"{year}/{measure}/{group}/{status}"] += 1
-        item.update(status="benchmark_hold" if issues else "benchmarks_match", exceptions=issues)
+        reports[campus] = _inspect(evidence, campus, receipt, local=local, comparisons=comparisons)
     counts.update(report["status"] for report in reports.values())
     unattempted = sorted(roster - reports.keys())
     counts["unattempted"] = len(unattempted)

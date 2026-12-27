@@ -1117,14 +1117,55 @@ and report identities, and reports both measurement years. It leaves the
 journal untouched and never fetches or admits observations. Matching masks
 and missing references cannot establish numerical agreement.
 
-Of 9,105 campuses in the retained roster, 2,644 had readable tables on
-December 26. All showed 16.5% statewide chronic absence in 2025–26 against
+The December 27 audit found 2,644 readable tables in the 9,105 campus
+roster. All showed 16.5% statewide chronic absence in 2025–26 against
 17.1% in the revised direct report. Their statewide attendance comparisons
 all matched. The 2024–25 state and district comparisons matched for both
-measures. Another 305 campuses had explicit publisher notices, 736 had
-transport failures and 5,420 had no attempt in the 2026 journal. A matching
-benchmark cannot establish the revision of a campus value. Reacquire
-current reports and verify local rates before release.
+measures. Another 305 campuses had explicit publisher notices, 739 had
+transport failures and 5,417 had no attempt in the 2026 journal.
+
+### Resume a campus attendance batch
+
+Start offline. Use the same original journal, direct sources and separate
+results directory as the audit above. The default limit is one. Inspect
+the planned campuses, retained reports, recovery choices and unavailable
+references before any request.
+
+```sh
+campus_batch() {
+  uv run --offline python -m teadata.scripts.refresh_attendance resume-campus-tprs \
+    --store "$DIRECT/provenance" --intake "$DIRECT/intake.json" \
+    --intake-sha256 b53eee6ead85731cd607800a54b114733131ce9d88467e52d21849bf77bd068e \
+    --journal "$CAMPUS" --cohort unattempted --limit 1 "$@"
+}
+campus_batch --output "$RESULTS/plan.json"
+```
+
+After TEA restores access, use the reviewed plan digest and a fresh path.
+The uv flag controls package resolution. Only this second command can
+contact TEA or change the journal.
+
+```sh
+campus_batch --acquire --expected-plan-sha256 "$(jq -er .plan_sha256 "$RESULTS/plan.json")" \
+  --output "$RESULTS/run.json"
+```
+
+Use the same cohort and limit for both commands. Select `transport_hold`
+or `benchmark_hold` explicitly for retries. Keep one broker root at
+`$CAMPUS/provenance`. All writers must use its lock and shared deadline.
+Each pass handles up to 50 requests including retries and recovered reports,
+one request at a time. A refusal stops the pass. Respect the stop and
+publisher instructions before planning another batch.
+
+A pass rechecks the selection and retained candidates before writing.
+Only a unique matching report can replace a prior outcome. The previous
+bytes remain in `superseded/` and acquisition receipts stay in the store.
+A stop leaves completed selections in place. After interruption, plan
+again to recover retained downloads. A first response recovered as a hold
+needs an explicit retry cohort. Conflicting matches, uncertain
+layouts and publisher notices require review. A benchmark match alone
+cannot establish the revision of a campus value. Reaudit the journal
+and independently verify local rates before release.
 
 ## 2025–26 TPRS class size
 

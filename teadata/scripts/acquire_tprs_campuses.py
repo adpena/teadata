@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict, deque
-from collections.abc import Generator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from concurrent.futures import FIRST_COMPLETED, CancelledError, Future, ThreadPoolExecutor, wait
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass, field
@@ -300,8 +300,17 @@ class _Launch:
     backpressure: _RetryDecision | None = None
 
 
-def _download_reports(store: ProvenanceStore, pace: Path, roster_receipt: str, identifiers: list[str],
-                      reports: dict[str, ReportSelection], holds: dict[str, str], *, limit: int,
+def _broker_deadline(pace: Path) -> float:
+    state = json.loads(pace.read_bytes(), object_pairs_hook=_unique_object) if pace.exists() else {"not_before": 0}
+    not_before = state["not_before"]
+    if type(not_before) not in {int, float} or not isfinite(not_before) or not_before < 0:
+        raise ContractError("Invalid retained TPRS broker pace")
+    return not_before
+
+
+def _download_reports(store: ProvenanceStore, pace: Path, identifiers: list[str], holds: dict[str, str], *,
+                      request: Callable[[AcquisitionClient, str], AcquiredSource],
+                      select: Callable[[str, str], str], limit: int,
                       interval: float, jobs: int, not_before: float, fallback_wait: float) -> dict[str, Any]:
     stopped, start_gate = Event(), Lock()
     latest_floor = publisher_deadline = reserved_until = not_before
@@ -332,13 +341,9 @@ def _download_reports(store: ProvenanceStore, pace: Path, roster_receipt: str, i
                 launch.ready.set()
 
         try:
-            source = ResolvedDataset(f"reference:{RECIPE}:{identifier}", "reference", EDITION, EDITION, "",
-                DatasetMetadata(title=f"TPRS campus {identifier} Student Information", version=str(EDITION),
-                                publisher="Texas Education Agency", source_url=BROKER, provenance_ids=(roster_receipt,)))
             client = AcquisitionClient(store, opener=build_opener(NoRedirect()), timeout=60, attempts=1,
                                        max_bytes=MAX_REPORT_BYTES, before_open=admit)
-            return acquire_form(client, BROKER, source, filename=f"2026-C-{identifier}-STUD.html",
-                                method="GET", fields=tuple(_controls(identifier).items()))
+            return request(client, identifier)
         except CancelledError:
             return None
         except HTTPError as error:
@@ -439,9 +444,7 @@ def _download_reports(store: ProvenanceStore, pace: Path, roster_receipt: str, i
                 outcome["attempts"] += count
                 outcome["receipt"] = acquired.record_id
                 try:
-                    digest = store.read_record(acquired.record_id)["artifact"]["sha256"]
-                    read_student_report(store, acquired.record_id, scope="campus", identifier=identifier,
-                                        expected_sha256=digest)
+                    outcome["status"] = select(identifier, acquired.record_id)
                 except (ContractError, OSError, ValueError, KeyError) as error:
                     holds[identifier] = f"{acquired.record_id}: {error}"
                     outcome["status"] = "report_hold"
@@ -451,9 +454,6 @@ def _download_reports(store: ProvenanceStore, pace: Path, roster_receipt: str, i
                     unexpected = unexpected or error
                     stop = stop or "report_validation_failure"
                     stop_launches()
-                else:
-                    reports[identifier] = ReportSelection("campus", identifier, acquired.record_id, digest)
-                    outcome["status"] = "admitted"
     if unexpected is not None:
         raise unexpected
     if requests:
@@ -502,13 +502,23 @@ def _acquire_region_locked(store: ProvenanceStore, pace: Path, region: str, rost
     reused = len(reports)
     if expected_remaining is not None and (holds or ids - reports.keys() != expected_remaining):
         raise ContractError("Retained campus coverage changed before the next request")
-    state = json.loads(pace.read_bytes()) if pace.exists() else {"not_before": 0}
-    not_before = state["not_before"]
-    if type(not_before) not in {int, float} or not isfinite(not_before) or not_before < 0:
-        raise ContractError("Invalid retained TPRS broker pace")
-    download = _download_reports(store, pace, roster_receipt, sorted(ids - reports.keys() - holds.keys()),
-                                 reports, holds, limit=limit, interval=interval, jobs=jobs, not_before=not_before,
-                                 fallback_wait=fallback_wait)
+
+    def request(client: AcquisitionClient, identifier: str) -> AcquiredSource:
+        source = ResolvedDataset(f"reference:{RECIPE}:{identifier}", "reference", EDITION, EDITION, "",
+            DatasetMetadata(title=f"TPRS campus {identifier} Student Information", version=str(EDITION),
+                            publisher="Texas Education Agency", source_url=BROKER, provenance_ids=(roster_receipt,)))
+        return acquire_form(client, BROKER, source, filename=f"2026-C-{identifier}-STUD.html",
+                            method="GET", fields=tuple(_controls(identifier).items()))
+
+    def select(identifier: str, receipt: str) -> str:
+        digest = store.read_record(receipt)["artifact"]["sha256"]
+        read_student_report(store, receipt, scope="campus", identifier=identifier, expected_sha256=digest)
+        reports[identifier] = ReportSelection("campus", identifier, receipt, digest)
+        return "admitted"
+
+    download = _download_reports(store, pace, sorted(ids - reports.keys() - holds.keys()), holds,
+                                 request=request, select=select, limit=limit, interval=interval, jobs=jobs,
+                                 not_before=_broker_deadline(pace), fallback_wait=fallback_wait)
     result = {"region": region, "roster_receipt": roster_receipt, "eligible": len(ids), "reused": reused,
               "admitted": len(reports), "holds": holds, "remaining": sorted(ids - reports.keys()), **download}
     if partition is not None:

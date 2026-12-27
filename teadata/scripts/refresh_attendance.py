@@ -12,7 +12,8 @@ from teadata.tapr_attendance import ARCHIVE_EDITION_BY_YEAR, CHRONIC_ARCHIVE_EDI
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("family", choices=("sof", "statewide-sof-final", "chronic", "tapr", "district-rate",
-                                           "current-tprs", "campus-distinction", "audit-campus-tprs"))
+                                           "current-tprs", "campus-distinction", "audit-campus-tprs",
+                                           "resume-campus-tprs"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
@@ -21,7 +22,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
-    parser.add_argument("--journal", type=Path, help="Read the retained campus attendance queue without contacting TEA.")
+    parser.add_argument("--journal", type=Path, help="Retained campus attendance journal")
+    parser.add_argument("--cohort", help="Choose unattempted (default), transport_hold or benchmark_hold")
+    parser.add_argument("--limit", type=int, help="Campus work budget, 1 to 50 (default 1)")
+    parser.add_argument("--acquire", action="store_true", help="Resume one planned batch after access is restored")
+    parser.add_argument("--expected-plan-sha256", help="Require this exact offline plan when acquiring")
     coverage = parser.add_mutually_exclusive_group()
     coverage.add_argument("--expand-tapr-coverage", action="store_true",
                           help="Select the six additional reviewed TAPR edition and geography combinations.")
@@ -38,10 +43,20 @@ def main(argv: list[str] | None = None) -> int:
     from teadata.provenance import ProvenanceStore
 
     store = ProvenanceStore(args.store)
-    if args.family == "audit-campus-tprs" and args.journal is None:
-        parser.error("audit-campus-tprs requires --journal")
-    if args.journal is not None and args.family != "audit-campus-tprs":
-        parser.error("--journal applies only to audit-campus-tprs")
+    if args.family in {"audit-campus-tprs", "resume-campus-tprs"}:
+        if args.journal is None:
+            parser.error("Campus attendance requires --journal")
+        if any(args.output.resolve().is_relative_to(path.resolve()) for path in (args.journal, args.store)):
+            parser.error("Keep campus results outside the source journal and direct store")
+    elif args.journal is not None:
+        parser.error("--journal applies only to campus TPRS attendance")
+    if args.family == "resume-campus-tprs":
+        if args.acquire != (args.expected_plan_sha256 is not None):
+            parser.error("Use --acquire and --expected-plan-sha256 together, or omit both for an offline plan")
+        if args.output.exists() or args.output.is_symlink():
+            parser.error("Use a new output file for each attendance plan or run")
+    elif args.acquire or any(v is not None for v in (args.cohort, args.limit, args.expected_plan_sha256)):
+        parser.error("Campus recovery options apply only to resume-campus-tprs")
     if args.family == "tapr":
         if args.witness_store is None or any(value is not None for value in (
             args.dictionary, args.dictionary_origin, args.intake, args.intake_sha256,
@@ -80,11 +95,24 @@ def main(argv: list[str] | None = None) -> int:
             from teadata.campus_attendance_audit import audit_campus_attendance
             from teadata.scripts.acquire_tprs_campuses import _save
 
-            if any(args.output.resolve().is_relative_to(path.resolve()) for path in (args.journal, args.store)):
-                parser.error("Keep the campus audit output outside the source journal and direct store")
             audit = audit_campus_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
                                             journal=args.journal)
             result = {"audit_sha256": _save(args.output, audit), "summary": audit["summary"]}
+        elif args.family == "resume-campus-tprs":
+            from teadata.scripts.acquire_tprs_campuses import _save
+            from teadata.scripts.resume_campus_attendance import resume_campus_attendance
+
+            run = resume_campus_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
+                                           journal=args.journal, cohort="unattempted" if args.cohort is None else args.cohort,
+                                           limit=1 if args.limit is None else args.limit,
+                                           expected_plan=args.expected_plan_sha256)
+            batch = run.get("batch", {})
+            result = {"output_sha256": _save(args.output, run), "plan_sha256": run["plan_sha256"],
+                      "planned": len(run["plan"]["request"]), "recoverable": len(run["plan"]["recover"]),
+                      "review": run["plan"]["review"], "unusable_reference": len(run["plan"]["unusable_reference"]),
+                      "requested": batch.get("requested", 0), "stop": batch.get("stop")}
+            print(json.dumps(result, sort_keys=True))
+            return 1 if result["stop"] else 0
         elif args.family == "current-tprs":
             from teadata.current_tprs_attendance import materialize_current_attendance
 
