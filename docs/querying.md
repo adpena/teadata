@@ -503,6 +503,42 @@ bound full period, such as `2021-2022`. Pairing makes no determination about
 historical entity continuity or whether changes in the measure are
 comparable. Inspect both source definitions before calculating change.
 
+### Compare October enrollment across campuses
+
+For profile preparation, use the PEIMS October count at **both** endpoints.
+The older TAPR field used by the archived campus percentage represents
+membership. Do not use that percentage to describe October enrollment.
+
+```python
+from teadata.campus_enrollment import project
+
+comparison = project(release)  # once per pinned release, outside web requests
+pair = comparison.lookup("072801101")
+print(comparison.window.label, pair.start, pair.end)
+result = comparison.evaluate("072801101", reviews.get("072801101"))
+print(result.percent, result.hold.reasons())
+```
+
+Here `release` is a DataRelease with annual campus PEIMS programs and
+`reviews` maps nine-digit IDs to independently prepared `Review` records.
+For another period, pass a `Window` of two school year ends as the second
+argument to `project`. The default takes dates only from the two profile
+editions. The query pairs enrollment counts and checks the intervening
+campus rosters. Lookups reuse this in-memory index.
+
+The review binds the campus, release manifest, build, window, independent
+TAPR enrollment control, directory decision, grade disposition and digest
+of the retained evidence. Verify that evidence separately. A digest alone
+does not establish continuity. Show any grade change note beside the result.
+Missing evidence, ambiguous histories, masked counts, zero baselines and
+conflicting endpoints withhold the percentage. An observed zero end count
+is valid. Values are percentage changes rounded once to tenths, ties to even.
+
+Retain `comparison.lineage` once per projection with both PEIMS editions
+and their source receipts. Export each endpoint's source record, status
+and observed count alongside the campus identifier. Interpret a change as
+a comparison of reported counts, without attributing it to a cause.
+
 ## Select an entity's published source fields
 
 Public districts and campuses in a release-bound engine expose qualified
