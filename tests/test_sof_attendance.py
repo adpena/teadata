@@ -90,6 +90,18 @@ def test_sof_generated_source_contract_has_closed_dictionary_and_reference_bindi
     assert references["dictionary_origin"].reviewed_sha256 == grid["dictionary_origin_sha256"]
 
 
+def _line_one_sheet(sheet, records):
+    field = sheet + "_ada_tot_refined"
+    numbers, runs, values = zip(*records, strict=True)
+    return pa.table({
+        "district_number": numbers, "sof_run_id": runs,
+        field: pa.array(values, type=pa.decimal128(24, 15)),
+        "financial_raw_" + field: [str(v) if v is not None else None for v in values],
+        "financial_column_" + field: [7] * len(records),
+        "financial_source_row": list(range(2, len(records) + 2)),
+    })
+
+
 @pytest.mark.parametrize("year,run,lpe,dpe,second,residuals", [
     (2026, "47660", "4975024.377000000105458", "4977513.953000000102693", "NF", ("302.742", "302.630")),
     (2027, "47665", "4902349.344000000115340", "4902349.344000000115340", "DPE", ("0.000", "0.000")),
@@ -109,7 +121,7 @@ def test_same_run_line_one_controls(year, run, lpe, dpe, second, residuals):
     for sheet, total in (("inputs_lpe", lpe), ("inputs_dpe", dpe)):
         part = Decimal("0.0004")
         values = [None, Decimal(0), part, part, Decimal(total) - 2 * part]
-        tables[sheet] = pa.table({sheet + "_ada_tot_refined": pa.array(values, type=pa.decimal128(24, 15))})
+        tables[sheet] = _line_one_sheet(sheet, [(f"{i:06d}", run, value) for i, value in enumerate(values)])
     with localcontext() as ctx:
         ctx.prec = 4
         result = _line_one_check(revision, tables)
@@ -118,6 +130,10 @@ def test_same_run_line_one_controls(year, run, lpe, dpe, second, residuals):
     else:
         assert "status" not in result
     control = result["line_1_reconciliation"]
+    if year == 2026:
+        assert control["single_recipient_matches"] == []
+    else:
+        assert "single_recipient_matches" not in control
     assert control["matches_at_display_precision"] is (year == 2027)
     assert control["run"] == run and control["school_year_ending"] == year
     for sheet, basis, total, difference in zip(("inputs_lpe", "inputs_dpe"), ("LPE", second),
@@ -126,6 +142,57 @@ def test_same_run_line_one_controls(year, run, lpe, dpe, second, residuals):
         assert row["missing"] == row["zero"] == 1
         assert row["statewide_basis"] == basis and row["recipient_sum"] == total
         assert row["difference_at_display_precision"] == difference
+
+
+def test_latest_direct_statewide_is_separate_from_recipient_replay(tmp_path, monkeypatch):
+    from teadata import sof_attendance as sof
+
+    tx = sof.latest_statewide_line_one(2026)
+    assert (tx.run, tx.stage, tx.second_basis, tx.lpe_raw, tx.second_raw) == (
+        "47680", "Near Final", "NF", "4,974,721.635", "4,977,211.323")
+    assert "run=47680&" in tx.source and tx.school_year_ending == 2026
+    assert tx.last_update == "DEC 17, 2026"
+    future = sof.latest_statewide_line_one(2027)
+    assert (future.run, future.stage, future.second_basis, future.lpe_raw, future.second_raw) == (
+        "47665", "Preliminary", "DPE", "4,902,349.344", "4,902,349.344")
+    with pytest.raises(ValueError, match="school year ending 2025"):
+        sof.latest_statewide_line_one(2025)
+    monkeypatch.setattr(sof, "files", lambda _: tmp_path)
+    with pytest.raises(FileNotFoundError):
+        sof.latest_statewide_line_one(2026)
+    folder = tmp_path / "reference_cases"
+    folder.mkdir()
+    (folder / "sof-statewide-47680.json").write_text("{}")
+    with pytest.raises(ContractError, match="47680"):
+        sof.latest_statewide_line_one(2026)
+
+
+def test_residual_requires_both_columns_and_never_clears_hold(monkeypatch):
+    from teadata import sof_attendance as sof
+
+    monkeypatch.setattr(sof, "latest_statewide_line_one", lambda _: pytest.fail("replay used a moving selector"))
+    # Omitting either small row would round to the printed LPE. Subtracting
+    # separately rounded rows would instead miss both possible explanations.
+    a, b, c = "015910", "015911", "220814"
+    lpe = [(a, "1", Decimal("0.0004")), (b, "2", Decimal("0.0004")), (c, "3", Decimal("4974721.635"))]
+    dpe = [(c, "3", Decimal("4977211.323")), (b, "2", None), (a, "1", Decimal(0))]
+
+    def check(rows):
+        result = sof._line_one_check(sof.SOFAttendanceRevision.FY2026_NEAR_FINAL_47660, {
+            "inputs_lpe": _line_one_sheet("inputs_lpe", lpe), "inputs_dpe": _line_one_sheet("inputs_dpe", rows),
+        })
+        assert result["status"] == "HOLD_SOF_RECONCILIATION"
+        comparison = result["line_1_reconciliation"]
+        assert comparison["run"] == "47660"
+        return comparison["single_recipient_matches"]
+
+    assert check(dpe) == [{"district_number": a, "row_run": "1", "inputs_lpe": {"cell": "G2", "raw": "0.0004"},
+                           "inputs_dpe": {"cell": "G4", "raw": "0"}}]
+    dpe[1] = (b, "2", Decimal(0))
+    assert [row["district_number"] for row in check(dpe)] == [a, b]
+    for invalid in ((b, "1", None), (a, "1", None), ("015912", "2", None)):
+        with pytest.raises(ContractError, match="district numbers and row runs"):
+            check([dpe[0], invalid, dpe[2]])
 
 
 def test_sof_candidate_rejects_different_report_even_with_identical_totals():

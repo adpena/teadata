@@ -1,0 +1,29 @@
+{
+  "source": "https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47680&charters=N&format=html",
+  "observed_utc": "2026-12-29T22:47:28.326Z",
+  "heading": [
+    "  - generic: 2025 - 2026",
+    "  - text: Statewide Summary of Finances",
+    "- generic: \"Last Update: DEC 17, 2026\"",
+    "- text: \"Payment Cycle:\"",
+    "- strong: Near Final",
+    "- text: \"Run ID:\"",
+    "- strong: \"47680\"",
+    "- generic: Funding Elements",
+    "- generic: Students",
+    "- generic: LPE",
+    "- generic: NF",
+    "- table:",
+    "  - rowgroup:"
+  ],
+  "line_1": [
+    "    - row \"1. Refined Average Daily Attendance (ADA) 4,974,721.635 4,977,211.323\":",
+    "      - gridcell \"1.\"",
+    "      - gridcell \"Refined Average Daily Attendance (ADA)\":",
+    "        - generic: Refined Average Daily Attendance (ADA)",
+    "      - gridcell \"4,974,721.635\"",
+    "      - gridcell \"4,977,211.323\""
+  ],
+  "run": "47680",
+  "capture": "Rendered publisher report"
+}

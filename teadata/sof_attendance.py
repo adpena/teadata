@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from enum import StrEnum
@@ -178,21 +179,85 @@ def read_sof_attendance(
     return result
 
 
+@dataclass(frozen=True, slots=True)
+class StatewideLineOne:
+    """Direct Texas refined ADA, with both published column labels and tokens."""
+
+    school_year_ending: int
+    run: str
+    stage: str
+    last_update: str
+    source: str
+    observed_utc: str
+    lpe_raw: str
+    second_basis: str
+    second_raw: str
+
+
+def _statewide_line_one(report: dict, year: int, run: str, stage: str, update: str, second: str) -> StatewideLineOne:
+    from .native_statewide_refined_ada import statewide_line_one_tokens
+
+    lpe, other = statewide_line_one_tokens(report, run=run, year=year, update=update, status=stage, second=second)
+    return StatewideLineOne(year, run, stage, update, report["source"], report["observed_utc"], lpe, second, other)
+
+
+def _workbook_control(revision: SOFAttendanceRevision) -> StatewideLineOne:
+    grid = definition(revision)
+    _, update, second = _CONTROL_GRIDS[revision]
+    return _statewide_line_one(grid["statewide_line_1"], grid["year"], revision.value,
+                               grid["publisher_release_status"], update, second)
+
+
+def latest_statewide_line_one(year: int) -> StatewideLineOne:
+    """Latest retained direct Texas control for an open funding year, independent of recipient publication."""
+    if year == 2027:
+        return _workbook_control(SOFAttendanceRevision.FY2027_PRELIMINARY_47665)
+    if year == 2026:
+        raw = files("teadata").joinpath("reference_cases/sof-statewide-47680.json").read_bytes()
+        if sha256(raw).hexdigest() != "5b0a0d748fbf3fbb01fda7e311b073a0b183f023c2b8e8669f4bed18b580ac93":
+            raise ContractError("Statewide SOF Line 1 control differs for run 47680")
+        return _statewide_line_one(json.loads(raw), year, "47680", "Near Final", "DEC 17, 2026", "NF")
+    raise ValueError(f"No open statewide SOF control for school year ending {year}. Choose 2026 or 2027.")
+
+
+def _single_recipient_matches(tables: dict[str, pa.Table], comparisons: dict) -> list[dict]:
+    """Diagnostic only. Would removing the same observed row from both sums reproduce the printed totals?"""
+    roster = None
+    matches: dict[str, dict] = {}
+    for sheet, comparison in comparisons.items():
+        table = tables[sheet]
+        numbers = table["district_number"].to_pylist()
+        runs = dict(zip(numbers, table["sof_run_id"].to_pylist(), strict=True))
+        if len(runs) != len(numbers) or (roster is not None and roster != runs):
+            raise ContractError("SOF reconciliation requires unique matching district numbers and row runs")
+        roster = runs
+        field = sheet + "_ada_tot_refined"
+        values = table[field]
+        total = Decimal(comparison["recipient_sum"])
+        target = Decimal(comparison["statewide_raw"].replace(",", ""))
+        if len(values) - values.null_count < 2:
+            continue
+        for i, value in enumerate(values.to_pylist()):
+            if value is None or (total - value).quantize(Decimal("0.001")) != target:
+                continue
+            number = numbers[i]
+            entry = matches.setdefault(number, {"district_number": number, "row_run": runs[number]})
+            col = get_column_letter(table["financial_column_" + field][i].as_py())
+            entry[sheet] = {"cell": f"{col}{table['financial_source_row'][i].as_py()}",
+                            "raw": table["financial_raw_" + field][i].as_py()}
+    return [row for _, row in sorted(matches.items()) if comparisons.keys() <= row.keys()]
+
+
 def _line_one_check(revision: SOFAttendanceRevision, tables: dict[str, pa.Table]) -> dict[str, Any]:
     """Compare only the matching report, without synthesizing a statewide observation."""
     if revision not in _CONTROL_GRIDS:
         return {}
-    from .native_statewide_refined_ada import statewide_line_one_tokens
-
-    grid = definition(revision)
-    report = grid["statewide_line_1"]
-    _, update, second = _CONTROL_GRIDS[revision]
-    tokens = statewide_line_one_tokens(report, run=revision.value, year=grid["year"], update=update,
-                                       status=grid["publisher_release_status"], second=second)
+    report = _workbook_control(revision)
     comparisons = {}
     differs = False
     with localcontext(Context(prec=38, rounding=ROUND_HALF_UP)):
-        for sheet, basis, raw in zip(("inputs_lpe", "inputs_dpe"), ("LPE", second), tokens, strict=True):
+        for sheet, basis, raw in (("inputs_lpe", "LPE", report.lpe_raw),
+                                  ("inputs_dpe", report.second_basis, report.second_raw)):
             values = tables[sheet][sheet + "_ada_tot_refined"]
             total = pc.call_function("sum", [values]).as_py()
             if not isinstance(total, Decimal):
@@ -205,14 +270,16 @@ def _line_one_check(revision: SOFAttendanceRevision, tables: dict[str, pa.Table]
                 "recipient_sum": str(total), "statewide_basis": basis,
                 "statewide_raw": raw, "difference_at_display_precision": str(difference),
             }
-    result: dict[str, Any] = {"line_1_reconciliation": {
-        "run": revision.value, "school_year_ending": grid["year"], "stage": grid["publisher_release_status"],
-        "source": report["source"], "last_update": update, "observed_utc": report["observed_utc"],
+        matches = _single_recipient_matches(tables, comparisons) if differs else []
+    control: dict[str, Any] = {
+        "run": report.run, "school_year_ending": report.school_year_ending, "stage": report.stage,
+        "source": report.source, "last_update": report.last_update, "observed_utc": report.observed_utc,
         "comparison": comparisons, "matches_at_display_precision": not differs,
-    }}
+    }
     if differs:
-        result["status"] = "HOLD_SOF_RECONCILIATION"
-    return result
+        control["single_recipient_matches"] = matches
+        return {"status": "HOLD_SOF_RECONCILIATION", "line_1_reconciliation": control}
+    return {"line_1_reconciliation": control}
 
 
 def _original_dictionary(store: ProvenanceStore, grid: dict[str, Any], origin: dict[str, Any]) -> str:

@@ -391,6 +391,29 @@ Both gaps match the two Line 1 amounts for [Texas School of the Arts, 220814](ht
 in row run 47478. This observation cannot establish TEA’s statewide inclusion
 rule. Keep the row and both source labels. Do not net out the difference.
 
+To check the latest retained reports for an open funding year, select
+the ending year separately for Texas and for recipients. Both lookups
+work offline. They identify source evidence, including workbooks on hold.
+
+```python
+from teadata.sof_attendance import SOFAttendanceRevision, latest_statewide_line_one
+
+texas = latest_statewide_line_one(2026)
+print(texas.run, texas.stage, texas.second_basis, texas.second_raw)
+# 47680 Near Final NF 4,977,211.323
+print(SOFAttendanceRevision.latest(2026).value)  # 47660
+```
+
+Preparation and verification always compare against the workbook's own
+run. On a mismatch, inspect `line_1_reconciliation.single_recipient_matches`.
+Each entry identifies a recipient whose omission **would** reproduce both
+printed totals, with each worksheet's cell and original token. The check
+requires both values to be observed, includes reported zeroes and rounds
+only after subtracting the full precision value. An empty list means no
+single observed pair explains both differences. Even a unique match leaves
+the hold in place. The difference is in ADA equivalents and establishes
+neither a settlement amount in dollars nor its cause.
+
 Both new input layouts contain 271 columns. The 2025–26 variable listing
 omits the five new special education service group columns and eight tier
 columns found in the 2026–27 listing. This reader selects only
@@ -815,3 +838,18 @@ year services and flexible school day credit recovery. A scheduled update
 cannot identify the cause of a specific revision. Keep the funding year,
 run and settlement stage with each SOF amount.
 This process alone cannot establish a correction to a TPRS rate.
+
+**Which payment is being reconciled?**
+
+- **State aid.** The [settle-up guide, page 2](https://tea.texas.gov/about-tea/state-funding/state-funding-manuals/settle-up-one-pager.pdf#page=2)
+  describes additional aid and recoveries for both districts and charter
+  schools. TEA can recover an overpayment from the following fiscal year's
+  payments. Keep that cash date separate from the school year that earned
+  the aid. For charter funding, see the [October 2026 overview, page 2](https://tea.texas.gov/about-tea/state-funding/state-funding-manuals/charter-fsp-funding-one-pager.pdf#page=2)
+  for the statewide tax rate assumption used in Tier Two.
+- **Recapture.** The [2025–26 procedures, pages 19–20](https://tea.texas.gov/data-reports/financial-reports/school-finance-reports-and-data/2025-2026-options-and-procedures-for-local-revenue-in-excess-of-entitlement-pass-0.pdf#page=19)
+  describe a separate Cost of Recapture Report. For that school year, TEA
+  describes the usual near-final report in September 2026 and a final
+  report in April 2027 incorporating audited collections. How a district
+  settles depends on its option. Neither date identifies a new attendance
+  measurement year.
