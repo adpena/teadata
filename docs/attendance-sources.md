@@ -704,3 +704,56 @@ retained reports. It checks source coordinates and raw tokens alongside
 values, including reported zeroes, suppression and not applicable markers.
 This scope excludes campuses. Checking this native manifest alone does
 not establish inclusion in a normal release or activation in the Explorer.
+
+### Compare the same annual rate across editions
+
+For a new comparison, prefer the latest **annual** observation for the
+same entity, measure, population and school year. Preserve each edition
+when reproducing a citation. A later report can repeat an earlier year
+with a different value. This comparison flags that difference without
+changing a release or treating either value as a proven error.
+
+On December 29, the [2026–27 chronic absence report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2027&id=S&lev=S&prgopt=reports%2Ftapr%2Fchron_abs.sas)
+showed **16.6%** for Texas in 2025–26. The [2025–26 combined report](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2026&id=S&lev=S&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+showed **17.1%** for that same year. [Annual attendance](https://rptsvr1.tea.texas.gov/cgi/sas/broker?_service=marykay&_program=perfrept.perfmast.sas&_debug=0&ccyy=2027&id=S&lev=S&prgopt=reports%2Ftapr%2Fattendgrad.sas)
+remained 94.1%. Both standalone reports mark the **2026–27 annual** row
+unavailable (`***`). The 12.8% chronic absence and 95.7% attendance figures
+cover only the first six weeks of 2026–27.
+
+Use retained HTML bytes and the corresponding original TEA request URLs.
+The audit supports Texas (`state`, `S`) and six-digit districts. Supply the
+standalone attendance report for `measure="attendance"`.
+
+```python
+from teadata.attendance_chronic import compare_annual_reports
+
+cells = compare_annual_reports(
+    combined_html, standalone_html, scope="district", identifier="015910",
+    measure="chronic_absence", earlier_url=combined_url, latest_url=standalone_url,
+)
+for cell in cells:
+    if cell.changed:
+        print(cell.field, cell.measurement_year, cell.latest.raw, cell.earlier.raw)
+```
+
+Each reading preserves the edition, URL, content hash, cell coordinates,
+raw token, decimal percentage and disclosure status. A later masked or
+unavailable observation stays empty. The field names identify library
+populations. The [TAPR dictionaries](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
+document a different measurement year. Neither those codes nor the
+[TPRS glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
+establish why the annual rates differ. Confirm the standalone definition,
+denominator, reporting coverage and revision before release admission.
+
+### Attendance revisions and funding settle-up
+
+TEA's [six-week submission schedule](https://tea.texas.gov/taa-letters/house-bill-2-implementation-six-week-attendance-reporting)
+allows attendance revisions in the summer collection. For 2025–26 it lists
+June 18 and July 16, 2026 for submission and resubmission, with incorporation
+by September 10 at near-final settle-up. These are scheduled milestones.
+The [Office of School Finance guide](https://tea.texas.gov/about-tea/state-funding/state-funding-manuals/settle-up-one-pager.pdf)
+explains how TEA reconciles estimated payments with earned aid. Near-final
+calculations use updated attendance, property values and tax estimates.
+Final calculations incorporate audited tax collections and other changes.
+Keep the funding year, run and settlement stage with each SOF amount.
+This process alone cannot establish a correction to a TPRS rate.

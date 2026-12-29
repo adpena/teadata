@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 from hashlib import sha256
@@ -14,7 +15,7 @@ import platform
 import re
 import sys
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import parse_qs, urlsplit
 
 import pyarrow as pa
@@ -102,6 +103,11 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
         grid = definition(edition)
     elif grid.get("source_edition") != edition or edition not in {"2025", "2026"}:
         raise ContractError("Attendance grid differs from the report edition")
+    rows = _report_rows(raw, scope, identifier, url, edition, "attendgrad")
+    return _read_rates(rows, scope, identifier, edition, grid, district_region, district_benchmarks, campus_benchmarks)
+
+
+def _report_rows(raw: bytes, scope: str, identifier: str, url: str, edition: str, program: str) -> list[list[str]]:
     patterns = {"state": "S", "region": r"(?:0[1-9]|1[0-9]|20)", "district": r"[0-9]{6}", "campus": r"[0-9]{9}"}
     if scope not in patterns or re.fullmatch(patterns[scope], identifier) is None:
         raise ContractError("Attendance requires a literal publisher geography identifier")
@@ -109,7 +115,7 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
     query = parse_qs(locator.query, keep_blank_values=True)
     expected = {"_service": ["marykay"], "_program": ["perfrept.perfmast.sas"],
                 "ccyy": [edition], "id": [identifier], "lev": [_SCOPES[scope]],
-                "prgopt": ["reports/tapr/attendgrad.sas"]}
+                "prgopt": [f"reports/tapr/{program}.sas"]}
     if scope == "campus" and edition == "2026" and "dds_report" in query:
         expected["dds_report"] = ["D3"]
     if (locator.scheme != "https" or locator.netloc != "rptsvr1.tea.texas.gov" or locator.path != "/cgi/sas/broker"
@@ -117,7 +123,13 @@ def _read_attendance_report(raw: bytes, *, scope: str, identifier: str, url: str
             or len(query.get("_debug", ())) > 1
             or set(query) - set(expected) - {"_debug"} or len(raw) > 2 * 1024**2):
         raise ContractError("Attendance report request has a different publisher, scope, identifier or source edition")
-    rows = _Rows(raw.decode("latin-1")).rows
+    return _Rows(raw.decode("latin-1")).rows
+
+
+def _read_rates(rows: list[list[str]], scope: str, identifier: str, edition: str, grid: dict[str, Any],
+                district_region: str | None = None,
+                district_benchmarks: Mapping[tuple[int, str], tuple[str, str]] | None = None,
+                campus_benchmarks: dict[tuple[int, str], tuple[str, str]] | None = None) -> dict[int, dict[str, Any]]:
     ending = int(edition)
     period_label = f"{ending - 1}-{ending % 100:02d}"
     campus_exclusion = f"This campus was not considered for Accountability for school year {period_label}."
@@ -209,6 +221,108 @@ def _current_attendance_identity(label: str, scope: str, identifier: str) -> boo
         return match is not None and int(match[1]) == int(identifier)
     identity = re.match(r".*?\(([0-9]{6,9})\)\s+-\s+", label)
     return identity is not None and identity[1] == identifier
+
+
+@dataclass(frozen=True, slots=True)
+class AnnualReading:
+    """One annual TPRS cell, with one-based HTML table coordinates."""
+
+    edition: str
+    url: str
+    sha256: str
+    row: int
+    column: int
+    raw: str
+    value: Decimal | None
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnnualComparison:
+    """Latest annual reading for investigation, never a release selection."""
+
+    scope: str
+    identifier: str
+    measurement_year: int
+    field: str
+    latest: AnnualReading
+    earlier: AnnualReading
+
+    @property
+    def changed(self) -> bool:
+        return self.latest.raw != self.earlier.raw
+
+
+def _annual_comparison_row(rows: list[list[str]], previous: list[list[str]], grid: dict[str, Any],
+                           scope: str, title: str) -> list[str]:
+    """Check the standalone report, including the repeated benchmarks and partial-year sections."""
+    legend = {**_CURRENT_LEGEND, "***": "Indicates that this data is not yet available."}
+    local = grid["local_column"][scope]
+    blocks = [(4, grid["population_headers"])]
+    if title == "Chronic Absenteeism":
+        blocks.extend([(11, ["At Risk", "Not At Risk", "Accel InstrParticipant", "Not Accel InstrParticipant"]),
+                       (19, ["KG", *map(str, range(1, 13))])])
+    if (len(rows) != blocks[-1][0] + 12
+            or rows[:4] != [_REPORT_HEADING, [f"2026-27 {title}"], previous[2], [*_REPORT_NAVIGATION, "2026-27"]]
+            or rows[-5:] != [[key, label] for key, label in legend.items()] + [_REPORT_FOOTER]
+            or (len(blocks) > 1 and rows[18] != ["", "Grade"])):
+        raise ContractError("Standalone attendance report differs in subject, edition, identity, layout or disclosures")
+    prefix = previous[4][:local + 1]
+    for start, headers in blocks:
+        header = prefix + headers
+        if (rows[start] != header or rows[start + 1] != [f"{title} (Annual Rate)"]
+                or rows[start + 4] != [f"{title} (First, 6-Week Reporting Period)"]):
+            raise ContractError("Standalone attendance report has different geography, population or period headers")
+        for offset, year in ((2, "2026-27"), (3, "2025-26"), (5, "2026-27"), (6, "2025-26")):
+            row = rows[start + offset]
+            if (len(row) != len(header) or row[0] != year
+                    or row[1:local + 1] != rows[4 + offset][1:local + 1]):
+                raise ContractError("Standalone attendance report has inconsistent periods or repeated benchmarks")
+            for token in row[1:]:
+                if offset == 2 and token != "***":
+                    raise ContractError("New 2026–27 annual observations need separate review")
+                _percent(token, grid)
+    return rows[7]
+
+
+def compare_annual_reports(earlier: bytes, latest: bytes, *, scope: Literal["state", "district"],
+                           identifier: str, measure: Literal["attendance", "chronic_absence"],
+                           earlier_url: str, latest_url: str) -> tuple[AnnualComparison, ...]:
+    """Prefer the 2027 report's 2025–26 annual row for audit, even when a newer cell is unavailable.
+
+    Accept only the original combined report and the matching standalone report.
+    Keep both readings. Neither a disagreement nor a match authorizes publication.
+    """
+    if scope not in {"state", "district"} or measure not in {"attendance", "chronic_absence"}:
+        raise ContractError("Annual comparison requires Texas or a district and attendance or chronic absence")
+    grid = definition("2026")
+    previous = _report_rows(earlier, scope, identifier, earlier_url, "2026", "attendgrad")
+    rates = _read_rates(previous, scope, identifier, "2026", grid)[2026]
+    if (previous[0] != _REPORT_HEADING or previous[3] not in (_REPORT_NAVIGATION, [*_REPORT_NAVIGATION, "2026-27"])
+            or previous[4][:2] != ["", "State"] or previous[5] != ["Attendance Rate"]
+            or previous[8] != ["Chronic Absenteeism"] or previous[11] != ["Annual Dropout Rate (Gr 7-8)"]
+            or any(len(row) == 2 or row[:1] == ["2025-26"] for row in previous[12:-4])
+            or previous[-4:] != [[key, label] for key, label in _CURRENT_LEGEND.items()] + [_REPORT_FOOTER]):
+        raise ContractError("Combined attendance report has a different annual layout")
+    for index in (6, 7, 9, 10):
+        for token in previous[index][1:grid["local_column"][scope]]:
+            _percent(token, grid)
+    title, program = (("Attendance", "attendgrad") if measure == "attendance"
+                      else ("Chronic Absenteeism", "chron_abs"))
+    rows = _report_rows(latest, scope, identifier, latest_url, "2027", program)
+    grid["tokens"]["***"] = "not_available"
+    annual = _annual_comparison_row(rows, previous, grid, scope, title)
+    before_hash, after_hash = sha256(earlier).hexdigest(), sha256(latest).hexdigest()
+    result = []
+    for column, population in enumerate(grid["populations"], grid["local_column"][scope]):
+        field = f"{measure}_{population}_percent"
+        value, status = _percent(annual[column], grid)
+        after = AnnualReading("2027", latest_url, after_hash, 8, column + 1, annual[column], value, status)
+        before = AnnualReading("2026", earlier_url, before_hash, rates["attendance_row_" + field],
+                               rates["attendance_column_" + field], rates["attendance_raw_" + field],
+                               rates[field], rates["attendance_status_" + field])
+        result.append(AnnualComparison(scope, identifier, 2026, field, after, before))
+    return tuple(result)
 
 
 def read_attendance_intake(store: ProvenanceStore, document: dict[str, Any]) -> dict[tuple[str, int], pa.Table]:

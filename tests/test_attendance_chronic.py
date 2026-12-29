@@ -10,7 +10,7 @@ from hashlib import sha256
 
 import pytest
 
-from teadata.attendance_chronic import AttendanceReportUnavailable, read_attendance_report
+from teadata.attendance_chronic import AttendanceReportUnavailable, compare_annual_reports, read_attendance_report
 from teadata.manifest import ContractError
 from teadata.tapr_attendance import _parse_chronic, chronic_archive_scopes
 
@@ -172,6 +172,106 @@ def test_district_notice_survives_the_december_navigation_update_only():
     with pytest.raises(ContractError, match="exclusion layout"):
         read_attendance_report(previous, scope="district", identifier="111801",
                                url=url.replace("ccyy=2026", "ccyy=2025"), edition="2025")
+
+
+def _annual_pair(district=True, chronic=True):
+    # Published all-student examples. Other populations are synthetic disclosure controls.
+    subject = "NORTH EAST ISD (015910) - BEXAR COUNTY" if district else "State"
+    prefix = ["", "State", "Region 20", "District"] if district else ["", "State"]
+    navigation = [f"{year}-{year - 1999}" for year in range(2018, 2027)]
+    header = _HEADERS[4:] + ["G/T"]
+    heading = ["", "Texas Education Agency", ""]
+    footer = ["", "TEA | Analytics, Assessment, and Reporting | Performance Reporting", ""]
+    legend = [[token, *row] for token, row in zip(("-", "*", "?"), _ROWS[7:10], strict=True)]
+
+    def row(year, tokens, width=11):
+        return [year, *(tokens if district else tokens[:1]), *(["*", "?", "-", "0.0%"] * 4)[:width]]
+
+    attendance = ["94.1%", "93.3%", "93.8%"]
+    old = [heading, ["2025-26 Attendance, Graduation, and Dropout Rates"], [subject], navigation,
+           prefix + header, ["Attendance Rate"], row("2025-26", attendance), row("2024-25", attendance),
+           ["Chronic Absenteeism"], row("2025-26", ["17.1%", "21.0%", "18.5%"]),
+           row("2024-25", ["18.0%", "21.8%", "17.7%"]), ["Annual Dropout Rate (Gr 7-8)"], *legend, footer]
+    name = "Chronic Absenteeism" if chronic else "Attendance"
+    new = [heading, [f"2026-27 {name}"], [subject], navigation]
+    for labels in ([header, ["At Risk", "Not At Risk", "Accel InstrParticipant", "Not Accel InstrParticipant"],
+                    ["KG", *map(str, range(1, 13))]] if chronic else [header]):
+        if labels[0] == "KG":
+            new.append(["", "Grade"])
+        new.extend([prefix + labels, [f"{name} (Annual Rate)"], ["2026-27"] + ["***"] * (len(prefix + labels) - 1),
+                    row("2025-26", ["16.6%", "20.5%", "18.3%"] if chronic else attendance, len(labels)),
+                    [f"{name} (First, 6-Week Reporting Period)"], row("2026-27", ["12.8%", "12.2%", "*"], len(labels)),
+                    row("2025-26", ["12.5%", "17.9%", "-"], len(labels))])
+    new.extend([*legend, ["***", "Indicates that this data is not yet available."], footer])
+    url = _URL.replace("2025", "2026").replace("227901002&lev=C", "015910&lev=D" if district else "S&lev=S")
+    return old, new, dict(scope="district" if district else "state", identifier="015910" if district else "S",
+                          measure="chronic_absence" if chronic else "attendance", earlier_url=url,
+                          latest_url=url.replace("2026", "2027").replace("attendgrad", "chron_abs" if chronic else "attendgrad"))
+
+
+@pytest.mark.parametrize(("district", "chronic", "before", "after"), [
+    (True, True, "18.5%", "18.3%"), (False, True, "17.1%", "16.6%"),
+    (True, False, "93.8%", "93.8%"), (False, False, "94.1%", "94.1%"),
+])
+def test_latest_annual_row_is_distinct_from_the_report_and_both_partial_years(district, chronic, before, after):
+    old, new, args = _annual_pair(district, chronic)
+    comparisons = compare_annual_reports(_report(old), _report(new), **args)
+    assert len(comparisons) == 12
+    first = comparisons[0]
+    assert first.measurement_year == 2026 and first.field == args["measure"] + "_all_students_percent"
+    assert first.identifier == args["identifier"] and first.scope == args["scope"]
+    assert first.changed is chronic and first.latest.value == Decimal(after[:-1])
+    assert (first.earlier.raw, first.latest.raw) == (before, after)
+    for cell, source, edition, number in ((first.latest, new, "2027", 8), (first.earlier, old, "2026", 10 if chronic else 7)):
+        assert (cell.edition, cell.row, cell.column) == (edition, number, 4 if district else 2)
+        assert cell.sha256 == sha256(_report(source)).hexdigest()
+        assert cell.raw == source[cell.row - 1][cell.column - 1]
+    with pytest.raises(ContractError, match="reviewed TPRS report edition"):
+        read_attendance_report(_report(new), scope=args["scope"], identifier=args["identifier"],
+                               url=args["latest_url"], edition="2027")
+
+
+@pytest.mark.parametrize(("token", "status"), [
+    ("*", "suppressed"), ("?", "invalid"), ("-", "not_applicable"), ("***", "not_available"),
+])
+def test_newer_disclosure_cannot_resurrect_an_earlier_value(token, status):
+    old, new, args = _annual_pair()
+    for index in (7, 14, 22):
+        new[index][3] = token
+    item = compare_annual_reports(_report(old), _report(new), **args)[0]
+    assert item.changed and item.earlier.value == Decimal("18.5")
+    assert (item.latest.raw, item.latest.status, item.latest.value) == (token, status, None)
+
+
+@pytest.mark.parametrize(("index", "column", "replacement"), [
+    (1, 0, "2026-27 Attendance"), (2, 0, "EAST CENTRAL ISD (015911) - BEXAR COUNTY"),
+    (4, 2, "Region 19"), (5, 0, "Chronic Absenteeism (First, 6-Week Reporting Period)"),
+    (6, 3, "15.4%"), (7, 0, "2026-27"), (7, 4, "100.1%"), (10, 4, "**"),
+    (14, 1, "17.1%"), (18, 1, "Age"), (22, 3, "18.4%"), (24, 2, "-"), (29, 1, "Masked"),
+])
+def test_annual_comparison_refuses_period_identity_benchmark_and_legend_drift(index, column, replacement):
+    old, new, args = _annual_pair()
+    new[index][column] = replacement
+    with pytest.raises(ContractError):
+        compare_annual_reports(_report(old), _report(new), **args)
+
+
+def test_annual_comparison_refuses_unbound_edition_program_and_duplicate_period():
+    old, new, args = _annual_pair()
+    for url in (args["earlier_url"], args["latest_url"].replace("chron_abs", "attendgrad"),
+                args["latest_url"].replace("015910", "015911")):
+        with pytest.raises(ContractError):
+            compare_annual_reports(_report(old), _report(new), **{**args, "latest_url": url})
+    for position, extra in ((11, ["2025-26", "42.2%", *old[9][2:]]), (-4, ["**", "Different disclosure"]),
+                            (-1, ["**", "Different disclosure"])):
+        altered = old[:position] + [extra] + old[position:]
+        with pytest.raises(ContractError):
+            compare_annual_reports(_report(altered), _report(new), **args)
+    for source, position in ((old, 7), (new, 8)):
+        source.insert(position, source[position - 1])
+        with pytest.raises(ContractError):
+            compare_annual_reports(_report(old), _report(new), **args)
+        source.pop(position)
 
 
 def _campus_rows_2026():
