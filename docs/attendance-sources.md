@@ -396,6 +396,20 @@ omits the five new special education service group columns and eight tier
 columns found in the 2026–27 listing. This reader selects only
 `ADA_TOT_REFINED` for Line 1 in each input sheet.
 
+**Which estimate?** TEA’s [finance timeline, page 1](https://tea.texas.gov/about-tea/state-funding/foundation-school-program/fsp-hot-topics/state-funding-data-elements-sources-and-timelines-feb2026.pdf#page=1)
+calls LPE the Legislative Payment Estimate and DPE the District Planning
+Estimate. LPE underlies scheduled payments. DPE reflects updated information
+for planning. Both can change within one funding year. Preliminary, Near
+Final and Final describe the stage of the report. See [how TEA reconciles
+payments with earnings](#attendance-revisions-and-funding-settle-up).
+
+The Variable Listing in both dictionaries above identifies refined ADA on
+row 9. Row 88 describes an internal output code, `CALC_FORM_CD`, and
+reverses “payment” and “planning” in the two expansions. Preserve that
+description verbatim when exporting the dictionary. Use the worksheet and
+the published Line 1 column to identify the estimate. Earlier teadata
+titles also used “District Payment Estimate”. Keep those citations intact.
+
 ### Historical release controls
 
 The earlier December input projections use the same field names and retain one

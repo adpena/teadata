@@ -30,6 +30,11 @@ def test_frozen_admissions_preserve_held_sources_and_correct_units():
         assert fields[name]["admission"] == "held" and fields[name]["unit"] is None
     assert fields["inputs_dpe_ada_tot_refined"]["admission"] == "already_live"
     assert fields["outputs_dpe_ch41_flag"]["unit"] == "text"
+    # Retain the dictionary's original expansions even where TEA's finance guidance differs.
+    for table in ("outputs_dpe", "mo_asahe_dpe"):
+        assert fields[f"{table}_calc_form_cd"]["publisher_description"].endswith(
+            "District Payment Estimates (DPE) or Legislative Planning Estimates (LPE)"
+        )
 
 
 def test_exact_original_precision_negative_zero_and_absent_cells():
@@ -158,6 +163,7 @@ def test_source_projection_and_native_roundtrip_keep_runs_codes_missing_and_prov
     for artifact in release.catalog.to_dict()["artifacts"]:
         key = release.catalog.artifact_ref(artifact).edition
         metadata = release.catalog.metadata(sof_dpe.DATASET, edition=key)
+        assert metadata.title == "2025–26 SOF District Planning Estimate (DPE)"
         assert metadata.source_qualifiers is not None
         assert metadata.source_qualifiers.publication_run_id == "47422"
         assert metadata.source_qualifiers.row_run_column == "sof_run_id"

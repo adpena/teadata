@@ -301,7 +301,7 @@ def _configuration(store: ProvenanceStore, stage: Path) -> tuple[bytes, str]:
         "", DatasetMetadata(title="Selected SOF DPE native fields and original publisher headers")))
     references.append({"reference_id": "schema", "role": "schema", "path": schema.name, "status": "available",
         "reviewed_sha256": sha256(schema.read_bytes()).hexdigest(), "provenance_ids": [receipt]})
-    metadata = {"title": "2025–26 SOF District Payment Estimate: reviewed quantities as published", "version": grid["edition"],
+    metadata = {"title": "2025–26 SOF District Planning Estimate (DPE)", "version": grid["edition"],
         "publisher": "Texas Education Agency", "period": {"kind": "unknown"}, "identifiers": ["district_number"],
         "source_url": store.read_record(grid["source_receipts"]["state_funding_index"])["requested_url"],
         "download_url": original["requested_url"],

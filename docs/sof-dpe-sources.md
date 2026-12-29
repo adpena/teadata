@@ -1,4 +1,4 @@
-# Summary of Finances District Payment Estimate
+# Summary of Finances District Planning Estimate (DPE)
 
 This source family preserves selected TEA funding quantities as published. It
 does not calculate entitlement, revenue, receipts, expenditures or funding
