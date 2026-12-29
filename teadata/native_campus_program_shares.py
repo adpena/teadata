@@ -224,16 +224,17 @@ def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[di
 
 def _replay(release: DataRelease, projection: _StudProjection, retained: ProvenanceStore) -> None:
     view = release.table(projection.key)
-    _check_stud_table(view.to_arrow(), projection.table, "campus enrollment")
+    _check_stud_table(view.to_arrow(), projection.table, f"{projection.key.scope} enrollment")
     headers = view.header_records()
     expected = {f["field"]: f for f in projection.fields}
     _require(len(headers) == len(expected) and all(expected[h["field"]].items() <= h.items() for h in headers),
-             "Campus enrollment definition or header mismatch")
+             "STUD enrollment definition or header mismatch")
     output = io.BytesIO()
     view.to_csv(output, restore_original_headers=True)
     output.seek(0)
     exported = csv.reader(io.TextIOWrapper(output, encoding="utf-8-sig", newline=""), strict=True)
-    with retained.verify_artifact(projection.digest).open(encoding="utf-8-sig", newline="") as stream:
+    encoding = "utf-8-sig" if projection.key.scope == "campus" else "cp1252"
+    with retained.verify_artifact(projection.digest).open(encoding=encoding, newline="") as stream:
         raw = csv.reader(stream, strict=True)
         if projection.selection.header_record == 2:
             next(raw)
@@ -241,7 +242,7 @@ def _replay(release: DataRelease, projection: _StudProjection, retained: Provena
         positions = [header.index(h["code"]) for h in headers]
         _require(positions == sorted(positions) and next(exported) == [header[i] for i in positions]
                  and all(next(exported, None) == [row[i] for i in positions] for row in raw)
-                 and next(exported, None) is None, "Campus enrollment CSV replay failed")
+                 and next(exported, None) is None, "STUD enrollment CSV replay failed")
 
 
 def prepare_campus_program_shares(*, sources: Sequence[ProvenanceStore], output: Path,

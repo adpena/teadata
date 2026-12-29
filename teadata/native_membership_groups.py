@@ -127,7 +127,7 @@ def export_columns(release: DataRelease, artifact: ArtifactRef, headers: list[di
     return {field: "tapr_raw_" + field for field in expected}
 
 
-def _dictionary(store: ProvenanceStore, key: EditionKey, item: dict) -> dict[str, dict]:
+def _stud_dictionary(store: ProvenanceStore, key: EditionKey, item: dict) -> tuple[str, Sequence[tuple[str, str | None, str | None]]]:
     from .tapr_dictionary import extract_tapr_dictionary
 
     record = store.read_record(item["dictionary"])
@@ -147,6 +147,12 @@ def _dictionary(store: ProvenanceStore, key: EditionKey, item: dict) -> dict[str
                  and "district-level element reference" in " ".join(re.sub(r"<[^>]*>", "", text).split()),
                  "Missing TEA state prefix instruction")
     scope = "district" if inherited else key.scope
+    return scope, entries
+
+
+def _dictionary(store: ProvenanceStore, key: EditionKey, item: dict) -> dict[str, dict]:
+    year = int(key.edition)
+    scope, entries = _stud_dictionary(store, key, item)
     fields = {}
     for name, suffix in _FIELDS.items():
         code = scope[0].upper() + "PET" + suffix

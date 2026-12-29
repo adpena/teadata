@@ -1049,6 +1049,7 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
         from .native_cte_workbooks import CTE_WORKBOOK_DATASETS, cte_workbook_export_contract
         from .native_early_tapr_membership import early_membership_export_columns
         from .native_campus_program_shares import export_columns as campus_enrollment_columns
+        from .native_stud_enrollment import export_columns as stud_enrollment_columns
         from .native_membership_groups import export_columns as membership_group_columns
         from .native_tapr_membership_history import is_historical_membership_projection, membership_export_contract
         from .peims_college_credit import DATASET as credit_dataset
@@ -1075,7 +1076,8 @@ def _plan_export(release: DataRelease, edition: EditionKey, *, restore_original_
             columns = tuple(raw[field] for field in publisher_columns)
             header_kinds = ("code",)
         elif ((raw := early_membership_export_columns(release, artifact, headers)) is not None
-              or (raw := campus_enrollment_columns(release, artifact, headers)) is not None):
+              or (raw := campus_enrollment_columns(release, artifact, headers)) is not None
+              or (raw := stud_enrollment_columns(release, artifact, headers)) is not None):
             headers = [row for row in headers if row["field"] in projected]
             publisher_columns = tuple(row["field"] for row in headers)
             columns = tuple(raw[field] for field in publisher_columns)

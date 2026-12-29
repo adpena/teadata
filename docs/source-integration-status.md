@@ -571,6 +571,60 @@ name or geometry historically accurate.
 | `districts` | SY ending 2026 | loaded |
 | `tefa` | SY ending 2027 | loaded |
 
+## Offline district and Texas enrollment review
+
+The [STUD reader](../teadata/native_stud_enrollment.py) stages 2019–20
+through 2025–26 district and statewide TAPR Student Information tables
+from retained TEA downloads. This is a private source check. The packaged
+0.0.223 release has no such attachment. See the
+[TEA bulk downloads](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
+for the reports and annual definitions.
+
+Use a provenance store with all fourteen original downloads, dictionaries
+and historical state instruction receipts. The input can be the retained
+`provenance` directory of a previous review. Choose a new output directory.
+
+```python
+from pathlib import Path
+
+from teadata.manifest import file_identity
+from teadata.native_stud_enrollment import prepare_stud_enrollment
+from teadata.provenance import ProvenanceStore
+from teadata.release import DataRelease
+
+path = prepare_stud_enrollment(
+    sources=[ProvenanceStore(Path("retained/provenance"))],
+    output=Path("stud-review"),
+)
+review = DataRelease(path, expected_sha256=file_identity(path)["sha256"], offline=True)
+trend = review.series(
+    "district_tapr_student_enrollment",
+    "enrollment_total_students_count",
+    "enrollment_special_education_count",
+    "enrollment_special_education_percent",
+    scope="district", ids=["015910"], years=range(2020, 2027),
+)
+trend.to_csv_bundle("north-east-enrollment.zip")
+trend.to_excel("north-east-enrollment.xlsx")
+trend.for_year(2026).to_csv("selected-tea-columns.csv", restore_original_headers=True)
+```
+
+The statewide series uses `state_tapr_student_enrollment`, scope `state` and
+no district filter. The 37 fields comprise one enrollment total and 18 group
+counts with their printed percentages. Preserve positive counts even when
+TEA prints zero percent. The original-header option restores selected
+publisher codes and raw tokens in source order. It requires the reviewed
+projection and source records. A prior experimental projection cannot
+acquire this capability by having the same CSV bytes.
+
+The source check replayed 8,439 district rows and seven statewide rows.
+Older statewide files retain SPNT codes even where TEA directs readers to
+the district dictionary. Keep PNT enrollment separate from PET membership.
+Cross-year comparability remains unassessed. Do not substitute these values
+for masked PEIMS counts. Reconcile foster care, Title I and Texhoma ISD
+before any combined comparison. Public inclusion requires a separate
+scientific review, normal release composition and downstream qualification.
+
 ## Limits and remaining integration work
 
 - The current Student counts and five composition percentages have measurement year 2025–26. Lagged or differently
