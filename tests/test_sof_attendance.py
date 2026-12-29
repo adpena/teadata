@@ -88,3 +88,80 @@ def test_sof_generated_source_contract_has_closed_dictionary_and_reference_bindi
     assert dictionary_record["source_metadata"]["source_url"] == "https://example.org/dictionary.xlsx"
     assert dictionary_record["parameters"]["origin_observation_receipt"] in closure
     assert references["dictionary_origin"].reviewed_sha256 == grid["dictionary_origin_sha256"]
+
+
+@pytest.mark.parametrize("year,run,lpe,dpe,second,residuals", [
+    (2026, "47660", "4975024.377000000105458", "4977513.953000000102693", "NF", ("302.742", "302.630")),
+    (2027, "47665", "4902349.344000000115340", "4902349.344000000115340", "DPE", ("0.000", "0.000")),
+])
+def test_same_run_line_one_controls(year, run, lpe, dpe, second, residuals):
+    from decimal import localcontext
+
+    from teadata.sof_attendance import SOFAttendanceRevision, _line_one_check, definition
+
+    revision = SOFAttendanceRevision.latest(year)
+    grid = definition(revision)
+    assert revision.value == grid["edition"] == grid["publication_run_id"] == run
+    assert grid["year"] == year and grid["max_columns"] == 271
+    assert grid["definitions"] == {"ADA_TOT_REFINED": "Refined Average Daily Attendance (ADA)"}
+    # Synthetic subtotals. Both sub-mill fractions would disappear if rounded row by row.
+    tables = {}
+    for sheet, total in (("inputs_lpe", lpe), ("inputs_dpe", dpe)):
+        part = Decimal("0.0004")
+        values = [None, Decimal(0), part, part, Decimal(total) - 2 * part]
+        tables[sheet] = pa.table({sheet + "_ada_tot_refined": pa.array(values, type=pa.decimal128(24, 15))})
+    with localcontext() as ctx:
+        ctx.prec = 4
+        result = _line_one_check(revision, tables)
+    if year == 2026:
+        assert result["status"] == "HOLD_SOF_RECONCILIATION"
+    else:
+        assert "status" not in result
+    control = result["line_1_reconciliation"]
+    assert control["matches_at_display_precision"] is (year == 2027)
+    assert control["run"] == run and control["school_year_ending"] == year
+    for sheet, basis, total, difference in zip(("inputs_lpe", "inputs_dpe"), ("LPE", second),
+                                                (lpe, dpe), residuals, strict=True):
+        row = control["comparison"][sheet]
+        assert row["missing"] == row["zero"] == 1
+        assert row["statewide_basis"] == basis and row["recipient_sum"] == total
+        assert row["difference_at_display_precision"] == difference
+
+
+def test_sof_candidate_rejects_different_report_even_with_identical_totals():
+    from teadata.native_statewide_refined_ada import statewide_line_one_tokens
+    from teadata.sof_attendance import SOFAttendanceRevision, definition
+
+    report = definition(SOFAttendanceRevision.latest(2026))["statewide_line_1"]
+    for change in ({"source": report["source"].replace("47660", "47680")}, {"run": "47680"},
+                   {"heading": [line.replace("generic: NF", "generic: DPE") for line in report["heading"]]},
+                   {"heading": [line.replace("2025 - 2026", "2026 - 2027") for line in report["heading"]]}):
+        with pytest.raises(ContractError, match="statewide SOF"):
+            statewide_line_one_tokens({**report, **change}, run="47660", year=2026, update="DEC 08, 2026",
+                                      status="Near Final", second="NF")
+
+
+def test_sof_refresh_explicit_selection_and_hold_exit(tmp_path, monkeypatch):
+    from teadata import sof_attendance as sof
+    from teadata.scripts.refresh_attendance import main
+
+    selected = []
+
+    def prepare(*args, revision, **kwargs):
+        selected.append(revision.value)
+        return {"status": "HOLD_SOF_RECONCILIATION" if revision.value == "47660" else "PREPARED_SOF_ATTENDANCE"}
+
+    monkeypatch.setattr(sof, "materialize_sof_attendance", prepare)
+    args = ["--store", str(tmp_path), "--output", str(tmp_path / "out"),
+            "--dictionary", "dict.xlsx", "--dictionary-origin", "origin.json"]
+    for options in ([], ["--sof-revision", "47422-december-2026"], ["--sof-revision", "47562"],
+                    ["--sof-latest-year", "2027"]):
+        assert main(["sof", *args, *options]) == 0
+    assert main(["sof", *args, "--sof-latest-year", "2026"]) == 1
+    for family, options in (("sof", ["--sof-revision", "47562"]), ("chronic", []), ("sof", ["--sof-latest-year", "2024"])):
+        with pytest.raises(SystemExit) as error:
+            main([family, *args, "--sof-latest-year", "2026", *options])
+        assert error.value.code == 2
+    assert selected == ["47422", "47422-december-2026", "47562", "47665", "47660"]
+    assert sof.definition()["edition"] == "47422"
+    assert sof._line_one_check(sof.SOFAttendanceRevision.FY2027_PRELIMINARY, {}) == {}

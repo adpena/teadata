@@ -143,33 +143,40 @@ def qualify_statewide_final_ada(release: DataRelease, store: ProvenanceStore) ->
     return result
 
 
+def statewide_line_one_tokens(report: dict, *, run: str, year: int, update: str,
+                              status: str, second: str) -> tuple[str, str]:
+    """Validate the rendered report identity and ordered Line 1 cells before comparison."""
+    _require(report["source"] == _SOURCE.format(run) and report["run"] == run
+             and report["capture"] == "Rendered publisher report"
+             and datetime.fromisoformat(report["observed_utc"]).utcoffset() is not None,
+             f"Unexpected statewide SOF report identity for run {run}.")
+    expected = [
+        f"  - generic: {year - 1} - {year}",
+        f'- generic: "Last Update: {update}"',
+        f"- strong: {status}",
+        f'- strong: "{run}"',
+        "- generic: LPE",
+        f"- generic: {second}",
+    ]
+    heading = report["heading"]
+    _require(all(heading.count(line) == 1 for line in expected)
+             and heading.index(expected[-2]) < heading.index(expected[-1])
+             and "  - text: Statewide Summary of Finances" in heading,
+             f"Unexpected statewide SOF headings for run {run}.")
+    tokens = [match[1] for line in report["line_1"]
+              if (match := re.fullmatch(r'      - gridcell "([0-9]{1,3}(?:,[0-9]{3})+\.[0-9]{3})"', line))]
+    _require(len(tokens) == 2
+             and report["line_1"][0] == f'    - row "1. {_ROW} {tokens[0]} {tokens[1]}":',
+             f"Unexpected statewide SOF Line 1 for run {run}.")
+    return tokens[0], tokens[1]
+
+
 def replay_statewide_refined_ada(paths: dict[str, Path]) -> tuple[Projection, ...]:
     result: list[Projection] = []
     for run, (year, update, status, second, comparison) in _RUNS.items():
         filename = f"statewide-sof-{run}.json"
         report = json.loads(paths[filename].read_bytes())
-        _require(report["source"] == _SOURCE.format(run) and report["run"] == run
-                 and report["capture"] == "Rendered publisher report"
-                 and datetime.fromisoformat(report["observed_utc"]).utcoffset() is not None,
-                 f"Unexpected statewide SOF report identity for run {run}.")
-        expected = [
-            f"  - generic: {year - 1} - {year}",
-            f'- generic: "Last Update: {update}"',
-            f"- strong: {status}",
-            f'- strong: "{run}"',
-            "- generic: LPE",
-            f"- generic: {second}",
-        ]
-        heading = report["heading"]
-        _require(all(heading.count(line) == 1 for line in expected)
-                 and heading.index(expected[-2]) < heading.index(expected[-1])
-                 and "  - text: Statewide Summary of Finances" in heading,
-                 f"Unexpected statewide SOF headings for run {run}.")
-        tokens = [match[1] for line in report["line_1"]
-                  if (match := re.fullmatch(r'      - gridcell "([0-9]{1,3}(?:,[0-9]{3})+\.[0-9]{3})"', line))]
-        _require(len(tokens) == 2
-                 and report["line_1"][0] == f'    - row "1. {_ROW} {tokens[0]} {tokens[1]}":',
-                 f"Unexpected statewide SOF Line 1 for run {run}.")
+        tokens = statewide_line_one_tokens(report, run=run, year=year, update=update, status=status, second=second)
         workbook = f"sof-workbook-{year}.xlsx"
         controls = read_sof_attendance(paths[workbook], revision=comparison) if comparison is not None else {}
         for basis, token in zip(("LPE", second), tokens, strict=True):

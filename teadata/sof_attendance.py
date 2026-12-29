@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from enum import StrEnum
 from hashlib import sha256
 from importlib.resources import files
@@ -19,6 +19,7 @@ from typing import Any
 from zipfile import ZipFile
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from openpyxl import load_workbook
 from openpyxl.utils.cell import get_column_letter
@@ -43,6 +44,29 @@ class SOFAttendanceRevision(StrEnum):
     NOVEMBER_2026 = "47422"
     DECEMBER_FY2026 = "47422-december-2026"
     FY2027_PRELIMINARY = "47562"
+    FY2026_NEAR_FINAL_47660 = "47660"
+    FY2027_PRELIMINARY_47665 = "47665"
+
+    @classmethod
+    def latest(cls, year: int) -> SOFAttendanceRevision:
+        """Select the latest retained recipient workbook by school year ending, even on hold."""
+        try:
+            return _LATEST[year]
+        except KeyError as exc:
+            raise ValueError(f"No SOF workbook for school year ending {year}. Choose {sorted(_LATEST)}.") from exc
+
+
+# Publisher runs need not track workbook revisions or statewide publication order.
+_LATEST = {2026: SOFAttendanceRevision.FY2026_NEAR_FINAL_47660,
+           2027: SOFAttendanceRevision.FY2027_PRELIMINARY_47665}
+# Pin each control independently of the moving latest selector. Historical replay
+# must keep its own dictionary and same-run report after the next update.
+_CONTROL_GRIDS = {
+    SOFAttendanceRevision.FY2026_NEAR_FINAL_47660: (
+        "8837339d9a974a1309232459fe68fed15f8acf8bde14e633ebffda75adf9feaa", "DEC 08, 2026", "NF"),
+    SOFAttendanceRevision.FY2027_PRELIMINARY_47665: (
+        "5920600b3ea3050b34343307ef960e069414c8ead944c74c3bb2a930960bde51", "DEC 10, 2026", "DPE"),
+}
 
 
 def _resource(revision: SOFAttendanceRevision) -> str:
@@ -50,7 +74,10 @@ def _resource(revision: SOFAttendanceRevision) -> str:
 
 
 def definition(revision: SOFAttendanceRevision = SOFAttendanceRevision.NOVEMBER_2026) -> dict[str, Any]:
-    return json.loads(files("teadata").joinpath(_resource(revision)).read_bytes())
+    raw = files("teadata").joinpath(_resource(revision)).read_bytes()
+    if revision in _CONTROL_GRIDS and sha256(raw).hexdigest() != _CONTROL_GRIDS[revision][0]:
+        raise ContractError("SOF Line 1 workbook and statewide control contract differs")
+    return json.loads(raw)
 
 
 def _period(grid: dict[str, Any]) -> DataPeriod:
@@ -151,6 +178,57 @@ def read_sof_attendance(
     return result
 
 
+def _line_one_check(revision: SOFAttendanceRevision, tables: dict[str, pa.Table]) -> dict[str, Any]:
+    """Compare only the matching report, without synthesizing a statewide observation."""
+    if revision not in _CONTROL_GRIDS:
+        return {}
+    from .native_statewide_refined_ada import statewide_line_one_tokens
+
+    grid = definition(revision)
+    report = grid["statewide_line_1"]
+    _, update, second = _CONTROL_GRIDS[revision]
+    tokens = statewide_line_one_tokens(report, run=revision.value, year=grid["year"], update=update,
+                                       status=grid["publisher_release_status"], second=second)
+    comparisons = {}
+    differs = False
+    with localcontext(Context(prec=38, rounding=ROUND_HALF_UP)):
+        for sheet, basis, raw in zip(("inputs_lpe", "inputs_dpe"), ("LPE", second), tokens, strict=True):
+            values = tables[sheet][sheet + "_ada_tot_refined"]
+            total = pc.call_function("sum", [values]).as_py()
+            if not isinstance(total, Decimal):
+                raise ContractError(f"Missing exact SOF Line 1 observations for {sheet}")
+            difference = total.quantize(Decimal("0.001")) - Decimal(raw.replace(",", ""))
+            differs |= difference != 0
+            comparisons[sheet] = {
+                "rows": len(values), "missing": values.null_count,
+                "zero": pc.call_function("sum", [pc.call_function("equal", [values, 0])]).as_py(),
+                "recipient_sum": str(total), "statewide_basis": basis,
+                "statewide_raw": raw, "difference_at_display_precision": str(difference),
+            }
+    result: dict[str, Any] = {"line_1_reconciliation": {
+        "run": revision.value, "school_year_ending": grid["year"], "stage": grid["publisher_release_status"],
+        "source": report["source"], "last_update": update, "observed_utc": report["observed_utc"],
+        "comparison": comparisons, "matches_at_display_precision": not differs,
+    }}
+    if differs:
+        result["status"] = "HOLD_SOF_RECONCILIATION"
+    return result
+
+
+def _original_dictionary(store: ProvenanceStore, grid: dict[str, Any], origin: dict[str, Any]) -> str:
+    receipt = grid["dictionary_receipt"]
+    record = store.verify_record_closure([receipt])[receipt]
+    if (receipt != origin["receipt"] or record["method"] != "download"
+            or record["source_metadata"]["version"] != grid["publication_run_id"]
+            or record["artifact"]["sha256"] != grid["dictionary_sha256"]
+            or record["artifact"]["size_bytes"] != origin["size_bytes"]
+            or record["requested_url"] != origin["url"] or record["resolved_url"] != origin["resolved_url"]
+            or record["downloaded_at"] != origin["retrieved_utc"]
+            or record["response_headers"]["last-modified"] != origin["last_modified"]):
+        raise ContractError("SOF dictionary download differs from the retained origin")
+    return receipt
+
+
 def _support(table: pa.Table, fields: list[str]) -> dict[str, Any]:
     return {"fields": {"district_number": {"raw": "financial_raw_district_number"}, **{
         field: {"raw": "financial_raw_" + field, "status": "financial_status_" + field,
@@ -199,15 +277,18 @@ def _configuration(store: ProvenanceStore, stage: Path, dictionary: Path, dictio
         references.append({"reference_id": "publisher_workbook" if identifier == grid["workbook_receipt"] else "publisher_index",
                            "role": "source_notes", "title": title, "status": "available", "url": record["requested_url"],
                            "reviewed_sha256": record["artifact"]["sha256"], "provenance_ids": [identifier]})
-    downloaded_at = datetime.fromisoformat(origin["retrieved_utc"]) if origin.get("retrieved_utc") else None
-    dictionary_id = store.record_acquisition(dictionary, ResolvedDataset("reference:sof_attendance_dictionary", "reference",
-        year, year, "", DatasetMetadata(title=f"Retained original run {run} dictionary", version=run,
-            source_url=origin["url"], notes="Local re-observation of exact retained bytes. The original download time "
-            "is unrecorded; the custody observation time is not substituted for it." if downloaded_at is None else None)),
-        downloaded_at=downloaded_at, requested_url=origin["url"] if downloaded_at else None,
-        resolved_url=origin["resolved_url"] if downloaded_at else None,
-        response_headers={"last-modified": origin["last_modified"]} if downloaded_at else None,
-        parameters={"origin_observation_receipt": origin_id})
+    if revision in _CONTROL_GRIDS:
+        dictionary_id = _original_dictionary(store, grid, origin)
+    else:
+        downloaded_at = datetime.fromisoformat(origin["retrieved_utc"]) if origin.get("retrieved_utc") else None
+        dictionary_id = store.record_acquisition(dictionary, ResolvedDataset("reference:sof_attendance_dictionary", "reference",
+            year, year, "", DatasetMetadata(title=f"Retained original run {run} dictionary", version=run,
+                source_url=origin["url"], notes="Local re-observation of exact retained bytes. The original download time "
+                "is unrecorded; the custody observation time is not substituted for it." if downloaded_at is None else None)),
+            downloaded_at=downloaded_at, requested_url=origin["url"] if downloaded_at else None,
+            resolved_url=origin["resolved_url"] if downloaded_at else None,
+            response_headers={"last-modified": origin["last_modified"]} if downloaded_at else None,
+            parameters={"origin_observation_receipt": origin_id})
     references.append({"reference_id": "dictionary", "role": "data_dictionary", "status": "available",
                        "title": f"Original run {run} data dictionary", "reviewed_sha256": grid["dictionary_sha256"],
                        "url": origin["url"],
@@ -290,6 +371,7 @@ def materialize_sof_attendance(
     grid = definition(revision)
     year = grid.get("year", 2026)
     tables = read_sof_attendance(store.verify_artifact(grid["workbook_sha256"]), revision=revision)
+    check = _line_one_check(revision, tables)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -336,7 +418,7 @@ def materialize_sof_attendance(
         release = DataRelease(manifest, offline=True)
         release.verify()
         result = {"status": "PREPARED_SOF_ATTENDANCE", "manifest_sha256": release.manifest_sha256,
-                  "build_id": release.build_id, "editions": editions}
+                  "build_id": release.build_id, "editions": editions, **check}
         (stage / "MATERIALIZATION.json").write_text(canonical_json(result) + "\n")
         _install_candidate(stage, output)
     return result
@@ -372,6 +454,16 @@ def qualify_sof_attendance(release: DataRelease, store: ProvenanceStore) -> dict
         references = {reference.reference_id: reference for reference in metadata.references}
         qualifiers = metadata.source_qualifiers
         embedded = json.loads(release.catalog.edition_metadata_bytes(key.identity))["provenance"]
+        if revision in _CONTROL_GRIDS:
+            origin = json.loads(store.verify_artifact(grid["dictionary_origin_sha256"]).read_bytes())
+            receipt = _original_dictionary(store, grid, origin)
+            custody = references["dictionary_origin"]
+            if (references["dictionary"].provenance_ids != (receipt,) or receipt not in records
+                    or references["dictionary"].url != origin["url"]
+                    or custody.reviewed_sha256 != grid["dictionary_origin_sha256"]
+                    or len(custody.provenance_ids) != 1
+                    or records[custody.provenance_ids[0]]["artifact"]["sha256"] != grid["dictionary_origin_sha256"]):
+                raise ContractError("SOF dictionary and origin lineage differs")
         if grid.get("line_1_mapping"):
             workbook = records[grid["workbook_receipt"]]
             downloads = release.catalog.source_downloads(DATASET, edition=key)
@@ -405,4 +497,5 @@ def qualify_sof_attendance(release: DataRelease, store: ProvenanceStore) -> dict
         if not physical.equals(expected[key.table]) or not public.equals(expected[key.table]):
             raise ContractError("SOF attendance public/native rows differ from literal publisher replay")
     return {"status": "PASS_REVIEWED_NATIVE", "manifest_sha256": release.manifest_sha256,
-            "build_id": release.build_id, "tables": len(refs), "rows": len(refs) * grid["rows_per_table"]}
+            "build_id": release.build_id, "tables": len(refs), "rows": len(refs) * grid["rows_per_table"],
+            **_line_one_check(revision, expected)}

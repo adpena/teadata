@@ -369,7 +369,36 @@ percentage. October enrollment and membership count students. Apply each
 measure to the question it answers. [TEA Summary of Finances](https://tea.texas.gov/about-tea/state-funding/foundation-school-program/summary-finances) ·
 [TPRS glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
 
-The December input projections use the same field names and retain one
+### Which funding revision to use
+
+For new analyses, use the latest qualified report for the **same school year,
+scope and estimate basis**. For reproduction, use the cited edition and file
+hash. Each workbook has a publication run. Each recipient also has a row run.
+Keep both, even when they differ. A newer statewide report cannot supply
+new district rows.
+
+The December 29, 2026 review found two newer [TEA workbooks](https://tea.texas.gov/about-tea/state-funding/state-funding).
+These are **private preparation options**. They do not change a released series.
+
+| School year | Recipient workbook and dictionary | Same-run statewide Line 1 check |
+| --- | --- | --- |
+| 2025–26 Near Final | [47660](https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data.xlsx) · [Dictionary](https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data-dictionary-runid-47660.xlsx) | **Hold.** Per sheet, 1,243 rows include seven blanks and 27 zeroes. The LPE sum exceeds [state LPE](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47660&charters=N&format=html) by 302.742. The DPE sum exceeds state NF by 302.630. |
+| 2026–27 Preliminary | [47665](https://tea.texas.gov/about-tea/state-funding/fy2026-2027-sof-data.xlsx) · [Dictionary](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/fy2026-2027-sof-data-dictionary-runid-47665.xlsx) | Both sums equal [state LPE and DPE](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47665&charters=N&format=html) at the displayed 4,902,349.344. Each sheet contains 1,229 rows, 24 zeroes and no blanks. |
+
+The later [statewide 47680](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47680&charters=N&format=html)
+also reports 4,974,721.635 LPE and 4,977,211.323 Near Final.
+Both gaps match the two Line 1 amounts for [Texas School of the Arts, 220814](https://tealprod.tea.state.tx.us/fsp/Reports/CrystalReportViewer.aspx?rpt=6&year=2026&run=47478&cdn=220814&charters=N&format=html)
+in row run 47478. This observation cannot establish TEA’s statewide inclusion
+rule. Keep the row and both source labels. Do not net out the difference.
+
+Both new input layouts contain 271 columns. The 2025–26 variable listing
+omits the five new special education service group columns and eight tier
+columns found in the 2026–27 listing. This reader selects only
+`ADA_TOT_REFINED` for Line 1 in each input sheet.
+
+### Historical release controls
+
+The earlier December input projections use the same field names and retain one
 worksheet per estimate basis. The 0.0.199 normal release includes the
 original November 2025–26 inputs and the 2026–27 inputs. The revised December
 2025–26 workbook remains separately staged under its own source identity.
@@ -454,9 +483,19 @@ uv run --extra scripts python -m teadata.scripts.refresh_attendance chronic \
   --intake-sha256 '<exact intake SHA-256>' --output /path/to/new-attendance-child
 ```
 
-Pass `--sof-revision 47562` or `--sof-revision 47422-december-2026` with its
-exact workbook, dictionary and origin receipts to prepare the matching
-input projection. Omitting the option selects the original November workbook.
+Add `--sof-latest-year 2026` or `--sof-latest-year 2027` to the SOF command
+to inspect the newest retained recipient workbook by school year ending.
+Supply the matching workbook, index and original dictionary download receipts
+in the store, plus the exact dictionary and origin file. This is offline
+selection. An unavailable or held edition never falls back to an older one.
+For these new editions, `MATERIALIZATION.json` records the same-run comparison
+after rounding the exact sum once to three decimals. A discrepancy preserves
+the private output, returns `HOLD_SOF_RECONCILIATION` and exits with code 1.
+Agreement alone does not authorize publication.
+
+For fixed replay use `--sof-revision` with `47422`, `47422-december-2026`,
+`47562`, `47660` or `47665` instead. Omitting both selectors preserves
+the original November workbook default.
 
 The normal enrichment build attaches exact, independently qualified child pins
 through `options.native_sources`. These two sources first appeared in the
@@ -755,5 +794,10 @@ The [Office of School Finance guide](https://tea.texas.gov/about-tea/state-fundi
 explains how TEA reconciles estimated payments with earned aid. Near-final
 calculations use updated attendance, property values and tax estimates.
 Final calculations incorporate audited tax collections and other changes.
-Keep the funding year, run and settlement stage with each SOF amount.
+TEA’s [SOF data element timeline, page 1](https://tea.texas.gov/about-tea/state-funding/foundation-school-program/fsp-hot-topics/state-funding-data-elements-sources-and-timelines-feb2026.pdf#page=1)
+distinguishes September summer attendance from October and November
+Additional Days School Year updates. Final ADA can also reflect extended
+year services and flexible school day credit recovery. A scheduled update
+cannot identify the cause of a specific revision. Keep the funding year,
+run and settlement stage with each SOF amount.
 This process alone cannot establish a correction to a TPRS rate.

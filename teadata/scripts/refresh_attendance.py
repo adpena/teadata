@@ -18,7 +18,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dictionary", type=Path)
     parser.add_argument("--dictionary-origin", type=Path)
-    parser.add_argument("--sof-revision", help="Select an exact reviewed SOF workbook revision.")
+    sof = parser.add_mutually_exclusive_group()
+    sof.add_argument("--sof-latest-year", type=int, help="Latest retained SOF recipient workbook by school year ending. May be on hold.")
+    sof.add_argument("--sof-revision", help="Select an exact reviewed SOF workbook revision.")
     parser.add_argument("--intake", type=Path)
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
@@ -47,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("Keep the audit outside the TAPR input directory")
         if args.output.exists() or args.output.is_symlink():
             parser.error("Use a new output file for the campus audit")
+    if args.sof_latest_year is not None and args.family != "sof":
+        parser.error("--sof-latest-year applies only to SOF")
     if args.sof_revision is not None and args.family != "sof":
         parser.error("--sof-revision applies only to SOF")
     from teadata.provenance import ProvenanceStore
@@ -90,9 +94,15 @@ def main(argv: list[str] | None = None) -> int:
         from teadata.sof_attendance import SOFAttendanceRevision, materialize_sof_attendance
 
         try:
-            revision = (SOFAttendanceRevision(args.sof_revision) if args.sof_revision is not None
-                        else SOFAttendanceRevision.NOVEMBER_2026)
-        except ValueError:
+            if args.sof_latest_year is not None:
+                revision = SOFAttendanceRevision.latest(args.sof_latest_year)
+            elif args.sof_revision is not None:
+                revision = SOFAttendanceRevision(args.sof_revision)
+            else:
+                revision = SOFAttendanceRevision.NOVEMBER_2026
+        except ValueError as error:
+            if args.sof_latest_year is not None:
+                parser.error(str(error))
             parser.error(f"Choose a reviewed SOF revision: {', '.join(SOFAttendanceRevision)}")
 
         result = materialize_sof_attendance(store, dictionary=args.dictionary, dictionary_origin=args.dictionary_origin,
@@ -143,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
             result = materialize_attendance_chronic(store, intake=args.intake, intake_sha256=args.intake_sha256,
                                                     output=args.output)
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return 1 if args.family == "sof" and result.get("status") == "HOLD_SOF_RECONCILIATION" else 0
 
 
 if __name__ == "__main__":
