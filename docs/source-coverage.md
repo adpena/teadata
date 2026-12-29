@@ -1183,6 +1183,38 @@ confirmed the complete “There is no data for this campus.” notice.
 The audit classifies that response as `publisher_notice` even when the
 original journal says `layout_hold`. It supplies no campus rates.
 
+### Compare campus rates across TEA publications
+
+Add `--tapr-input-root "$TAPR"` to the offline audit above and use a new
+output outside all input directories. Supply the directory containing
+`2026-C-DROP_ATT.csv`. Both reviewed readers must verify the entire file
+and match the 9,105 campus IDs. The 2026 TAPR edition reports **2024–25**
+rates. Its columns cannot fill the **2025–26** gap.
+
+For each readable report, `campus_controls` compares the 12 shared
+populations for each measure in 2024–25, grouped by benchmark result.
+`prior` records the TPRS/TAPR rate status pairs and TAPR numerator/denominator
+status pairs. A published rate can be compared when its operands are
+suppressed. Never recover a suppressed count from a rate. Each campus's
+`prior_campus_exceptions` identifies differing values or statuses by source
+coordinates and tokens. `current_statuses` counts the separate 2025–26
+disclosures. No local value is admitted by this audit.
+
+The December 29 offline replay used journal `54b3afca3936…` and TAPR
+`9a3aeb12572c…`. Of 9,105 campuses, 346 had publisher notices, 740 had
+transport holds and 4,304 had no attempt. The other 3,715 had readable
+reports. Each contributed 24 prior comparisons and 24 current statuses.
+
+| Report benchmarks | Campuses | Equal published rates | Different published rates | Both suppressed | TPRS dash and TAPR blank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Match | 1,071 | 18,581 | 0 | 3,888 | 3,235 |
+| Held | 2,644 | 45,582 | 0 | 9,061 | 8,813 |
+
+All 24,997 nonnumeric pairs remain incomplete. A TPRS dash means not
+applicable, while the TAPR blank remains missing. Agreement between two
+TEA publications for the earlier year cannot resolve a current revision
+conflict or establish that a campus is ready for publication.
+
 ### Resume a campus attendance batch
 
 Start offline. Use the same original journal, direct sources and separate

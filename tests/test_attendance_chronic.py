@@ -880,3 +880,111 @@ def test_interrupted_first_hold_requires_explicit_retry_and_prelaunch_failure_is
     assert recovery.resume_campus_attendance(store, **kwargs)["plan"]["request"] == ["015910002", "015910003"]
     kwargs["cohort"] = "benchmark_hold"
     assert recovery.resume_campus_attendance(store, **kwargs)["plan"]["request"] == [campus]
+
+
+def _campus_bulk(root, monkeypatch, campuses):
+    import csv
+    from dataclasses import replace
+
+    from teadata import tapr_attendance as tapr
+
+    root.mkdir()
+    request = tapr._reviewed_request(root, "campus", edition=2026)
+    mapping = request.mapping
+    with request.path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=[f["code"] for f in mapping["fields"]])
+        writer.writerow({f["code"]: f["label"] for f in mapping["fields"]})
+        writer.writeheader()
+        for campus in campuses:
+            writer.writerow({
+                "CAMPUS": campus, "DISTRICT": campus[:6], "CA0AT25N": "940", "CA0AT25D": "1000", "CA0AT25R": "94",
+                "CB0AT25N": "0", "CB0AT25D": "1000", "CB0AT25R": "0.0",
+                "CH0AT25N": "-1", "CH0AT25D": "-1", "CH0AT25R": "-1",
+                "CI0AT25N": "-1", "CI0AT25D": "-1", "CI0AT25R": "-1",
+                "CA0CA25N": "-3", "CA0CA25D": "-3", "CA0CA25R": "16.9",
+                "CT0CA25N": ".", "CT0CA25D": ".", "CT0CA25R": ".",
+            })
+    digest = sha256(request.path.read_bytes()).hexdigest()
+
+    def fixture(path, scope, *, edition):
+        assert (path, scope, edition) == (root, "campus", 2026)
+        return replace(request, mapping={**mapping, "input_sha256": digest,
+                                         "layout": {**mapping["layout"], "last_data_record": len(campuses) + 2}})
+
+    monkeypatch.setattr(tapr, "_reviewed_request", fixture)
+    return request.path, digest
+
+
+def test_campus_cross_publication_controls_are_year_specific_and_do_not_admit(tmp_path, monkeypatch):
+    import json
+
+    from teadata import campus_attendance_audit as audit
+    from teadata.scripts.refresh_attendance import main
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(tmp_path, monkeypatch)
+    campuses = ["015910001", "015910002", "015910003"]
+    root = tmp_path / "bulk"
+    source, digest = _campus_bulk(root, monkeypatch, campuses[::-1])
+    rows[6][3] = "?"
+    rows[7][4] = "0.0%"
+    rows[10][-1] = "-"
+    outcome(campuses[0], retain("C", campuses[0], rows))
+    rows[2] = ["OTHER CAMPUS (015910002) - TEST ISD"]
+    rows[9][1] = "17.1%"
+    rows[7][4] = "0.1%"
+    outcome(campuses[1], retain("C", campuses[1], rows))
+    outcome(campuses[2], None)
+    original = audit.audit_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent)
+    assert "campus_controls" not in original
+    output = tmp_path / "audit.json"
+    args = ["audit-campus-tprs", "--store", str(store.root), "--journal", str(intake.parent),
+            "--intake", str(intake), "--intake-sha256", pin, "--tapr-input-root", str(root), "--output"]
+    assert main([*args, str(output)]) == 0
+    result = json.loads(output.read_bytes())
+    controls = result.pop("campus_controls")
+    assert controls["tapr_input_sha256"] == digest
+    assert (controls["comparison_year"], controls["current_status_year"]) == (2025, 2026)
+    cohorts = controls["cohorts"]
+    assert set(cohorts) == {"benchmarks_match", "benchmark_hold"}
+    for cohort in cohorts.values():
+        assert cohort["campuses"] == 1 and sum(cohort["totals"].values()) == 24
+        assert len(cohort["prior"]) == len(cohort["current_statuses"]) == 24
+        assert sum(sum(counts.values()) for counts in cohort["current_statuses"].values()) == 24
+        assert cohort["current_statuses"]["attendance_all_students_percent"] == {"invalid": 1}
+        prior = cohort["prior"]
+        assert prior["attendance_all_students_percent"]["comparisons"] == {"equal": 1}
+        assert prior["chronic_absence_all_students_percent"]["comparisons"] == {"equal": 1}
+        assert prior["chronic_absence_all_students_percent"]["tapr_operand_statuses"] == {"suppressed/suppressed": 1}
+        assert prior["attendance_american_indian_percent"]["comparisons"] == {"incomplete": 1}
+        assert prior["chronic_absence_gifted_talented_percent"]["tprs_tapr_statuses"] == {"not_applicable/not_applicable": 1}
+        assert prior["attendance_hispanic_percent"]["comparisons"] == {"incomplete": 1}
+    assert cohorts["benchmark_hold"]["totals"] == {"equal": 3, "incomplete": 21}
+    assert cohorts["benchmarks_match"]["totals"] == {"equal": 2, "different": 1, "incomplete": 21}
+    first, second = [result["reports"][c].pop("prior_campus_exceptions") for c in campuses[:2]]
+    assert first["attendance_hispanic_percent"]["tapr"]["token"] == "-1"
+    assert first["attendance_hispanic_percent"]["tprs"]["token"] == "92.1%"
+    assert "attendance_african_american_percent" not in first
+    assert second["attendance_african_american_percent"] == {
+        "tprs": {"row": 8, "column": 5, "token": "0.1%", "status": "observed"},
+        "tapr": {"record": 4, "code": "CB0AT25R", "token": "0.0", "status": "observed",
+                 "operand_statuses": ["observed", "observed"]},
+    }
+    assert result == original
+    for bad in ([*args, str(output)], [*args, str(root / "out")], ["resume-campus-tprs", *args[1:], str(tmp_path / "out")]):
+        with pytest.raises(SystemExit):
+            main(bad)
+    source.write_bytes(source.read_bytes().replace(b"940", b"941").replace(b",94,", b",94.1,"))
+    with pytest.raises(ValueError, match="input differs from the reviewed header crosswalk"):
+        main([*args, str(tmp_path / "out")])
+    assert not (tmp_path / "out").exists()
+
+
+def test_campus_bulk_must_match_the_whole_roster(tmp_path, monkeypatch):
+    from teadata import campus_attendance_audit as audit
+
+    store, _, intake, pin, _, _ = _attendance_journal(tmp_path, monkeypatch)
+    root = tmp_path / "bulk"
+    _campus_bulk(root, monkeypatch, ["015910002", "015910001", "015911003"])
+    with pytest.raises(ContractError, match="roster"):
+        audit.audit_campus_attendance(store, intake=intake, intake_sha256=pin, journal=intake.parent,
+                                      tapr_input_root=root)

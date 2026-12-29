@@ -125,8 +125,97 @@ def _evidence(store: ProvenanceStore, intake: Path, intake_sha256: str, journal:
     return _Evidence(roster, campus_store, grid, reference)
 
 
+class _CampusControls:
+    """Check only the shared measurement year. Keep newer TPRS cells out of the comparison."""
+
+    def __init__(self, root: Path, evidence: _Evidence):
+        import pyarrow as pa
+
+        from . import tapr_attendance as tapr
+
+        request = tapr._reviewed_request(root, "campus", edition=2026)
+        self.digest = request.mapping["input_sha256"]
+        self.cohorts: dict[str, dict[str, Any]] = {}
+        self.fields: dict[str, tuple[str, str, str]] = {}
+        self.positions: dict[str, int] = {}
+        self.columns: dict[str, pa.ChunkedArray] = {}
+        for measure, definitions, batches in (
+            ("attendance", tapr._attendance_fields(request, scope="campus", measurement_year=2025),
+             tapr.attendance_batches(root, scope="campus", edition=2026, measurement_year=2025)),
+            ("chronic_absence", tapr._chronic_fields(request, scope="campus", year=2025),
+             tapr.chronic_absence_batches(root, scope="campus", year=2025)),
+        ):
+            names = ["campus_number", "attendance_source_record"]
+            by_population = {f["population"]: f for f in definitions if f["measure"] == "percent"}
+            for group in evidence.grid["populations"]:
+                rate = by_population[group]
+                field = f"{measure}_{group}_percent"
+                num, den, pct = (f["field"] for f in definitions if f["population"] == group)
+                if pct != field or rate["field"] != field:
+                    raise ContractError("Unexpected TAPR campus rate binding")
+                self.fields[field] = rate["code"], num, den
+                names.extend((field, "attendance_raw_" + field, "attendance_status_" + field,
+                              "attendance_status_" + num, "attendance_status_" + den))
+
+            # Both scans verify their full input at EOF. Only keep the overlapping columns.
+            parts = [batch.select(names) for batch in batches]
+            if not parts:
+                raise ContractError("Empty TAPR campus roster")
+            table = pa.Table.from_batches(parts)
+            positions = {key: row for row, key in enumerate(table["campus_number"].to_pylist())}
+            if len(positions) != table.num_rows or positions.keys() != evidence.roster:
+                raise ContractError("TAPR campus roster differs from the reviewed TPRS roster")
+            if self.positions and (positions != self.positions or not table["attendance_source_record"].equals(
+                    self.columns["attendance_source_record"])):
+                raise ContractError("TAPR measures have different source records")
+            self.positions = positions
+            self.columns.update({name: table[name] for name in names[1:]})
+        if len(self.fields) != 24:
+            raise ContractError("Expected twelve campus populations for each attendance measure")
+
+    def observe(self, campus: str, rows: dict[int, dict[str, Any]], item: dict[str, Any]) -> None:
+        status_key = item["status"]
+        if status_key not in self.cohorts:
+            self.cohorts[status_key] = {
+                "campuses": 0, "totals": Counter(),
+                "current_statuses": {field: Counter() for field in self.fields},
+                "prior": {field: {"comparisons": Counter(), "tprs_tapr_statuses": Counter(),
+                                   "tapr_operand_statuses": Counter()} for field in self.fields},
+            }
+        cohort = self.cohorts[status_key]
+        cohort["campuses"] += 1
+        prior, current = rows[2025], rows[2026]
+        i = self.positions[campus]
+        for field, (code, num, den) in self.fields.items():
+            status = "attendance_status_" + field
+            cohort["current_statuses"][field][current[status]] += 1
+            counts = cohort["prior"][field]
+            left, right = prior[status], self.columns[status][i].as_py()
+            operands = [self.columns["attendance_status_" + key][i].as_py() for key in (num, den)]
+            counts["tprs_tapr_statuses"][f"{left}/{right}"] += 1
+            counts["tapr_operand_statuses"]["/".join(operands)] += 1
+            result = "incomplete"
+            if left == right == "observed":
+                result = "equal" if prior[field] == self.columns[field][i].as_py() else "different"
+            counts["comparisons"][result] += 1
+            cohort["totals"][result] += 1
+            if result == "different" or left != right:
+                raw = "attendance_raw_" + field
+                item.setdefault("prior_campus_exceptions", {})[field] = {
+                    "tprs": {"row": prior["attendance_row_" + field], "column": prior["attendance_column_" + field],
+                             "status": left, "token": prior[raw]},
+                    "tapr": {"record": self.columns["attendance_source_record"][i].as_py(), "code": code,
+                             "status": right, "token": self.columns[raw][i].as_py(), "operand_statuses": operands},
+                }
+
+    def report(self) -> dict[str, Any]:
+        return {"tapr_input_sha256": self.digest, "edition": 2026, "comparison_year": 2025,
+                "current_status_year": 2026, "cohorts": self.cohorts}
+
+
 def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
-             local: Counter[str] | None = None, comparisons: Counter[str] | None = None) -> dict[str, Any]:
+             controls: _CampusControls | None = None, local: Counter[str] | None = None,
+             comparisons: Counter[str] | None = None) -> dict[str, Any]:
     campus_store, grid = evidence.campuses, evidence.grid
     texas = evidence.reference("S").tokens
     if receipt is None:
@@ -169,13 +258,16 @@ def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
             status = rows[year][f"attendance_status_{measure}_{group}_percent"]
             local[f"{year}/{measure}/{group}/{status}"] += 1
     item.update(status="benchmark_hold" if issues else "benchmarks_match", exceptions=issues)
+    if controls is not None:
+        controls.observe(campus, rows, item)
     return item
 
 
 def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha256: str,
-                            journal: Path) -> dict[str, Any]:
+                            journal: Path, tapr_input_root: Path | None = None) -> dict[str, Any]:
     """Compare each campus benchmark with the pinned direct reports, without admitting local rates."""
     evidence = _evidence(store, intake, intake_sha256, journal)
+    controls = _CampusControls(tapr_input_root, evidence) if tapr_input_root is not None else None
     outcomes, roster = journal / "outcomes", evidence.roster
     pin, selected = _journal(outcomes, roster)
     evidence.reference("S")
@@ -184,7 +276,7 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
     local: Counter[str] = Counter()
     comparisons: Counter[str] = Counter()
     for campus, receipt in selected.items():
-        reports[campus] = _inspect(evidence, campus, receipt, local=local, comparisons=comparisons)
+        reports[campus] = _inspect(evidence, campus, receipt, controls=controls, local=local, comparisons=comparisons)
     counts.update(report["status"] for report in reports.values())
     unattempted = sorted(roster - reports.keys())
     counts["unattempted"] = len(unattempted)
@@ -200,4 +292,5 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
         raise ContractError("Campus selection changed during the audit. Retry with a stable journal.")
     return {"schema_version": 1, "roster_sha256": _ROSTER, "journal_sha256": pin, "intake_sha256": intake_sha256,
             "summary": dict(counts), "local_statuses": dict(local), "comparisons": dict(comparisons),
-            "reports": reports, "unattempted": unattempted, "district_reference_issues": district_issues}
+            "reports": reports, "unattempted": unattempted, "district_reference_issues": district_issues,
+            **({"campus_controls": controls.report()} if controls is not None else {})}
