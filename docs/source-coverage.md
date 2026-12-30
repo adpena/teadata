@@ -1215,6 +1215,44 @@ applicable, while the TAPR blank remains missing. Agreement between two
 TEA publications for the earlier year cannot resolve a current revision
 conflict or establish that a campus is ready for publication.
 
+### Verify the local campus cells
+
+Add `--check-local-cells` to `audit-campus-tprs` with a fresh output path.
+It works with or without `--tapr-input-root`. The audit reads the retained
+publisher table a second way, using the table header and body instead of
+the normal reader’s flattened rows. It checks the printed year, section,
+geography, population, raw token, decimal value or disclosure state, and
+one-based source coordinates. A disagreement on a readable report stops
+the check. Notices, transport failures and unreadable layouts supply no
+local cells. Inspect the report summary for these separately.
+
+In `local_cell_checks`, the year is the **measurement year ending**.
+For each measure, `both_match` requires identical numeric tokens in both
+comparisons with the direct Texas and district reports. A token difference
+between numeric observations takes precedence over an unavailable
+comparison. Remaining cases without both
+comparisons are `incomplete`. Each checked report contributes 12 local
+cells per measure and year, including gifted and talented students.
+The existing report-level holds, acquisition plan and published rates
+stay unchanged.
+
+The December 29 replay checked 178,320 bindings in 3,715 reports on
+journal `54b3afca3936…`. Each row below accounts for 44,580 local cells.
+
+| School year and measure | Reports with both matches | Different | Incomplete | Numeric local cells | Suppressed | Not applicable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2024–25 attendance | 3,715 | 0 | 0 | 31,458 | 7,125 | 5,997 |
+| 2024–25 chronic absence | 3,715 | 0 | 0 | 32,705 | 5,824 | 6,051 |
+| 2025–26 attendance | 3,712 | 0 | 3 | 31,887 | 7,242 | 5,451 |
+| 2025–26 chronic absence | 1,071 | 2,644 | 0 | 33,014 | 5,893 | 5,673 |
+
+These are local cells across all readable reports, including those with
+different benchmarks. Only 9,528 of the numeric 2025–26 chronic absence
+cells came from reports matching both benchmarks. A successful binding
+check establishes that the reader reproduced the source. It cannot tell
+whether TEA revised a local rate or establish an independent second source
+for the same measurement year.
+
 ### Resume a campus attendance batch
 
 Start offline. Use the same original journal, direct sources and separate

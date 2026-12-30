@@ -558,7 +558,7 @@ def _attendance_journal(tmp_path, monkeypatch, *, district_controls=(), extra_ca
             controls["dds_report"] = "D3"
         url = _BROKER + "?" + urlencode(controls)
         path = tmp_path / f"{identifier}.html"
-        path.write_bytes(_report(rows))
+        path.write_bytes(rows if isinstance(rows, bytes) else _report(rows))
         source = ResolvedDataset(f"reference:tprs-campus-attendance:2026:{identifier}", "reference",
                                  2026, 2026, "", DatasetMetadata(title="Test", version="2026",
                                  notes=f"Campus roster SHA-256 {roster_pin}"))
@@ -595,6 +595,95 @@ def _attendance_journal(tmp_path, monkeypatch, *, district_controls=(), extra_ca
                                     "status": "layout_hold" if receipt else "transport_hold", "receipt": receipt}))
 
     return store, rows, intake, pin, retain, outcome
+
+
+def _printed_campus_report(rows):
+    # Preserve the reviewed SAS markup around the first two measures only.
+    header = "".join(f"<th>{label or '&nbsp;'}</th>" for label in rows[4]).replace("AfricanAmerican", "African<br/>American")
+    body = "".join(
+        '<tr><td colspan="15">' + row[0] + "</td></tr>" if len(row) == 1 else
+        "<tr>" + "".join("<td>" + cell + "</td>" for cell in row) + "</tr>" for row in rows[5:11]
+    )
+    table = f"<table><colgroup></colgroup><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table>"
+    return _report(rows[:4]) + table.encode("latin-1") + _report(rows[11:])
+
+
+def test_printed_cells_preserve_disclosures_and_separate_benchmarks(tmp_path, monkeypatch):
+    import json
+
+    from teadata.scripts.refresh_attendance import main
+
+    store, rows, intake, pin, retain, outcome = _attendance_journal(
+        tmp_path, monkeypatch, district_controls=[(7, "*"), (9, "-")])
+    rows[6][3:8] = ["0%", "0.0%", "*", "-", "?"]
+    outcome("015910001", retain("C", "015910001", _printed_campus_report(rows)))
+    outcome("015910002", None)
+    args = ["--store", str(store.root), "--journal", str(intake.parent), "--intake", str(intake),
+            "--intake-sha256", pin, "--output"]
+    original, checked = tmp_path / "original.json", tmp_path / "checked.json"
+    assert main(["audit-campus-tprs", *args, str(original)]) == 0
+    assert main(["audit-campus-tprs", *args, str(checked), "--check-local-cells"]) == 0
+    report = json.loads(checked.read_bytes())
+    checks = report.pop("local_cell_checks")
+    assert report == json.loads(original.read_bytes())
+    assert report["summary"] == {"unattempted": 1, "transport_hold": 1, "benchmark_hold": 1}
+    assert checks["2026/attendance"] == {"both_match": {
+        "reports": 1, "observed": 8, "suppressed": 2, "invalid": 1, "not_applicable": 1}}
+    assert set(checks["2025/attendance"]) == {"incomplete"}
+    assert set(checks["2026/chronic_absence"]) == {"different"}
+    assert set(checks["2025/chronic_absence"]) == {"both_match"}
+    for cohorts in checks.values():
+        bucket, = cohorts.values()
+        assert bucket.pop("reports") == 1 and sum(bucket.values()) == 12
+    with pytest.raises(SystemExit):
+        main(["resume-campus-tprs", *args, str(tmp_path / "plan"), "--check-local-cells"])
+
+
+@pytest.mark.parametrize("fault", ["integer", "value", "mask", "missing", "column", "row", "benchmark", "year",
+                                   "extra_row", "span", "uppercase_span", "split", "detached", "role", "duplicate"])
+def test_printed_cells_reject_binding_and_layout_drift(fault):
+    from teadata import campus_attendance_audit as audit
+
+    rows = _campus_rows_2026()
+    rows[6][3:6] = ["0%", "0%", "*"]
+    body = _printed_campus_report(rows)
+    grid, benchmarks = audit.definition("2026"), {}
+    values = audit._read_attendance_report(body, scope="campus", identifier="227901002", grid=grid,
+                                           edition="2026", campus_benchmarks=benchmarks,
+                                           url=_URL.replace("ccyy=2025", "ccyy=2026"))
+    local = values[2026]
+    if fault == "integer":
+        local["attendance_all_students_percent"] = 0
+    elif fault == "value":
+        values[2025]["chronic_absence_gifted_talented_percent"] = Decimal("8.6")
+    elif fault == "mask":
+        local["attendance_status_attendance_hispanic_percent"] = "not_applicable"
+    elif fault == "missing":
+        del local["attendance_hispanic_percent"]
+    elif fault == "column":
+        local["attendance_column_attendance_all_students_percent"] = 5
+    elif fault == "row":
+        local["attendance_row_attendance_all_students_percent"] = 8
+    elif fault == "benchmark":
+        benchmarks[2025, "attendance"] = ("*", "-")
+    elif fault == "year":
+        body = body.replace(b"<td>2025-26</td>", b"<td>2024-25</td>")
+    elif fault == "extra_row":
+        body = b"<tr></tr>" + body
+    elif fault == "span":
+        body = body.replace(b"<td>0%", b'<td rowspan="2">0%', 1)
+    elif fault == "uppercase_span":
+        body = body.replace(b"<td>0%", b'<td COLSPAN="2">0%', 1)
+    elif fault == "split":
+        body = body.replace(b"<td>94.1%", b"<td>9<br/>4.1%", 1)
+    elif fault == "detached":
+        body = body.replace(b"</thead>", b"</thead></table><table>")
+    elif fault == "role":
+        body = body.replace(b"<th>Campus", b"<th>District")
+    else:
+        body += body
+    with pytest.raises(ContractError, match="227901002"):
+        audit._check_local_cells(body, "227901002", grid, values, benchmarks)
 
 
 def test_offline_campus_benchmarks_do_not_certify_a_report_revision(tmp_path, monkeypatch):

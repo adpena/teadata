@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intake-sha256")
     parser.add_argument("--witness-store", type=Path)
     parser.add_argument("--journal", type=Path, help="Retained campus attendance journal")
+    parser.add_argument("--check-local-cells", action="store_true",
+                        help="Check campus values, disclosures and coordinates against both printed school years")
     parser.add_argument("--tapr-input-root", type=Path,
                         help="Compare retained 2024–25 campus rates using the directory containing 2026-C-DROP_ATT.csv")
     parser.add_argument("--cohort", help="Choose unattempted (default), transport_hold or benchmark_hold")
@@ -42,6 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     if (args.expand_tapr_coverage or args.tapr_archive_year is not None
             or args.tapr_chronic_year is not None) and args.family != "tapr":
         parser.error("TAPR coverage options apply only to TAPR")
+    if args.check_local_cells:
+        if args.family != "audit-campus-tprs":
+            parser.error("--check-local-cells applies only to audit-campus-tprs")
+        if args.output.exists() or args.output.is_symlink():
+            parser.error("Use a new output file for the campus audit")
     if args.tapr_input_root is not None:
         if args.family != "audit-campus-tprs":
             parser.error("--tapr-input-root applies only to audit-campus-tprs")
@@ -115,7 +122,8 @@ def main(argv: list[str] | None = None) -> int:
             from teadata.scripts.acquire_tprs_campuses import _save
 
             audit = audit_campus_attendance(store, intake=args.intake, intake_sha256=args.intake_sha256,
-                                            journal=args.journal, tapr_input_root=args.tapr_input_root)
+                                            journal=args.journal, tapr_input_root=args.tapr_input_root,
+                                            check_local_cells=args.check_local_cells)
             result = {"audit_sha256": _save(args.output, audit), "summary": audit["summary"]}
         elif args.family == "resume-campus-tprs":
             from teadata.scripts.acquire_tprs_campuses import _save

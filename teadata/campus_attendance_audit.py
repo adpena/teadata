@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from functools import cache
 from hashlib import sha256
 import json
@@ -213,9 +214,78 @@ class _CampusControls:
                 "current_status_year": 2026, "cohorts": self.cohorts}
 
 
+def _printed_grid(body: bytes, campus: str, grid: dict[str, Any]) -> list[list[str]]:
+    """Read only the printed TEA grid, independently of the flattened HTML reader."""
+    from xml.etree import ElementTree
+
+    preamble, start, rest = body.partition(b"<thead>")
+    # The reviewed SAS layout has three title rows and one navigation row.
+    # The first seven rows from the header end at the prior chronic rate.
+    parts = rest.split(b"</tr>", 7)
+    if (not start or b"<thead>" in rest or preamble.count(b"<tr>") != 4
+            or preamble.count(b"</tr>") != 4 or len(parts) != 8
+            or not preamble.rstrip().endswith(b"</colgroup>")):
+        raise ContractError(f"{campus}: unrecognized table boundary or preamble")
+    fragment = b"</tr>".join(parts[:7]) + b"</tr>"
+    try:
+        table = ElementTree.fromstring("<table><thead>" + fragment.replace(b"&nbsp;", b" ").decode("latin-1")
+                                       + "</tbody></table>")
+    except ElementTree.ParseError as error:
+        raise ContractError(f"{campus}: malformed printed attendance table") from error
+    if ([node.tag for node in table] != ["thead", "tbody"] or len(table[0]) != 1 or len(table[1]) != 6):
+        raise ContractError(f"{campus}: detached attendance table header or body")
+    printed: list[list[str]] = []
+    for number, row in enumerate([table[0][0], *table[1]], 5):
+        title = number in (6, 9)
+        if row.tag != "tr" or len(row) != (1 if title else 15):
+            raise ContractError(f"{campus}: unexpected printed row {number}")
+        for cell in row:
+            spans = [(k.lower(), v) for k, v in cell.items() if k.lower() in ("rowspan", "colspan")]
+            if (cell.tag != ("th" if number == 5 else "td")
+                    or spans != ([("colspan", "15")] if title else [])
+                    or any(number != 5 or child.tag != "br" or len(child) for child in cell)):
+                raise ContractError(f"{campus}: unexpected cell layout in printed row {number}")
+        printed.append([" ".join("".join(cell.itertext()).split()) for cell in row])
+    if (printed[0] != ["", "State", "District", "Campus", *grid["population_headers"]]
+            or printed[1] != ["Attendance Rate"] or printed[4] != ["Chronic Absenteeism"]):
+        raise ContractError(f"{campus}: printed campus columns or measures differ")
+    return printed
+
+
+def _check_local_cells(body: bytes, campus: str, grid: dict[str, Any], rows: dict[int, dict[str, Any]],
+                       benchmarks: dict[tuple[int, str], tuple[str, str]]) -> None:
+    """Challenge each binding against the source. No secondary observations are emitted."""
+    printed = _printed_grid(body, campus, grid)
+    if set(rows) != {2025, 2026} or len(benchmarks) != 4:
+        raise ContractError(f"{campus}: incomplete campus rate periods or benchmarks")
+    for year, offset in ((2026, 0), (2025, 1)):
+        row = rows[year]
+        if len(row) != 24 * 5:
+            raise ContractError(f"{campus}/{year}: incomplete campus rate fields")
+        for measure, number in (("attendance", 7 + offset), ("chronic_absence", 10 + offset)):
+            source = printed[number - 5]
+            if (source[0] != f"{year - 1}-{year % 100:02d}"
+                    or benchmarks.get((year, measure)) != (source[1], source[2])):
+                raise ContractError(f"{campus}/{year}/{measure}: printed period or benchmarks differ")
+            for col, group in enumerate(grid["populations"], 4):
+                field = f"{measure}_{group}_percent"
+                raw = source[col - 1]
+                status = grid["tokens"].get(raw, "observed")
+                value = row.get(field)
+                value_matches = value is None
+                if status == "observed":
+                    value_matches = isinstance(value, Decimal) and raw == f"{value}%"
+                if (not value_matches or field not in row or row.get("attendance_raw_" + field) != raw
+                        or row.get("attendance_status_" + field) != status
+                        or row.get("attendance_row_" + field) != number
+                        or row.get("attendance_column_" + field) != col):
+                    raise ContractError(f"{campus}/{year}/{field}: differs from printed row {number}, column {col}")
+
+
 def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
              controls: _CampusControls | None = None, local: Counter[str] | None = None,
-             comparisons: Counter[str] | None = None) -> dict[str, Any]:
+             comparisons: Counter[str] | None = None,
+             cell_checks: dict[str, dict[str, Counter[str]]] | None = None) -> dict[str, Any]:
     campus_store, grid = evidence.campuses, evidence.grid
     texas = evidence.reference("S").tokens
     if receipt is None:
@@ -241,22 +311,35 @@ def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
     except ContractError as error:
         item.update(status="layout_hold", reason=str(error))
         return item
+    if cell_checks is not None:
+        _check_local_cells(body, campus, grid, rows, benchmarks)
     district = evidence.reference(campus[:6]).tokens
     issues = {}
     for key, tokens in benchmarks.items():
         year, measure = key
+        result = "both_match"
         for scope, token, expected in (("state", tokens[0], texas[key]), ("district", tokens[1], district.get(key))):
             status = _compare(token, expected, grid)
             column = f"{year}/{measure}/{scope}"
             if comparisons is not None:
                 comparisons[f"{column}/{status}"] += 1
             if status != "equal":
+                if result != "different":
+                    result = "different" if status == "different" else "incomplete"
                 issues[column] = {"campus_report": token, "direct": expected, "status": status}
-        if local is None:
+        bucket = None
+        if cell_checks is not None:
+            pair = f"{year}/{measure}"
+            bucket = cell_checks.setdefault(pair, {}).setdefault(result, Counter())
+            bucket["reports"] += 1
+        if local is None and bucket is None:
             continue
         for group in grid["populations"]:
             status = rows[year][f"attendance_status_{measure}_{group}_percent"]
-            local[f"{year}/{measure}/{group}/{status}"] += 1
+            if local is not None:
+                local[f"{year}/{measure}/{group}/{status}"] += 1
+            if bucket is not None:
+                bucket[status] += 1
     item.update(status="benchmark_hold" if issues else "benchmarks_match", exceptions=issues)
     if controls is not None:
         controls.observe(campus, rows, item)
@@ -264,7 +347,8 @@ def _inspect(evidence: _Evidence, campus: str, receipt: str | None, *,
 
 
 def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha256: str,
-                            journal: Path, tapr_input_root: Path | None = None) -> dict[str, Any]:
+                            journal: Path, tapr_input_root: Path | None = None,
+                            check_local_cells: bool = False) -> dict[str, Any]:
     """Compare each campus benchmark with the pinned direct reports, without admitting local rates."""
     evidence = _evidence(store, intake, intake_sha256, journal)
     controls = _CampusControls(tapr_input_root, evidence) if tapr_input_root is not None else None
@@ -275,8 +359,10 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
     counts: Counter[str] = Counter()
     local: Counter[str] = Counter()
     comparisons: Counter[str] = Counter()
+    cell_checks: dict[str, dict[str, Counter[str]]] | None = {} if check_local_cells else None
     for campus, receipt in selected.items():
-        reports[campus] = _inspect(evidence, campus, receipt, controls=controls, local=local, comparisons=comparisons)
+        reports[campus] = _inspect(evidence, campus, receipt, controls=controls, local=local,
+                                   comparisons=comparisons, cell_checks=cell_checks)
     counts.update(report["status"] for report in reports.values())
     unattempted = sorted(roster - reports.keys())
     counts["unattempted"] = len(unattempted)
@@ -293,4 +379,5 @@ def audit_campus_attendance(store: ProvenanceStore, *, intake: Path, intake_sha2
     return {"schema_version": 1, "roster_sha256": _ROSTER, "journal_sha256": pin, "intake_sha256": intake_sha256,
             "summary": dict(counts), "local_statuses": dict(local), "comparisons": dict(comparisons),
             "reports": reports, "unattempted": unattempted, "district_reference_issues": district_issues,
+            **({"local_cell_checks": cell_checks} if check_local_cells else {}),
             **({"campus_controls": controls.report()} if controls is not None else {})}
