@@ -13,6 +13,8 @@ and its [run-specific dictionary](https://tea.texas.gov/about-tea/state-funding/
 The retained captures freeze those bytes; a future publisher change is another
 source revision, even if TEA keeps the same URL or Final label.
 
+For more recent editions, see [Checking newer reports against the dictionary](#checking-newer-reports-against-the-dictionary).
+
 ## Coverage and admission
 
 The complete raw DPE inventory has four tables, 593 fact occurrences and
@@ -107,6 +109,67 @@ identity. [Austin facilities report](https://tealprod.tea.state.tx.us/fsp/Report
 `RDSPD_AMT_DIFF` is a published per-student funding-rate parameter derived from
 statewide quantities, not a district total. Its currency-per-pupil unit and
 definition must accompany it; it must never be summed across district rows.
+
+## Checking newer reports against the dictionary
+
+For current figures, prefer the latest verified revision of the same measure,
+recipient, funding year, stage and estimate basis. For a workbook check, use
+its own statewide run. Preserve pinned citations. [TEA reconciles payments
+and earnings](https://tea.texas.gov/about-tea/state-funding/state-funding-manuals/settle-up-one-pager.pdf)
+at settle-up. A revised allotment alone cannot establish a payment or recovery.
+See [when attendance figures change](attendance-sources.md#attendance-revisions-and-funding-settle-up).
+
+These checks use the December 29, 2026 copies of the two bulk workbooks.
+They do not change the released DPE source above. On each sheet sum only
+reported numeric values, retaining blanks separately. Match the dictionary’s
+*Summary of Finance Reports* field and the printed measure before comparing
+line numbers.
+
+### 2025–26 Near Final
+
+[Workbook 47660](https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data.xlsx)
+· [Dictionary](https://tea.texas.gov/about-tea/state-funding/fy2025-2026-sof-data-dictionary-runid-47660.xlsx)
+· [Statewide 47660](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47660&charters=N&format=html)
+· [Later statewide 47680](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47680&charters=N&format=html)
+
+Across Lines 21–47, 12 of 27 workbook sums match the statewide report
+in each column. Every one of the other 15 exceeds it by exactly the amount
+on that field for Texas School of the Arts (220814). Line 47 already totals
+Tier One. The workbook’s Line 47 LPE sum exceeds printed LPE by $2,909,972.
+Its DPE sum exceeds printed NF by $2,924,888. Do not add the differences
+together or drop the recipient. TEA’s inclusion rule remains unresolved. Keep the
+[Line 1 hold](attendance-sources.md#which-funding-revision-to-use) in place.
+
+The later statewide report agrees on Lines 1–6 but raises total FSP/ASF
+state aid on Line 63 by $41,525 LPE and $70,025 NF. Matching attendance
+does not establish that the rest of a report is unchanged.
+
+Workbook SHA-256 `7e05a047a183b27ff64db344c5495cb0624f676c9a1fb4c9bdf3c09e9efe692f`.
+
+### 2026–27 Preliminary
+
+[Workbook 47665](https://tea.texas.gov/about-tea/state-funding/fy2026-2027-sof-data.xlsx)
+· [Dictionary](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/fy2026-2027-sof-data-dictionary-runid-47665.xlsx)
+· [Statewide 47665](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47665&charters=N&format=html)
+
+- **Early education.** Dictionary row 265 includes full-day pre-K in
+  `EARLY_ED_ALLOT`. In both columns, the printed report splits the
+  $777,812,215 total into Line 29 ($273,734,334) and Line 30 ($504,077,881).
+  For all 1,229 recipients on each output sheet, `EE_PREK_ALLOT` +
+  `EE_EDBIL_ALLOT` + `EE_ALLK3_ALLOT` equals the total. Adding Line 30 to
+  that total would count pre-K twice.
+- **Other allotments.** Dictionary Lines 30–33 appear on printed Lines 31–34.
+  Mentor has no corresponding line here. Printed Line 42 matches
+  `PREP_TOT_ALLOT` ($40,378,261 in each column). Dictionary Lines 42–47
+  appear on printed Lines 43–48.
+- **Special education.** Dictionary row 145 defers the new intensity tiers
+  and service groups until Near Final. All 13 related inputs are blank
+  across both sheets. The separate transition adjustment
+  `SPECED_ADJ_481022` already has 1,193 nonzero amounts, 31 zeroes and
+  five blanks per output sheet. Keep those states distinct. See
+  [TEA’s transition guidance](https://tea.texas.gov/taa-letters/special-education-funding-updates).
+
+Workbook SHA-256 `eadbdd6cf0a5cbf2a199314b753c83c9d2b59135cc5efba3995e2f347127056b`.
 
 ## Preparation and release boundary
 
