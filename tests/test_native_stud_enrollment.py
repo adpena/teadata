@@ -129,3 +129,44 @@ def test_publish_only_after_last_replay(tmp_path, monkeypatch):
     with pytest.raises(ContractError, match="late rejection"):
         stud.prepare_stud_enrollment(sources=[], output=target)
     assert len(set(seen)) == 14 and list(tmp_path.iterdir()) == [link]
+
+
+def test_every_austin_report_must_match_the_same_printed_columns(tmp_path):
+    spec = stud._source("district", 2020)
+    table = _read(tmp_path, [{"district_number": "'227901", stud._TOTAL: "80911"}])
+    values = {v: Decimal(0) for v in spec.codes.values() if v.endswith("P")}
+    values["DPNTALLC"] = Decimal(80911)
+    receipts = list(stud._CONTROLS[2020].values())
+    assert len(stud._compare_report(spec, table, "227901", values, receipts[0])) == 19
+    for changes in ({"DPNTALLC": 80718}, {"DPNTSPEP": Decimal("0.1")}):
+        with pytest.raises(ContractError, match=receipts[1]):
+            stud._compare_report(spec, table, "227901", values | changes, receipts[1])
+    with pytest.raises(ContractError, match="Missing STUD district"):
+        stud._compare_report(spec, table, "015910", values, receipts[0])
+
+
+def test_latest_reports_require_exact_local_enrollment_contract():
+    from teadata.tprs_students import PERIOD, StudentCell, StudentReport, _CTE_MEMBERSHIP_GRID
+
+    spec = stud._source("district", 2026)
+    cells = tuple(StudentCell("", name, "enrollment", name.rsplit("_", 1)[1], "local",
+                              "0.0%" if name.endswith("_percent") else "53,732" if name == stud._TOTAL else "0",
+                              i, 6, name, None, PERIOD) for i, name in enumerate(spec.codes))
+    report = StudentReport("district", "015910", "receipt", "sha", cells, grid_sha256=_CTE_MEMBERSHIP_GRID)
+    values = stud._report_values(spec, "015910", report)
+    assert len(values) == 37 and values["DPNTALLC"] == 53732 and values["DPNTSPEP"] == 0
+    for changes in (dict(grid_sha256="a" * 64), dict(identifier="015911"), dict(scope="state"),
+                    dict(cells=cells[1:]), dict(cells=cells + cells[:1])):
+        with pytest.raises(ContractError):
+            stud._report_values(spec, "015910", replace(report, **changes))
+    for changes in (dict(population="membership"), dict(geography_role="state"), dict(measure="percent"),
+                    dict(period=replace(PERIOD, start_year=2024, end_year=2025)), dict(hold="masked"), dict(raw="*")):
+        with pytest.raises(ContractError):
+            stud._report_values(spec, "015910", replace(report, cells=(replace(cells[0], **changes), *cells[1:])))
+
+
+def test_candidate_identity_checked_before_report_access(tmp_path):
+    manifest = tmp_path / "release.json"
+    manifest.write_text("{}")
+    with pytest.raises(ContractError):
+        stud.audit_stud_enrollment(manifest, campus_reports=Mock(), student_reports=Mock())

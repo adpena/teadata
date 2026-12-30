@@ -115,3 +115,18 @@ def test_export_shape_bound_to_acquisition_even_for_same_csv(expanded):
     parameters["projection_id"] = "unknown"
     with pytest.raises(ContractError, match="Unknown"):
         stud.export_columns(release, artifact, headers)
+
+
+def test_district_state_controls_follow_enrollment_on_both_pages():
+    report = (_REPORT + _EXTRA).replace("3% 4%", "3.0% 4.0%").replace(
+        "9.1% 3.0% 4.0%", "9.1% 5.1% 6.2%")
+    cells = _printed_cells(report, 2020, "227901025", expanded=True, benchmarks=True)
+    assert len(cells) == 37 + 2 * 19
+    assert (cells["DPNTALLC"], cells["SPNTALLC"]) == (80911, 5493940)
+    assert (cells["DPNTSPEP"], cells["SPNTSPEP"]) == (Decimal("5.1"), Decimal("6.2"))
+    assert "DPNTSPEC" not in cells
+    for bad in (report.replace("80,911", "8,0911"), report.replace("5.1%", "*"),
+                report.replace("6.2%", "6%"), report + _EXTRA,
+                report.replace("80,911", "80,718").replace("5.1%", "3.0%")):
+        with pytest.raises(ContractError):
+            _printed_cells(bad, 2020, "227901025", expanded=True, benchmarks=True)

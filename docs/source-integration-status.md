@@ -625,6 +625,40 @@ for masked PEIMS counts. Reconcile foster care, Title I and Texhoma ISD
 before any combined comparison. Public inclusion requires a separate
 scientific review, normal release composition and downstream qualification.
 
+#### Check enrollment against the printed reports
+
+For the retained 14-table review candidate, use the existing evidence
+stores and `pdftotext` offline. This check reads the original CSVs and
+annual dictionaries, replays each table and its original-header export,
+then verifies the enrollment columns on every selected report. A different
+manifest, missing report or conflicting value stops the check.
+
+```python
+from pathlib import Path
+
+from teadata.native_stud_enrollment import audit_stud_enrollment
+from teadata.provenance import ProvenanceStore
+
+audit = audit_stud_enrollment(
+    Path("retained/stud-review/release.json"),
+    campus_reports=ProvenanceStore(Path("retained/campus/provenance")),
+    student_reports=ProvenanceStore(Path("retained/student-information/provenance")),
+)
+print(audit["comparisons"], audit["distinct_facts"])  # 679 413
+```
+
+| Measurement years | Independent report evidence | Distinct facts |
+| --- | --- | ---: |
+| 2019–20 through 2024–25 | 13 campus reports repeat Austin ISD and Texas enrollment totals and 18 percentages after the membership columns | 228 |
+| 2025–26 | Five Student Information reports give all 37 local values for Texas, 015910, 015911, 057829 and 211901 | 185 |
+
+These are sample checks. The 216 historical subgroup counts for the
+sampled rows have no corresponding printed district or state value on
+these campus pages. Each entry in `audit["reports"]` identifies the
+receipt, source, dictionary, entity, ending year and checked and unchecked
+publisher codes. Agreement neither certifies all districts nor changes
+which source the public Explorer uses.
+
 ## Limits and remaining integration work
 
 - The current Student counts and five composition percentages have measurement year 2025–26. Lagged or differently

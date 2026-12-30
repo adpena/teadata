@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING
 
 from .dataset_metadata import ArtifactRef
 from .manifest import canonical_json, file_identity
-from .native_campus_program_shares import _codes, _replay
-from .native_membership_groups import _STUD_2026, _StudProjection, _review, _stage_stud, _stud_dictionary
+from .native_campus_program_shares import _CONTROLS, _codes, _controls, _printed_value, _replay
+from .native_membership_groups import _STUD_2026, _STUD_CONTROLS, _StudProjection, _review, _stage_stud, _stud_dictionary
 from .native_tapr_membership_history import (
     _COUNT, _PERCENT, _RECORD, _Selection, _district, _input, _publish_student_tables,
     _require, _retain, _student_support,
@@ -26,6 +26,7 @@ from .provenance import ProvenanceStore
 from .release import DataRelease, _install_candidate
 
 if TYPE_CHECKING:
+    from .tprs_students import StudentReport
     import pyarrow as pa
 
 _VERSION = "district_state_pnt_v1"
@@ -223,3 +224,96 @@ def prepare_stud_enrollment(*, sources: Sequence[ProvenanceStore], output: Path)
             _replay(release, projection, store)
         _install_candidate(stage, output)
     return output / "release.json"
+
+
+_AUDIT_MANIFEST = "cdc9c21f0d80c218e24b98aaa38b7168b6c46254751d7270a78d668fd6e646c6"
+
+
+def _report_values(spec: _Source, identifier: str, report: StudentReport) -> dict[str, Decimal]:
+    from .tprs_students import PERIOD, _CTE_MEMBERSHIP_GRID
+
+    _require(spec.year == 2026 and report.grid_sha256 == _CTE_MEMBERSHIP_GRID
+             and (report.scope, report.identifier) == (spec.scope, identifier),
+             f"Wrong Student Information grid or entity for {identifier}")
+    codes = spec.codes
+    values: dict[str, Decimal] = {}
+    for cell in report.cells:
+        if cell.geography_role != "local" or cell.field not in codes:
+            continue
+        name = cell.field
+        percent = name.endswith("_percent")
+        _require(cell.population == "enrollment" and cell.period == PERIOD and not cell.hold
+                 and cell.measure == ("percent" if percent else "count") and codes[name] not in values,
+                 f"Ambiguous Student Information control for {identifier} {name}")
+        values[codes[name]] = _printed_value(cell.raw, percent=percent)
+    _require(len(values) == 37, f"Incomplete Student Information report for {identifier}")
+    return values
+
+
+def _compare_report(spec: _Source, table: pa.Table, identifier: str, values: dict[str, Decimal],
+                    receipt: str) -> tuple[str, ...]:
+    index = 0
+    if spec.scope == "district":
+        ids = table["district_number"].to_pylist()
+        _require(identifier in ids, f"Missing STUD district {identifier} in {spec.year}")
+        index = ids.index(identifier)
+    else:
+        _require(identifier == "S" and table.num_rows == 1, "Expected direct Texas STUD row")
+    checked = []
+    for field, code in spec.codes.items():
+        if spec.year < 2026 and field != _TOTAL and field.endswith("_count"):
+            continue
+        _require(code in values and values[code] == table[field][index].as_py(),
+                 f"STUD enrollment mismatch for {identifier} {spec.year} {code} against {receipt}")
+        checked.append(code)
+    return tuple(checked)
+
+
+def audit_stud_enrollment(manifest: Path, *, campus_reports: ProvenanceStore,
+                          student_reports: ProvenanceStore) -> dict:
+    """Replay one offline candidate and compare every retained report, without admission."""
+    import json
+    from importlib.resources import files
+
+    from .tprs_students import _CTE_MEMBERSHIP_GRID, _CTE_MEMBERSHIP_RESOURCE, read_student_report
+    from .verification import _retained_store
+
+    release = DataRelease(manifest, expected_sha256=_AUDIT_MANIFEST, offline=True)
+    release.verify()
+    store = _retained_store(manifest.parent / "provenance")
+    raw = files("teadata").joinpath(_CTE_MEMBERSHIP_RESOURCE).read_bytes()
+    _require(sha256(raw).hexdigest() == _CTE_MEMBERSHIP_GRID, "Student Information grid differs")
+    grid = json.loads(raw)
+    checks = []
+    facts: set[tuple[int, str, str]] = set()
+    rows = comparisons = 0
+    for year in range(2020, 2027):
+        historical = year < 2026
+        controls = _controls(campus_reports, year, expanded=True, benchmarks=True) if historical else {}
+        for scope in ("district", "state"):
+            spec = _source(scope, year)
+            projection = _project(spec, store)
+            _replay(release, projection, store)
+            rows += projection.table.num_rows
+            reports = _CONTROLS[year] if historical else _STUD_CONTROLS[scope]
+            for reporter, receipt in reports.items():
+                if historical:
+                    identifier = reporter[:6] if scope == "district" else "S"
+                    values = controls[reporter]
+                else:
+                    identifier = reporter
+                    report = read_student_report(
+                        student_reports, receipt, scope=scope, identifier=identifier, contract=grid,
+                        expected_sha256=student_reports.read_record(receipt)["artifact"]["sha256"],
+                    )
+                    values = _report_values(spec, identifier, report)
+                codes = _compare_report(spec, projection.table, identifier, values, receipt)
+                comparisons += len(codes)
+                facts.update((year, identifier, code) for code in codes)
+                checks.append(dict(year=year, scope=scope, identifier=identifier, report_entity=reporter,
+                                   receipt=receipt, source=spec.receipt, dictionary=spec.dictionary,
+                                   checked=codes, unchecked=tuple(c for c in spec.codes.values() if c not in codes)))
+    _require((len({c["receipt"] for c in checks}), comparisons, len(facts)) == (18, 679, 413),
+             "Incomplete STUD report evidence")
+    return dict(manifest_sha256=release.manifest_sha256, grid_sha256=_CTE_MEMBERSHIP_GRID,
+                rows_replayed=rows, comparisons=comparisons, distinct_facts=len(facts), reports=checks)

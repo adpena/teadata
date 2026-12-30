@@ -92,8 +92,15 @@ _CONTROLS = {
 }
 
 
-def _printed_cells(text: str, year: int, campus: str, *, expanded: bool = False) -> dict[str, Decimal]:
-    """Read the campus enrollment pair following the four membership cells."""
+def _printed_value(token: str, *, percent: bool) -> Decimal:
+    pattern = r"[0-9]+\.[0-9]%" if percent else r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+    _require(bool(re.fullmatch(pattern, token)), f"Unexpected enrollment control token {token!r}")
+    return Decimal(token.replace(",", "").removesuffix("%"))
+
+
+def _printed_cells(text: str, year: int, campus: str, *, expanded: bool = False,
+                   benchmarks: bool = False) -> dict[str, Decimal]:
+    """Read campus enrollment and optionally the adjacent district and Texas columns."""
     period = f"{year - 1}-{year % 100:02d}"
     labels = {label: code for code, (_, label) in _GROUPS.items()}
     labels["Gifted & Talented Education"] = "GIF"
@@ -103,6 +110,7 @@ def _printed_cells(text: str, year: int, campus: str, *, expanded: bool = False)
         if year == 2020:
             labels["English Learners (EL)"] = labels.pop("EB Students/EL")
     found: dict[str, Decimal] = {}
+    distinct: set[str] = set()
     for page in text.split("\f"):
         lines = [" ".join(line.split()) for line in page.splitlines()]
         heading = "Student Information Count Percent District State Count Percent District State"
@@ -120,22 +128,33 @@ def _printed_cells(text: str, year: int, campus: str, *, expanded: bool = False)
                 continue
             group = labels[cells[0]]
             code = f"CPNT{group}"
-            _require(code + "C" not in found and bool(re.fullmatch(r"(?:\d{1,3}(?:,\d{3})+|\d+)", cells[5]))
-                     and bool(re.fullmatch(r"\d+\.\d%", cells[6])),
-                     f"Missing or ambiguous {group} enrollment in campus report")
-            found[code + "C"] = Decimal(cells[5].replace(",", ""))
+            _require(code + "C" not in found, f"Duplicate {group} enrollment in campus report")
+            found[code + "C"] = _printed_value(cells[5], percent=False)
+            share = _printed_value(cells[6], percent=True)
             if group != "ALL":
-                found[code + "P"] = Decimal(cells[6][:-1])
-    _require(found.keys() == set(_codes(expanded).values()), f"Incomplete enrollment control for {campus} in {year}")
+                found[code + "P"] = share
+            if benchmarks:
+                # Only the total is a count in the two printed comparison columns.
+                for i, prefix in enumerate(("D", "S")):
+                    value = _printed_value(cells[7 + i], percent=group != "ALL")
+                    if value != _printed_value(cells[3 + i], percent=group != "ALL"):
+                        distinct.add(prefix)
+                    found[prefix + "PNT" + group + ("C" if group == "ALL" else "P")] = value
+    expected = set(_codes(expanded).values())
+    if benchmarks:
+        _require(distinct == {"D", "S"}, f"Indistinguishable membership columns for {campus} in {year}")
+        expected |= {p + c[1:] for p in ("D", "S") for c in expected if c.endswith(("ALLC", "P"))}
+    _require(found.keys() == expected, f"Incomplete enrollment control for {campus} in {year}")
     return found
 
 
-def _controls(store: ProvenanceStore, year: int, *, expanded: bool) -> dict[str, dict[str, Decimal]]:
+def _controls(store: ProvenanceStore, year: int, *, expanded: bool,
+              benchmarks: bool = False) -> dict[str, dict[str, Decimal]]:
     controls = {}
     for campus, receipt in _CONTROLS[year].items():
         pdf = _input(store, receipt, year)
         text = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], timeout=30).decode()
-        controls[campus] = _printed_cells(text, year, campus, expanded=expanded)
+        controls[campus] = _printed_cells(text, year, campus, expanded=expanded, benchmarks=benchmarks)
     return controls
 
 

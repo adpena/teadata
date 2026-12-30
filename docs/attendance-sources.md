@@ -433,6 +433,20 @@ description verbatim when exporting the dictionary. Use the worksheet and
 the published Line 1 column to identify the estimate. Earlier teadata
 titles also used “District Payment Estimate”. Keep those citations intact.
 
+**When reports disagree.** For a current lookup, prefer the latest verified
+revision for the same entity, measurement year, metric and estimate basis.
+Check the printed heading and stage. Keep the earlier revision for a pinned
+citation or a comparison with its own workbook. A later publication date
+alone cannot resolve a change in definition or an unexplained discrepancy.
+
+For example, in both dictionaries the *Summary of Finance Reports* sheet
+maps Line 1 to `ADA_TOT_REFINED` and Line 2 to `ADA_REG_PGM_ACTUAL`.
+Yet [San Vicente ISD’s 2025–26 report, run 47660](https://tealprod.tea.state.tx.us/fsp/Reports/CrystalReportViewer.aspx?rpt=6&year=2026&run=47660&cdn=022903&charters=N&format=html)
+prints 9.786 on Line 2 under NF. In the same run, `outputs_dpe` row 138
+for `022903` has 130 for `ADA_REG_PGM_ACTUAL` and 9.786 for `ADA_REG_PGM`.
+Preserve both columns. This example leaves the general Line 2 mapping
+unresolved. It does not change Line 1 or explain a payment adjustment.
+
 ### Historical release controls
 
 The earlier December input projections use the same field names and retain one
@@ -816,10 +830,14 @@ Each reading preserves the edition, URL, content hash, cell coordinates,
 raw token, decimal percentage and disclosure status. A later masked or
 unavailable observation stays empty. The field names identify library
 populations. The [TAPR dictionaries](https://rptsvr1.tea.texas.gov/perfreport/tapr/tapr_dd_download.html?year=2026)
-document a different measurement year. Neither those codes nor the
-[TPRS glossary](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
-establish why the annual rates differ. Confirm the standalone definition,
-denominator, reporting coverage and revision before release admission.
+document a different measurement year. The TPRS glossary specifies a
+[10-day enrollment minimum for 2025–26](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=9)
+and a [30-day minimum for 2026–27](https://tea.texas.gov/school-and-district-leaders/accountability/academic-accountability/performance-reporting/comprehensive-tprs-glossary.pdf#page=18)
+for chronic absence. Both use K–12 and a 10% absence threshold.
+The glossary does not say whether the standalone report recalculated
+its **prior-year** row. Keep 16.6% as the newer published observation,
+preserve 17.1% for the earlier citation and confirm the repeated row’s
+denominator and coverage before treating the two as comparable.
 
 ### Attendance revisions and funding settle-up
 
@@ -852,4 +870,8 @@ This process alone cannot establish a correction to a TPRS rate.
   describes the usual near-final report in September 2026 and a final
   report in April 2027 incorporating audited collections. How a district
   settles depends on its option. Neither date identifies a new attendance
-  measurement year.
+  measurement year. The [September 25, 2026 notice](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/2025-2026-near-final-elr-letter.pdf)
+  confirms the 2025–26 near-final publication. It uses tax year 2025
+  property values and directs districts to the **2025–26 Recapture**
+  payment ledger for their balance. The October 15, 2026 payment deadline
+  does not move that obligation into the 2026–27 measurement period.
