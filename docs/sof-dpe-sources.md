@@ -146,6 +146,32 @@ does not establish that the rest of a report is unchanged.
 
 Workbook SHA-256 `7e05a047a183b27ff64db344c5495cb0624f676c9a1fb4c9bdf3c09e9efe692f`.
 
+#### When a newer total still differs from its components
+
+For a current statewide 2025–26 Near Final figure, use 47680, the latest
+run on [TEA’s statewide menu](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/dashboard?rpt=StatewideSummaryOfFinances&cat=SummaryOfFinance)
+when checked December 29, 2026. Keep 47660 for checks against its workbook.
+
+In each *Other Programs Detail Report*, sum Lines 1–26 as signed dollars
+and subtract printed Line 27. The differences below agree across HTML and
+Excel. Line 27 itself agrees with the same run’s statewide SOF Line 52 in
+both columns. The 47660 dictionary maps both lines to `OTHER_PROGRAMS_AMOUNT`
+on the *Summary of Finance Reports* sheet, rows 321 and 66.
+
+| Detail report | Last Update | LPE difference | Near Final difference |
+| --- | --- | ---: | ---: |
+| [47660](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=38&year=2026&run=47660&charters=N&format=html) | Dec 8, 2026 | −$7 | −$6 |
+| [47679](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=38&year=2026&run=47679&charters=N&format=html) | Dec 15, 2026 | +$42,243 | +$46,690 |
+| [47680](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=38&year=2026&run=47680&charters=N&format=html) | Dec 17, 2026 | +$718 | +$355 |
+
+The menu lists [47679](https://tealprod.tea.state.tx.us/Tea.FspReports.Web/ReportView?rpt=130&run=47679&charters=N&format=html)
+on December 16. Its detail report says December 15. Neither date establishes
+when a payment settled. From 47679 to 47680, only Line 12 changed among
+the 26 Near Final components. It decreased $3,128 while Line 27 increased
+$43,207. Preserve the printed total with its run and flag the unresolved
+difference. These components cannot reproduce the total or establish the
+amount owed to any recipient.
+
 ### 2026–27 Preliminary
 
 [Workbook 47665](https://tea.texas.gov/about-tea/state-funding/fy2026-2027-sof-data.xlsx)

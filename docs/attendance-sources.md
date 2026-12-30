@@ -865,10 +865,10 @@ This process alone cannot establish a correction to a TPRS rate.
   payments. Keep that cash date separate from the school year that earned
   the aid. For charter funding, see the [October 2026 overview, page 2](https://tea.texas.gov/about-tea/state-funding/state-funding-manuals/charter-fsp-funding-one-pager.pdf#page=2)
   for the statewide tax rate assumption used in Tier Two.
-- **Recapture.** The [2025–26 procedures, pages 19–20](https://tea.texas.gov/data-reports/financial-reports/school-finance-reports-and-data/2025-2026-options-and-procedures-for-local-revenue-in-excess-of-entitlement-pass-0.pdf#page=19)
-  describe a separate Cost of Recapture Report. For that school year, TEA
-  describes the usual near-final report in September 2026 and a final
-  report in April 2027 incorporating audited collections. How a district
+- **Recapture.** The [2025–26 procedures, pages 17–18](https://tea.texas.gov/data-reports/financial-reports/school-finance-reports-and-data/2025-2026-options-and-procedures-for-local-revenue-in-excess-of-entitlement-pass-0.pdf#page=17)
+  describe a separate Cost of Recapture Report. TEA schedules the
+  2025–26 near-final report for fall 2026 and the final report for
+  April 2027 incorporating updated M&O tax collections. How a district
   settles depends on its option. Neither date identifies a new attendance
   measurement year. The [September 25, 2026 notice](https://tea.texas.gov/about-tea/state-funding/state-funding-reports-and-data/2025-2026-near-final-elr-letter.pdf)
   confirms the 2025–26 near-final publication. It uses tax year 2025
