@@ -344,3 +344,85 @@ def test_invalid_district_map_boundary_lookup_does_not_open_store(stores, value,
     assert map_store.load_map_payload_parts(value, store_path=maps) == (None, None)
     assert boundary_store.load_boundary(value, store_path=boundaries) is None
     assert store.get(value) is None
+
+
+def test_boundary_store_close_releases_cache_and_lazily_reopens(stores):
+    _, boundaries = stores
+    store = boundary_store.BoundaryStore(boundaries)
+    try:
+        first = store.get("123456")
+        assert first.equals(Point(0, 0))
+        connection = store._conn
+        assert connection is not None
+        assert store.get("'123456") is first
+
+        store.close()
+        assert not store._cache
+        assert store._conn is None
+        assert_closed([connection])
+        store.close()
+        assert not store._cache
+        assert store._conn is None
+
+        reopened = store.get("123456")
+        assert reopened.equals(first)
+        assert reopened is not first
+        assert store._conn is not None and store._conn is not connection
+        assert store.get("'123456") is reopened
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("close_failure", [False, True])
+def test_boundary_store_close_clears_cache_even_without_live_connection(stores, close_failure):
+    _, boundaries = stores
+    store = boundary_store.BoundaryStore(boundaries)
+    store._cache["'123456"] = Point(0, 0)
+    if close_failure:
+        class CloseFailure(sqlite3.Connection):
+            def close(self):
+                super().close()
+                raise sqlite3.OperationalError("simulated close failure")
+
+        store._conn = sqlite3.connect(":memory:", factory=CloseFailure)
+    store.close()
+    assert not store._cache
+    assert store._conn is None
+
+
+def test_engine_clear_indexes_releases_owned_boundary_cache(stores, catalog):
+    import uuid
+
+    from teadata.classes import DataEngine, District
+
+    _, boundaries = stores
+    repo = DataEngine()
+    repo.catalog = catalog
+    repo.attach_boundary_store(boundaries)
+    district = District(id=uuid.uuid4(), name="Example ISD", district_number="123456")
+    repo.add_district(district)
+    store = repo._boundary_store
+    assert store is not None and store._conn is None
+    try:
+        first = repo.ensure_boundary(district)
+        assert first.equals(Point(0, 0))
+        assert store.get("123456") is first
+        connection = store._conn
+        assert connection is not None
+
+        repo.clear_indexes()
+        assert repo._boundary_store is store
+        assert store._conn is None
+        assert not store._cache
+        assert_closed([connection])
+        # An entity may still own its loaded geometry; clearing indexes only
+        # releases the store's ownership. A later unmaterialized read reopens.
+        assert district.boundary is first
+        district.boundary = None
+        second = repo.ensure_boundary(district)
+        assert second.equals(first)
+        assert second is not first
+        assert store._conn is not None and store._conn is not connection
+        assert store.get("'123456") is second
+    finally:
+        store.close()

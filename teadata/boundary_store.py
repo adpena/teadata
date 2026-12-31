@@ -109,9 +109,12 @@ class BoundaryStore:
         return None
 
     def close(self) -> None:
-        if self._conn is not None:
-            try:
+        """Release the connection and owned geometries; later reads reopen lazily."""
+        try:
+            if self._conn is not None:
                 self._conn.close()
-            except Exception:
-                pass
+        except Exception:
+            pass
+        finally:
             self._conn = None
+            self._cache.clear()
