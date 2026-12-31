@@ -10,13 +10,6 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Tuple, cast
 import sys
 import uuid
 
-from teadata.teadata_config import (
-    canonical_campus_number,
-    canonical_district_number,
-    normalize_campus_number_value,
-    normalize_district_number_value,
-)
-
 from .geometry import (
     GeoField,
     SHAPELY,
@@ -26,7 +19,7 @@ from .geometry import (
     polygon_area,
 )
 from .grades import coerce_grade_spans, spans_to_bounds
-from .identifiers import EntityIdentityError, campus_lookup_key, canonical_source_identifier
+from .identifiers import EntityIdentityError, campus_lookup_key, canonical_entity_identifier
 
 if TYPE_CHECKING:
     from .dataset_metadata import NativeSourceRef
@@ -250,9 +243,9 @@ class District(_SQLMetadataOwner):
     def __setattr__(self, name: str, value: Any) -> None:
         if name == "district_number":
             try:
-                value = canonical_source_identifier(value, width=6) or ""
-            except ValueError as error:
-                raise EntityIdentityError(f"Invalid district number {value!r}") from error
+                value = canonical_entity_identifier(value, width=6) or ""
+            except (TypeError, ValueError, OverflowError) as error:
+                raise EntityIdentityError("Invalid district number") from error
             _check_identity_assignment(self, name, value)
             object.__setattr__(self, name, value)
             object.__setattr__(self, "_district_number_canon", value[1:])
@@ -481,7 +474,29 @@ class Campus(_SQLMetadataOwner):
         self.name = self.name.upper()
         self.is_charter = bool(self.is_charter)
         self.is_private = bool(self.is_private)
-        self.lookup_key  # Validate explicit identity fields before normalization.
+        if self.is_private:
+            # Reject private public-affiliation fields before normalizing any
+            # optional values, including an explicitly provided blank.
+            self.lookup_key
+            district_number = campus_number = None
+        else:
+            if self.source_namespace is not None or self.source_id is not None:
+                raise ValueError("Public campuses use their real TEA campus number")
+            try:
+                campus_number = canonical_entity_identifier(self.campus_number, width=9)
+            except (TypeError, ValueError, OverflowError) as error:
+                raise ValueError("Public campus identity requires a real TEA campus number") from error
+            try:
+                district_number = canonical_entity_identifier(self.district_number, width=6)
+            except (TypeError, ValueError, OverflowError) as error:
+                raise EntityIdentityError("Invalid district number") from error
+        # Derive both stored spellings from each admitted value. Do not parse
+        # the raw object's display representation after validating its identity.
+        self.district_number = district_number
+        self._district_number_canon = district_number[1:] if district_number is not None else None
+        self.campus_number = campus_number
+        self._campus_number_canon = campus_number[1:] if campus_number is not None else None
+
         if self.location is not None:
             self.point = self.location
 
@@ -490,25 +505,6 @@ class Campus(_SQLMetadataOwner):
         low, high = spans_to_bounds(spans)
         object.__setattr__(self, "grade_range_low_code", low)
         object.__setattr__(self, "grade_range_high_code", high)
-
-        raw_dn = self.district_number
-        if raw_dn:
-            canon_dn = normalize_district_number_value(raw_dn)
-            self._district_number_canon = canon_dn
-            if canon_dn:
-                self.district_number = canonical_district_number(raw_dn) or raw_dn
-        else:
-            self._district_number_canon = None
-
-        raw_cn = self.campus_number
-        if raw_cn:
-            canon_cn = normalize_campus_number_value(raw_cn)
-            self._campus_number_canon = canon_cn
-            if canon_cn:
-                self.campus_number = canonical_campus_number(raw_cn) or raw_cn
-        else:
-            self._campus_number_canon = None
-            self.campus_number = None
 
     def __getattr__(self, name: str):
         if name == "_sql_metadata_origin":

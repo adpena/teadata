@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from fractions import Fraction
 import math
 import numbers
@@ -43,19 +44,15 @@ def validate_stored_district_numbers(rows: Iterable[tuple[str | None, str | None
             numbers.add(key)
 
 
-def district_lookup_aliases(value: Any) -> tuple[str, ...]:
-    """Resolve a district lookup without guessing an identifier from other text.
-
-    Store readers treat missing or malformed caller input as no match. The
-    valid canonical ID has a deterministic set of historical SQL spellings;
-    arbitrary raw input is never itself a lookup key.
-    """
+def _canonical_entity_number(value: Any, *, width: int, extension_missing: bool) -> str | None:
     # Admit numeric identity from known scalar representations, not from
     # arbitrary user-defined Real/Integral conversion hooks. Base descriptors
     # read the actual built-in value even when a subclass overrides conversion.
     scalar_type = type(value)
-    if scalar_type is bool or value is None:
-        return ()
+    if value is None:
+        return None
+    if scalar_type is bool:
+        raise ValueError("Boolean is not an entity identifier")
     if issubclass(scalar_type, str):
         value = str.__str__(value)
     elif issubclass(scalar_type, int):
@@ -64,21 +61,58 @@ def district_lookup_aliases(value: Any) -> tuple[str, ...]:
         value = float.__float__(value)
     elif scalar_type is Fraction:
         if value.denominator != 1:
-            return ()
+            raise ValueError("Entity identifier must be an integer")
         value = value.numerator
     elif issubclass(scalar_type, numbers.Real):
         import numpy as np
 
-        # Only NumPy's genuine integer/float scalar classes, not timedelta64,
+        # Only NumPy's genuine integer/float scalar classes, not durations,
         # custom registered Real implementations, or user-defined subclasses.
-        if not issubclass(scalar_type, (np.integer, np.floating)):
-            return ()
-        if scalar_type is np.timedelta64 or np.dtype(scalar_type).type is not scalar_type:
-            return ()
+        if scalar_type is np.timedelta64:
+            if extension_missing and np.isnat(value):
+                return None
+            raise ValueError("Duration is not an entity identifier")
+        if not issubclass(scalar_type, (np.integer, np.floating)) or np.dtype(scalar_type).type is not scalar_type:
+            raise ValueError("Unsupported entity identifier type")
+    elif extension_missing:
+        import numpy as np
+        import pandas as pd
+
+        # Only explicit, recognized nullable scalars, not arbitrary objects
+        # that implement a conversion or comparison protocol.
+        if value is pd.NA or value is pd.NaT or (
+            scalar_type is np.datetime64 and np.isnat(value)
+        ) or (scalar_type is Decimal and value.is_qnan()):
+            return None
+        raise ValueError("Unsupported entity identifier type")
     else:
-        return ()
+        raise ValueError("Unsupported entity identifier type")
+    return canonical_source_identifier(value, width=width)
+
+
+def canonical_entity_identifier(value: Any, *, width: int) -> str | None:
+    """Canonicalize an optional school entity ID from its actual scalar value.
+
+    Unlike publisher-cell normalization, entity IDs cannot be timestamps or
+    durations. Genuine nullable source scalars remain missing. Malformed and
+    unsupported nonmissing inputs fail without consulting custom conversions.
+    """
+    if type(width) is not int or width < 1:
+        raise ValueError("Identifier width must be a positive integer")
+    return _canonical_entity_number(value, width=width, extension_missing=True)
+
+
+def district_lookup_aliases(value: Any) -> tuple[str, ...]:
+    """Resolve a district lookup without guessing an identifier from other text.
+
+    Store readers treat missing or malformed caller input as no match. The
+    valid canonical ID has a deterministic set of historical SQL spellings;
+    arbitrary raw input is never itself a lookup key.
+    """
     try:
-        canonical = canonical_source_identifier(value, width=6)
+        # Missing and invalid lookups share an empty result; avoid importing
+        # extension machinery just to distinguish those two no-match cases.
+        canonical = _canonical_entity_number(value, width=6, extension_missing=False)
     except (TypeError, ValueError, OverflowError):
         return ()
     if canonical is None:

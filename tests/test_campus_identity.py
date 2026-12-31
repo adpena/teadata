@@ -1,15 +1,19 @@
 import builtins
+from decimal import Decimal
+from fractions import Fraction
 import json
 from pathlib import Path
 from types import SimpleNamespace
 import uuid
 
+import numpy as np
+import pandas as pd
 import pytest
 from shapely.geometry import Polygon
 
 from teadata import Campus, DataEngine, District
 from teadata.attributes import attribute_value
-from teadata.identifiers import MAX_CAMPUS_LOOKUP_KEY_BYTES, campus_lookup_key, normalize_campus_lookup_key
+from teadata.identifiers import EntityIdentityError, MAX_CAMPUS_LOOKUP_KEY_BYTES, campus_lookup_key, normalize_campus_lookup_key
 from teadata.load_data import build_campus_profile_map_payload
 from teadata.manifest import ContractError
 
@@ -342,3 +346,131 @@ def test_campus_name_query_preserves_colons_without_relaxing_key_lookup(private)
 def test_explicit_private_key_query_keeps_malformed_keys_strict(key):
     with pytest.raises(ValueError):
         DataEngine() >> ("campus", key)
+
+
+class _DisplayInt(int):
+    def __str__(self):
+        return "999999999"
+
+    def __int__(self):
+        return 999999999
+
+
+class _DisplayString(str):
+    def __str__(self):
+        return "999999999"
+
+
+class _DisplayFloat(float):
+    def __str__(self):
+        return "999999999"
+
+    def __float__(self):
+        raise AssertionError("Custom float conversion ran")
+
+    def __int__(self):
+        return 1902
+
+    def __ne__(self, other):
+        return False
+
+
+class _DisplayNumPyInt(np.int64):
+    def __int__(self):
+        raise AssertionError("Custom NumPy conversion ran")
+
+
+def _constructor_campus(**fields):
+    return Campus(id=uuid.UUID(int=2), district_id=uuid.UUID(int=1),
+                  name="Identity control", charter_type="", is_charter=False, **fields)
+
+
+@pytest.mark.parametrize("district_value,campus_value", [
+    ("'001902", "'001902103"), ("001902", "001902103"), ("1902", "1902103"),
+    (" 1902 ", " 1902103 "), ("1902.00", "1902103.0"), (1902, 1902103),
+    (1902.0, 1902103.0), (np.int32(1902), np.int64(1902103)),
+    (np.uint64(1902), np.uint64(1902103)), (np.float32(1902), np.float64(1902103)),
+    (Fraction(1902, 1), Fraction(1902103, 1)),
+    (_DisplayInt(1902), _DisplayInt(1902103)),
+    (_DisplayString("1902"), _DisplayString("1902103")),
+    (_DisplayFloat(1902.0), _DisplayFloat(1902103.0)),
+])
+def test_entity_constructor_uses_one_canonical_identity(district_value, campus_value):
+    district = District(uuid.UUID(int=1), "Identity district", district_number=district_value)
+    campus = _constructor_campus(district_number=district_value, campus_number=campus_value)
+    assert district.district_number == campus.district_number == "'001902"
+    assert district.district_number_canon == campus._district_number_canon == "001902"
+    assert campus.campus_number == "'001902103"
+    assert campus._campus_number_canon == campus.lookup_key == "001902103"
+    assert district.id == campus.district_id == uuid.UUID(int=1)
+    assert campus.id == uuid.UUID(int=2)
+
+
+@pytest.mark.parametrize("value", [
+    None, "", "  ", float("nan"), np.float32("nan"), np.float64("nan"),
+    pd.NA, pd.NaT, np.datetime64("NaT", "ns"), np.timedelta64("NaT", "ns"), Decimal("NaN"),
+])
+def test_entity_constructor_keeps_optional_missing_identity(value):
+    district = District(uuid.UUID(int=1), "Unnumbered district", district_number=value)
+    campus = _constructor_campus(district_number=value, campus_number=value)
+    assert district.district_number == district.district_number_canon == ""
+    assert campus.district_number is None and campus._district_number_canon is None
+    assert campus.campus_number is None and campus._campus_number_canon is None
+    assert campus.lookup_key is None
+
+
+@pytest.mark.parametrize("value", [
+    "district 001902", "001902-001", "1902.1", "-1902", "٠٠١٩٠٢",
+    "’001902", "`001902", "not a number", True, False, 0, -1902, 1902.1,
+    _DisplayFloat(-1.5), _DisplayFloat(1902.5), _DisplayNumPyInt(-1),
+    np.timedelta64(1902, "ns"), np.timedelta64(1902, "D"), np.datetime64("1970-01-01"),
+    pd.Timedelta(1902, unit="ns"), pd.Timestamp("1970-01-01"), Decimal("1902"),
+    Fraction(3805, 2), [1902], np.array([1902]), {"id": 1902},
+])
+def test_entity_constructor_rejects_malformed_explicit_identity(value):
+    with pytest.raises(EntityIdentityError, match="Invalid district number"):
+        District(uuid.UUID(int=1), "Invalid district", district_number=value)
+    with pytest.raises(EntityIdentityError, match="Invalid district number"):
+        _constructor_campus(district_number=value, campus_number="001902103")
+    with pytest.raises(ValueError, match="real TEA campus number"):
+        _constructor_campus(district_number=None, campus_number=value)
+
+
+def test_optional_governing_relationship_and_private_keys_remain_separate():
+    repo = DataEngine()
+    district = District(uuid.UUID(int=1), "Generic graph district", district_number="001902")
+    campus = _constructor_campus(campus_number="001903103")
+    repo.add_district(district)
+    repo.add_campus(campus)
+    assert campus.district is district
+    assert campus.district_number is None
+    assert campus.lookup_key == "001903103"
+    private = Campus(id=uuid.uuid4(), district_id=None, name="Private identity control",
+                     charter_type="", is_charter=False, is_private=True,
+                     source_namespace="tefa", source_id="AbC / é %")
+    assert private.lookup_key == "tefa:AbC%20%2F%20%C3%A9%20%25"
+    assert private.campus_number is None and private.district_number is None
+    with pytest.raises(ValueError, match="no governing public district"):
+        Campus(id=uuid.uuid4(), district_id=None, name="Invalid private affiliation",
+               charter_type="", is_charter=False, is_private=True,
+               source_namespace="tefa", source_id="AbC", district_number="")
+
+
+def test_entity_constructor_builtin_identity_path_does_not_import_numeric_extensions(monkeypatch):
+    from teadata.identifiers import canonical_entity_identifier, district_lookup_aliases
+
+    import_module = builtins.__import__
+
+    def checked_import(name, *args, **kwargs):
+        assert name.split(".")[0] not in {"numpy", "pandas"}
+        return import_module(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", checked_import)
+    district = District(uuid.UUID(int=1), "Builtin district", district_number=1902)
+    campus = _constructor_campus(district_number="1902", campus_number=1902103.0)
+    assert district.district_number == campus.district_number == canonical_entity_identifier(1902, width=6)
+    assert campus.campus_number == "'001902103"
+    assert district_lookup_aliases(1902) == ("'001902", "001902", "1902", "'1902")
+    assert canonical_entity_identifier(None, width=9) is None
+    with pytest.raises(ValueError, match="positive integer"):
+        canonical_entity_identifier(None, width=0)
