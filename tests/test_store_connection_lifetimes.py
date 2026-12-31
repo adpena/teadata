@@ -1,8 +1,12 @@
 """Owned SQLite readers close even when callers retain their connections."""
 
 from contextlib import closing
+from decimal import Decimal
+from fractions import Fraction
 import sqlite3
 
+import numpy as np
+import pandas as pd
 import pytest
 from shapely.geometry import Point
 
@@ -254,3 +258,89 @@ def test_payload_sqlite_errors_preserve_policy_and_close_owned_connections(store
     else:
         assert boundary_store.load_boundary("123456", store_path=boundaries) is None
     assert_closed(connections)
+
+
+class _MisleadingFloat(float):
+    def __float__(self):
+        raise AssertionError("Float subclass conversion hook ran")
+
+    def __int__(self):
+        return 1902
+
+    def __ne__(self, other):
+        return False
+
+
+class _MisleadingInt(int):
+    def __int__(self):
+        return 1902
+
+
+class _MisleadingNumpyInt(np.int64):
+    def __int__(self):
+        raise AssertionError("NumPy subclass conversion hook ran")
+
+
+@pytest.mark.parametrize("stored_key", ["'001902", "001902", "1902", "'1902"])
+def test_district_map_and_boundary_resolve_valid_historical_spellings(stores, stored_key):
+    from teadata.identifiers import district_lookup_aliases
+
+    maps, boundaries = stores
+    for path, table in ((maps, "closures_map"), (boundaries, "boundaries")):
+        with closing(sqlite3.connect(path)) as connection:
+            connection.execute(f"UPDATE {table} SET district_number = ?", (stored_key,))
+            connection.commit()
+    valid = [
+        "'001902", "001902", "1902", "'1902", " 1902 ", "1902.0", 1902, 1902.0,
+        np.int32(1902), np.int64(1902), np.uint64(1902), np.float32(1902),
+        np.float64(1902), Fraction(1902, 1), _MisleadingFloat(1902.0),
+        _MisleadingInt(1902),
+    ]
+    expected_aliases = ("'001902", "001902", "1902", "'1902")
+    store = boundary_store.BoundaryStore(boundaries)
+    try:
+        cached = None
+        for value in valid:
+            assert district_lookup_aliases(value) == expected_aliases
+            assert map_store.load_map_payload_parts(value, store_path=maps) == (
+                {"district": True}, {"transfers": True},
+            )
+            assert boundary_store.load_boundary(value, store_path=boundaries).equals(Point(0, 0))
+            geom = store.get(value)
+            assert geom.equals(Point(0, 0))
+            if cached is not None:
+                assert geom is cached
+            cached = geom
+        assert tuple(store._cache) == ("'001902",)
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("value", [
+    None, "", "   ", "district 001902", "001902-001", "1902.1",
+    "-1902", -1902, "٠٠١٩٠٢", "’001902", "`001902",
+    "000000", "'000000", "001902103", "1e3", "001902.01",
+    True, False, 1902.1, float("nan"), float("inf"),
+    np.timedelta64(1902, "ns"), np.timedelta64(1902, "D"), np.timedelta64("NaT", "ns"),
+    np.datetime64("1970-01-01T00:00:00.000001902"), np.datetime64("NaT", "ns"),
+    pd.Timedelta(1902, unit="ns"), pd.NA, pd.NaT, np.bool_(True),
+    np.complex128(1902), Decimal("1902"), Fraction(3805, 2),
+    Fraction(10**400, 1), [1902], np.array([1902]), {"id": 1902},
+    _MisleadingFloat(-1.5), _MisleadingFloat(1902.5), _MisleadingFloat(float("nan")),
+    _MisleadingInt(-1), _MisleadingNumpyInt(-1),
+])
+def test_invalid_district_map_boundary_lookup_does_not_open_store(stores, value, monkeypatch):
+    from teadata.identifiers import district_lookup_aliases
+
+    maps, boundaries = stores
+    assert district_lookup_aliases(value) == ()
+    def invalid(*_a, **_kw):
+        pytest.fail("Malformed district lookup opened a store")
+
+    monkeypatch.setattr(map_store, "discover_map_store", invalid)
+    monkeypatch.setattr(boundary_store, "discover_boundary_store", invalid)
+    store = boundary_store.BoundaryStore(boundaries)
+    monkeypatch.setattr(store, "_connect", invalid)
+    assert map_store.load_map_payload_parts(value, store_path=maps) == (None, None)
+    assert boundary_store.load_boundary(value, store_path=boundaries) is None
+    assert store.get(value) is None

@@ -11,8 +11,7 @@ from zlib import error as ZlibError
 from ._sqlite import readonly_connection
 from .manifest import ContractError, read_sqlite_catalog, read_sqlite_catalog_connection
 from .release import current_release
-from .teadata_config import canonical_district_number
-from .identifiers import normalize_campus_lookup_key
+from .identifiers import district_lookup_aliases, normalize_campus_lookup_key
 
 _GZIP_MAGIC = b"\x1f\x8b"
 _CAMPUS_TABLES = ("campus_profile", "campus_profile_compact", "campus_boundary")
@@ -113,29 +112,6 @@ def write_compact_campus_maps(
         raise ContractError("A compact campus map references a missing district boundary")
 
 
-def _district_lookup_keys(district_number: Optional[str]) -> Iterable[str]:
-    if not district_number:
-        return ()
-    keys = []
-    canonical = canonical_district_number(district_number)
-    if canonical:
-        keys.append(canonical)
-    raw = str(district_number).strip()
-    if raw and raw not in keys:
-        keys.append(raw)
-    if raw.startswith("'") and len(raw) > 1:
-        digits = raw[1:]
-        if digits not in keys:
-            keys.append(digits)
-        if digits.isdigit():
-            normalized = str(int(digits))
-            if normalized not in keys:
-                keys.append(normalized)
-    return keys
-
-
-
-
 def _decode_payload(payload: Any) -> Optional[dict]:
     if payload is None:
         return None
@@ -180,15 +156,18 @@ def _decode_compact_payload(payload: object, digest: bytes | None = None) -> dic
 
 
 def load_map_payload_parts(
-    district_number: str, *, store_path: str | Path | None = None
+    district_number: Any, *, store_path: str | Path | None = None
 ) -> Tuple[Optional[dict], Optional[dict]]:
+    keys = district_lookup_aliases(district_number)
+    if not keys:
+        return None, None
     path = discover_map_store(store_path)
     if not path:
         return None, None
 
     try:
         with closing(readonly_connection(path, immutable=store_path is None)) as conn:
-            for key in _district_lookup_keys(district_number):
+            for key in keys:
                 row = conn.execute(
                     "SELECT payload_base, payload_transfers FROM closures_map WHERE district_number = ?",
                     (key,),

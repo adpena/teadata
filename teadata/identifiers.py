@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 import math
 import numbers
 from operator import index
@@ -40,6 +41,51 @@ def validate_stored_district_numbers(rows: Iterable[tuple[str | None, str | None
             if key in numbers:
                 raise EntityIdentityError(f"Duplicate district number {key!r}")
             numbers.add(key)
+
+
+def district_lookup_aliases(value: Any) -> tuple[str, ...]:
+    """Resolve a district lookup without guessing an identifier from other text.
+
+    Store readers treat missing or malformed caller input as no match. The
+    valid canonical ID has a deterministic set of historical SQL spellings;
+    arbitrary raw input is never itself a lookup key.
+    """
+    # Admit numeric identity from known scalar representations, not from
+    # arbitrary user-defined Real/Integral conversion hooks. Base descriptors
+    # read the actual built-in value even when a subclass overrides conversion.
+    scalar_type = type(value)
+    if scalar_type is bool or value is None:
+        return ()
+    if issubclass(scalar_type, str):
+        value = str.__str__(value)
+    elif issubclass(scalar_type, int):
+        value = int.__int__(value)
+    elif issubclass(scalar_type, float):
+        value = float.__float__(value)
+    elif scalar_type is Fraction:
+        if value.denominator != 1:
+            return ()
+        value = value.numerator
+    elif issubclass(scalar_type, numbers.Real):
+        import numpy as np
+
+        # Only NumPy's genuine integer/float scalar classes, not timedelta64,
+        # custom registered Real implementations, or user-defined subclasses.
+        if not issubclass(scalar_type, (np.integer, np.floating)):
+            return ()
+        if scalar_type is np.timedelta64 or np.dtype(scalar_type).type is not scalar_type:
+            return ()
+    else:
+        return ()
+    try:
+        canonical = canonical_source_identifier(value, width=6)
+    except (TypeError, ValueError, OverflowError):
+        return ()
+    if canonical is None:
+        return ()
+    bare = canonical[1:]
+    short = bare.lstrip("0")
+    return tuple(dict.fromkeys((canonical, bare, short, "'" + short)))
 
 
 def normalize_campus_lookup_key(value: str | None) -> str | None:

@@ -6,12 +6,12 @@ import sqlite3
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 from ._sqlite import readonly_connection
 from .manifest import read_sqlite_catalog
 from .release import current_release
-from .teadata_config import canonical_district_number
+from .identifiers import district_lookup_aliases
 
 from shapely import wkb as shapely_wkb
 
@@ -31,40 +31,22 @@ def discover_boundary_store(explicit: str | Path | None = None) -> Path:
     return current_release().artifact("boundaries")
 
 
-def _district_lookup_keys(district_number: Optional[str]) -> Iterable[str]:
-    if not district_number:
-        return ()
-    keys = []
-    canonical = canonical_district_number(district_number)
-    if canonical:
-        keys.append(canonical)
-    raw = str(district_number).strip()
-    if raw and raw not in keys:
-        keys.append(raw)
-    if raw.startswith("'") and len(raw) > 1:
-        digits = raw[1:]
-        if digits not in keys:
-            keys.append(digits)
-        if digits.isdigit():
-            normalized = str(int(digits))
-            if normalized not in keys:
-                keys.append(normalized)
-    return keys
-
-
 def load_boundary(
-    district_number: Optional[str],
+    district_number: Any,
     *,
     store_path: str | Path | None = None,
 ) -> Any:
-    if district_number is None or shapely_wkb is None:
+    if shapely_wkb is None:
+        return None
+    keys = district_lookup_aliases(district_number)
+    if not keys:
         return None
     path = discover_boundary_store(store_path)
     if not path:
         return None
     try:
         with closing(readonly_connection(path, immutable=store_path is None)) as conn:
-            for key in _district_lookup_keys(district_number):
+            for key in keys:
                 row = conn.execute(
                     "SELECT wkb FROM boundaries WHERE district_number = ?",
                     (key,),
@@ -99,32 +81,32 @@ class BoundaryStore:
         self._conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
         return self._conn
 
-    def get(self, district_number: Optional[str]) -> Any:
-        if district_number is None:
-            return None
+    def get(self, district_number: Any) -> Any:
         if shapely_wkb is None:
             return None
-        key = canonical_district_number(district_number) or str(district_number).strip()
-        if not key:
+        keys = district_lookup_aliases(district_number)
+        if not keys:
             return None
-        cached = self._cache.get(key)
+        canonical = keys[0]
+        cached = self._cache.get(canonical)
         if cached is not None:
-            self._cache.move_to_end(key)
+            self._cache.move_to_end(canonical)
             return cached
         conn = self._connect()
         if conn is None:
             return None
-        row = conn.execute(
-            "SELECT wkb FROM boundaries WHERE district_number = ?",
-            (key,),
-        ).fetchone()
-        if row is None:
-            return None
-        geom = shapely_wkb.loads(row[0])
-        self._cache[key] = geom
-        if len(self._cache) > self.max_cache:
-            self._cache.popitem(last=False)
-        return geom
+        for key in keys:
+            row = conn.execute(
+                "SELECT wkb FROM boundaries WHERE district_number = ?",
+                (key,),
+            ).fetchone()
+            if row is not None:
+                geom = shapely_wkb.loads(row[0])
+                self._cache[canonical] = geom
+                if len(self._cache) > self.max_cache:
+                    self._cache.popitem(last=False)
+                return geom
+        return None
 
     def close(self) -> None:
         if self._conn is not None:
