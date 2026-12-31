@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from .citations import citation
 from .dataset_metadata import DataPeriod, EditionKey, validate_http_url
+from .identifiers import GEOGRAPHIC_SOURCE_KEYS
 from .manifest import ContractError, canonical_json
 from .tapr_attendance import is_archive_attendance, is_archive_chronic_absence
 
@@ -265,11 +266,14 @@ class ExportProvenance:
         if (not isinstance(recipe, dict) or set(recipe) != {"version", "fields", "restore_original_headers", "queries"}
                 or type(recipe["version"]) is not int or recipe["version"] != 1
                 or type(recipe["restore_original_headers"]) is not bool
-                or not isinstance(recipe["queries"], list) or not recipe["queries"]):
+                or not isinstance(recipe["queries"], list)):
             raise ContractError("Export provenance has no supported query replay recipe")
         fields = recipe["fields"]
         identifiers = selector.get("entity_ids")
         entity = selector.get("entity_release")
+        if not recipe["queries"] and (not identifiers or
+                document.get("edition", {}).get("scope") not in GEOGRAPHIC_SOURCE_KEYS):
+            raise ContractError("Export provenance has no supported query replay recipe")
         if (fields is not None and (not isinstance(fields, list) or any(type(field) is not str for field in fields))
                 or identifiers is not None and (not isinstance(identifiers, list)
                                                 or any(type(identifier) is not str for identifier in identifiers))

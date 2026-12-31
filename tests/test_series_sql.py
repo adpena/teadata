@@ -180,3 +180,52 @@ def test_sql_reads_receipts_with_legacy_export_descriptions(tmp_path, monkeypatc
             assert sorted(row['amount'] for batch in batches for row in batch.to_pylist()) == [6, 7]
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize(("scope", "key", "identifiers", "selected", "absent"), [
+    ("county", "county_fips", ("48001", "48453", "48003", "48005"), "48453", "48007"),
+    ("region", "region_number", ("01", "13", "02", "20"), "13", "03"),
+    ("region", "region_number", ("'01", "'13", "02", "20"), "13", "03"),
+])
+def test_sql_geographic_series_records_exact_coverage_and_rolls_back_missing(
+    tmp_path, scope, key, identifiers, selected, absent,
+):
+    from teadata.dataset_metadata import DataPeriod
+    from test_catalog_projections import make_edition_fixture
+
+    fixture = make_edition_fixture(
+        tmp_path, families=("student",), normalized=True, unique_entity_key=True,
+        identifiers=identifiers, scope=scope, identity_field=key,
+        amount_period=DataPeriod("school_year", 2024, 2025).to_dict(),
+    )
+    release = DataRelease(fixture["root"], offline=True)
+    series = release.series(scope + "_student", "amount", scope=scope, years=[2025], ids=[selected])
+    missing = release.series(scope + "_student", "amount", scope=scope, years=[2025], ids=[selected, absent])
+    metadata = MetaData()
+    receipts = Table("imports", metadata, Column("id", String(64), primary_key=True), Column("receipt", JSON))
+    facts = Table("facts", metadata, Column("import_id", String(64), nullable=False))
+    for field in series.schema:
+        facts.append_column(Column(field.name, Integer if pa.types.is_integer(field.type) else Text))
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    try:
+        with engine.begin() as connection:
+            result = series.to_sql(connection, facts, receipts=receipts)
+            assert result.rows_by_year == {2025: 1} and not result.missing_entity_years
+        with pytest.raises(SeriesCoverageError) as e, engine.begin() as connection:
+            missing.to_sql(connection, facts, receipts=receipts)
+        assert e.value.result.missing_entity_years == ((2025, absent),)
+        with engine.begin() as connection:
+            assert connection.scalar(select(func.count()).select_from(receipts)) == 1
+            assert connection.scalar(select(func.count()).select_from(facts)) == 1
+            partial = missing.to_sql(connection, facts, receipts=receipts, require_complete=False)
+            assert partial.missing_entity_years == ((2025, absent),)
+            saved = connection.scalar(select(receipts.c.receipt).where(receipts.c.id == partial.import_id))
+            assert saved["selection"] == missing.provenance()
+            assert saved["materialization"]["missing_entity_years"] == [[2025, absent]]
+        with engine.connect() as connection:
+            batch, = list(series.iter_sql_batches(connection, facts, receipts=receipts, import_id=result.import_id))
+            assert batch[key].to_pylist() == [next(raw for raw in identifiers if raw.removeprefix("'") == selected)]
+            assert batch["amount_status"].to_pylist() == ["suppressed"]
+    finally:
+        engine.dispose()

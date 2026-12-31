@@ -478,3 +478,128 @@ def test_pair_years_validates_rows_outside_requested_cohort(tmp_path, monkeypatc
     monkeypatch.setattr(source_series, "_open_export", lambda *a, **k: SimpleNamespace(to_arrow=lambda: bad_keys))
     with pytest.raises(ContractError, match="duplicate canonical campus_number.*2023"):
         pair.to_arrow()
+
+
+@pytest.mark.parametrize(("scope", "key", "identifiers", "selected", "expected"), [
+    ("county", "county_fips", ("48001", "48453", "48003", "48005"), ["48453", 48005], ("48453", "48005")),
+    ("region", "region_number", ("01", "13", "02", "20"), [13, "20"], ("13", "20")),
+    ("region", "region_number", ("'01", "'13", "02", "20"), [13, "20"], ("13", "20")),
+])
+def test_geographic_series_exact_publisher_selection_and_replay(
+    tmp_path, monkeypatch, scope, key, identifiers, selected, expected,
+):
+    from teadata.export_provenance import ExportProvenance
+    from zipfile import ZipFile
+
+    fixture = make_edition_fixture(
+        tmp_path, families=("student",), normalized=True, unique_entity_key=True,
+        identifiers=identifiers, scope=scope, identity_field=key,
+        amount_period=DataPeriod("school_year", 2024, 2025).to_dict(),
+    )
+    release = DataRelease(fixture["root"], offline=True)
+    dataset = scope + "_student"
+    with monkeypatch.context() as guard:
+        guard.setattr(DataRelease, "artifact", lambda *a, **k: pytest.fail("Planning opened a native leaf"))
+        series = release.series(dataset, "amount", scope=scope, years=[2025], ids=selected)
+        provenance = series.provenance()
+        assert series.ids == expected and provenance["ids"] == list(expected)
+        assert provenance["sources"][0]["provenance"]["selector"]["entity_ids"] == sorted(expected)
+    table = series.to_arrow()
+    raw_expected = [raw for raw in identifiers if raw.removeprefix("'") in expected]
+    assert table[key].to_pylist() == raw_expected
+    assert table["amount"].to_pylist() == [None, 5]
+    assert table["amount_status"].to_pylist() == ["suppressed", "observed"]
+    view = series.for_year(2025)
+    source = provenance["sources"][0]["provenance"]
+    assert ExportProvenance.from_dict(source).replay_table(release).to_arrow().equals(view.to_arrow())
+    assert series.to_df().attrs["teadata_provenance"] == provenance
+    assert json.loads(table.schema.metadata[b"teadata_provenance"]) == provenance
+    filtered = series.query("amount >= @minimum", params={"minimum": 5}, record=True)
+    assert filtered.to_arrow()[key].to_pylist() == [raw_expected[1]]
+    filtered_source = filtered.provenance()["sources"][0]["provenance"]
+    assert ExportProvenance.from_dict(filtered_source).replay_table(release).to_arrow().equals(filtered.for_year(2025).to_arrow())
+    empty = release.series(dataset, "amount", scope=scope, years=[2025],
+                           ids=["48007"] if scope == "county" else [3])
+    assert empty.to_arrow().num_rows == 0
+    bundle = BytesIO()
+    series.to_csv_bundle(bundle)
+    with ZipFile(bundle) as archive:
+        assert json.loads(archive.read("provenance.json")) == provenance
+    assert excel_export(series, BytesIO())[1][series.schema.names.index(key)] == raw_expected[0]
+
+
+@pytest.mark.parametrize(("scope", "bad"), [
+    ("county", [453]), ("county", ["48452"]), ("county", ["06037"]), ("county", ["'48453"]),
+    ("county", ["48453", 48453]), ("region", [0]), ("region", [21]), ("region", ["001"]),
+    ("region", [1, "01"]), ("region", [True]), ("region", ["１３"]),
+])
+def test_geographic_series_invalid_identity_rejected_before_source_access(tmp_path, monkeypatch, scope, bad):
+    fixture = make_edition_fixture(tmp_path, families=("student",))
+    release = DataRelease(fixture["root"], offline=True)
+    monkeypatch.setattr(DataRelease, "_observation_year_options",
+                        lambda *a, **k: pytest.fail("Invalid selection opened source discovery"))
+    with pytest.raises(ValueError):
+        release.series("not_selected", "amount", scope=scope, years=[2025], ids=bad)
+    with pytest.raises(ValueError, match="names"):
+        release.series("not_selected", "amount", scope=scope, years=[2025], names=["Travis"])
+
+
+@pytest.mark.parametrize("wrong_key", [False, True])
+def test_geographic_series_refuses_ambiguous_or_wrong_publisher_key(tmp_path, wrong_key):
+    fixture = make_edition_fixture(
+        tmp_path, families=("student",), normalized=True, entity_grain=True,
+        unique_entity_key=wrong_key, identifiers=("48001", "48453", "48003", "48005"),
+        scope="county", identity_field="publisher_code" if wrong_key else "county_fips",
+        amount_period=DataPeriod("school_year", 2024, 2025).to_dict(),
+    )
+    release = DataRelease(fixture["root"], offline=True)
+    with pytest.raises(ContractError, match="single canonical key 'county_fips'"):
+        release.series("county_student", "amount", scope="county", years=[2025], ids=["48453"])
+    with pytest.raises(ValueError, match="other scopes"):
+        release.series("county_student", "amount", scope="county_region", years=[2025], ids=["48453"])
+
+
+def test_geographic_series_selects_each_exact_year_and_keeps_pair_limit_explicit(tmp_path, monkeypatch):
+    children = {}
+    for year, amount in ((2023, 6), (2025, 8)):
+        directory = tmp_path / str(year)
+        directory.mkdir()
+        fixture = make_edition_fixture(
+            directory, families=("student",), normalized=True, unique_entity_key=True,
+            identifiers=("48001", "48453", "48003", "48005"),
+            scope="county", identity_field="county_fips", observed_amount=amount,
+            amount_period=DataPeriod("school_year", year - 1, year).to_dict(),
+        )
+        children[year] = DataRelease(fixture["root"], offline=True)
+    parent = children[2023]
+    use_children(parent, children, monkeypatch)
+    selection = parent.series("county_student", "amount", scope="county", years=[2025, 2023], ids=["48005", "48453"])
+    assert selection.ids == ("48005", "48453")
+    rows = selection.to_arrow().to_pylist()
+    assert [(row["measurement_school_year"], row["county_fips"], row["amount"]) for row in rows] == [
+        (2025, "48453", None), (2025, "48005", 8), (2023, "48453", None), (2023, "48005", 6),
+    ]
+    with pytest.raises(ContractError, match="supports public district and campus"):
+        selection.pair_years(from_year=2023, to_year=2025)
+    with pytest.raises(ContractError, match="supports public district and campus"):
+        parent.series("county_student", "amount", scope="county", years=[2023, 2025]).pair_years(
+            from_year=2023, to_year=2025)
+
+@pytest.mark.parametrize(("scope", "key", "identifiers", "selected", "message"), [
+    ("region", "region_number", ("01", "'01", "02", "13"), 13, "Duplicate canonical"),
+    ("county", "county_fips", ("48001", "227", "48003", "48453"), "48453", "Invalid county"),
+    ("region", "region_number", ("01", "'00", "02", "13"), 13, "Invalid region"),
+    ("region", "region_number", ("01", "1", "02", "13"), 13, "Invalid region"),
+])
+def test_geographic_selection_validates_unselected_keys_before_emitting(tmp_path, scope, key, identifiers,
+                                                                      selected, message):
+    fixture = make_edition_fixture(
+        tmp_path, families=("student",), normalized=True, unique_entity_key=True,
+        identifiers=identifiers, scope=scope, identity_field=key, row_group_rows=1,
+        amount_period=DataPeriod("school_year", 2024, 2025).to_dict(),
+    )
+    release = DataRelease(fixture["root"], offline=True)
+    series = release.series(scope + "_student", "amount", scope=scope, years=[2025], ids=[selected])
+    for view in (series, series.query("amount >= @minimum", params={"minimum": 5}, record=True)):
+        with pytest.raises(ContractError, match=message):
+            next(view.iter_batches())

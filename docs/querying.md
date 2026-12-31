@@ -265,10 +265,34 @@ period. See [entity build inputs](source-coverage.md) for snapshot coverage.
 ## Retrieve a time series
 
 Use `release.series()` to collect several published fields across explicit
-measurement years. Pass `ids` for a fixed public district or campus cohort.
-An ID can be an integer or a string with or without an Excel apostrophe.
-District IDs are padded to six digits and campus IDs to nine. Omit both
-`ids` and `names` to read the full publisher roster.
+measurement years. Pass `ids` for a fixed public district, campus, county, or
+ESC region cohort. District and campus IDs are integers or strings with or
+without an Excel apostrophe, padded to six or nine digits. For county scope,
+use exact five-digit Texas Census FIPS (e.g., 48453), not an AskTED or
+Comptroller county number. For region scope, use region numbers 1–20, normalized
+to two digits. Geographic selection is available for native tables with the
+single canonical `county_fips` or `region_number` key in the reviewed native projection.
+Selection is recorded and replayable; the historical region publisher spellings
+`01` and `'01` resolve to the same place without modifying the original row.
+Malformed keys and duplicate canonical IDs are rejected before rows are emitted,
+including unselected places. This is not an inferred relationship or school entity binding. County FIPS may be a reviewed Census crosswalk of the publisher county name. Geographic name selection and `pair_years()` remain unsupported. SQL exports
+retain the exact geographic selection and use the existing
+`missing_entity_years` receipt field for missing requested place/year rows.
+Omit both `ids` and `names` to read the full publisher roster.
+
+```python
+travis = release.series(
+    "peims_county_october_enrollment", "public_school_enrollment_count",
+    scope="county", years=[2025, 2026], ids=["48453"],
+)
+region13 = release.series(
+    "tea_esc_october_enrollment", "public_school_enrollment_count",
+    scope="region", years=[2025, 2026], ids=[13],
+)
+```
+
+These are direct published area observations, not sums of the school districts
+that intersect each geography. Source gaps remain absent, not zero.
 This example requires a release containing all three PEIMS editions.
 
 ```python

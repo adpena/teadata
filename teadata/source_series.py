@@ -9,7 +9,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from .dataset_metadata import EditionKey, _parse_school_year, _validate_observation_selection
-from .identifiers import canonical_source_identifier, canonical_source_identifiers
+from .identifiers import (GEOGRAPHIC_SOURCE_KEYS, canonical_geographic_source_identifier,
+                          canonical_source_identifier, canonical_source_identifiers)
 from .manifest import ContractError, canonical_json
 from .selectors import _EntityNames
 from .source_views import (PartitionedSourceTable, SourceTable, _entity_key, _open_export, _plan_export,
@@ -79,6 +80,16 @@ def _series_ids(ids: Sequence[int | str], scope: str) -> tuple[str, ...]:
     return tuple(result)
 
 
+def _geographic_series_ids(ids: Sequence[int | str], scope: str) -> tuple[str, ...]:
+    """Canonical exact publisher keys; never interpret a county ordinal as FIPS."""
+    if not isinstance(ids, Sequence) or isinstance(ids, (str, bytes)) or not ids:
+        raise ValueError("ids must contain distinct geographic identifiers.")
+    result = [canonical_geographic_source_identifier(value, scope=scope) for value in ids]
+    if len(set(result)) != len(result):
+        raise ValueError("Multiple inputs resolve to the same geographic ID.")
+    return tuple(result)
+
+
 def _registry_ids(registry: DataRelease, names: tuple[str, ...], scope: str) -> tuple[str, ...]:
     from .entity_store import EntityStore
 
@@ -128,11 +139,15 @@ class ObservationSeries:
 
         if ids is not None and names is not None:
             raise ValueError("Select either ids or names.")
-        if (ids is not None or names is not None) and scope not in ("district", "campus"):
-            raise ValueError("ids and names can select public district or campus rows. Omit them for other scopes.")
+        geographic_key = GEOGRAPHIC_SOURCE_KEYS.get(scope)
+        if names is not None and scope not in ("district", "campus"):
+            raise ValueError("names can select public district or campus rows. Select other reporting scopes by their source fields or supported IDs.")
+        if ids is not None and scope not in ("district", "campus") and geographic_key is None:
+            raise ValueError("ids can select district, campus, county or region rows. Omit them for other scopes.")
         if entity_release is not None and names is None:
             raise ValueError("entity_release is only used with names.")
-        cohort = _series_ids(ids, scope) if ids is not None else None
+        cohort = (_geographic_series_ids(ids, scope) if geographic_key is not None else
+                  _series_ids(ids, scope)) if ids is not None else None
         registry = None
         selected_names: tuple[str, ...] = ()
         if names is not None:
@@ -194,11 +209,24 @@ class ObservationSeries:
                                     period=view.measurement_period)
             native = _leaf_schema(selected.artifact.contract)
             if cohort is not None:
-                key_type = native.field(_entity_key(selected.artifact)).type
-                if not (pa.types.is_string(key_type) or pa.types.is_large_string(key_type)):
-                    raise ContractError(f"Series ID selection requires a string publisher key for school year {year}.")
+                if geographic_key is not None:
+                    # Restrict this initial geographic selector to admitted
+                    # single-key publisher tables. Do not guess a namespace or
+                    # flatten a composite reporting grain into one place.
+                    if tuple(selected.artifact.contract["key_columns"]) != (geographic_key,):
+                        raise ContractError(
+                            f"Geographic ID selection requires the single canonical key {geographic_key!r} "
+                            f"for school year {year}. Inspect the native table's reporting grain."
+                        )
+                    key_type = native.field(geographic_key).type
+                    if not (pa.types.is_string(key_type) or pa.types.is_large_string(key_type)):
+                        raise ContractError(f"Geographic ID selection requires a string publisher key for school year {year}.")
+                else:
+                    key_type = native.field(_entity_key(selected.artifact)).type
+                    if not (pa.types.is_string(key_type) or pa.types.is_large_string(key_type)):
+                        raise ContractError(f"Series ID selection requires a string publisher key for school year {year}.")
             source = selected.provenance(view.release, period=view.measurement_period, entity_build=view._entity_build,
-                                         entity_ids=view._entity_ids, opaque_filter=False)
+                                         entity_ids=view._entity_ids, opaque_filter=False, queries=view._queries)
             roles = {
                 column["column"]: (
                     column["role"],

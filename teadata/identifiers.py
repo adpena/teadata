@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import numbers
+from operator import index
 import re
 from collections.abc import Iterable
 from typing import Any
@@ -11,6 +12,9 @@ from urllib.parse import quote, unquote_to_bytes
 
 
 MAX_CAMPUS_LOOKUP_KEY_BYTES = 1024
+
+# These namespaces describe native reporting keys, not school entities.
+GEOGRAPHIC_SOURCE_KEYS = {"county": "county_fips", "region": "region_number"}
 
 
 class EntityIdentityError(ValueError):
@@ -97,6 +101,62 @@ def campus_lookup_key(
     return key
 
 
+def canonical_geographic_source_identifier(value: int | str, *, scope: str) -> str:
+    """Normalize an exact native Texas geography key, without school-ID aliases.
+
+    County accepts five-digit Census FIPS, not TEA/Comptroller county numbers.
+    Region accepts ESC 1–20 as integers or one/two ASCII digits. Unlike legacy
+    school publisher tokens, geographic keys do not accept Excel apostrophes,
+    fractional spellings, whitespace, or a missing identifier.
+    """
+    if scope not in GEOGRAPHIC_SOURCE_KEYS:
+        raise ValueError(f"Unsupported geographic identifier scope: {scope!r}.")
+    if isinstance(value, bool) or not isinstance(value, (numbers.Integral, str)):
+        raise ValueError(f"Invalid {scope} ID: {value!r}.")
+    # Obtain the actual builtin string content even for NumPy or a subclass,
+    # not an overridden display conversion or subclass string operations.
+    if isinstance(value, str):
+        text = str.__str__(value)
+    elif isinstance(value, int):
+        text = str(int.__int__(value))
+    else:
+        try:
+            # NumPy timedelta64 is registered as Integral but is not an
+            # index value. Require the actual integer-index protocol.
+            text = str(index(value))
+        except TypeError as error:
+            raise ValueError(f"Invalid {scope} ID: {value!r}.") from error
+    if not text.isascii() or not text.isdecimal():
+        raise ValueError(f"Invalid {scope} ID: {value!r}.")
+    if scope == "county":
+        if len(text) != 5 or not text.startswith("48"):
+            raise ValueError(f"Invalid county FIPS ID: {value!r}. Use the five-digit Texas Census FIPS.")
+        county = int(text[2:])
+        if not 1 <= county <= 507 or county % 2 == 0:
+            raise ValueError(f"Invalid county FIPS ID: {value!r}. Use the five-digit Texas Census FIPS.")
+        return text
+    if len(text) > 2 or not 1 <= int(text) <= 20:
+        raise ValueError(f"Invalid ESC region ID: {value!r}. Use a region from 1 to 20.")
+    return text.zfill(2)
+
+
+def canonical_geographic_publisher_identifier(value: str, *, scope: str) -> str:
+    """Resolve the reviewed native publisher spellings without rewriting source rows.
+
+    County FIPS is always five digits. Regional STAAR and CTE historical
+    editions additionally use one literal spreadsheet apostrophe before NN.
+    Domain validation and exact width are independent of source alias handling.
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"Invalid {scope} publisher identifier: {value!r}.")
+    raw = str.__str__(value)
+    bare = raw.removeprefix("'") if scope == "region" else raw
+    canonical = canonical_geographic_source_identifier(bare, scope=scope)
+    if bare != canonical:
+        raise ValueError(f"Noncanonical {scope} publisher identifier: {value!r}.")
+    return canonical
+
+
 def canonical_source_identifier(value: Any, *, width: int) -> str | None:
     """Normalize a scalar source code without extracting digits from bad data.
 
@@ -114,7 +174,7 @@ def canonical_source_identifier(value: Any, *, width: int) -> str | None:
     if isinstance(value, bool):
         raise ValueError("Boolean is not a source identifier")
     scalar_type = type(value)
-    if scalar_type is not str and scalar_type is not int and scalar_type is not float:
+    if not isinstance(value, str) and scalar_type is not int and scalar_type is not float:
         # Numeric extension types can include nullable time-like scalars, such
         # as NumPy timedelta64 NaT. Preserve their original missingness checks.
         import pandas as pd
@@ -130,7 +190,7 @@ def canonical_source_identifier(value: Any, *, width: int) -> str | None:
         except (TypeError, ValueError):
             raise ValueError("Source identifier must be a scalar") from None
     if isinstance(value, numbers.Integral):
-        text = str(int(value))
+        text = str(int.__int__(value) if isinstance(value, int) else int(value))
     elif isinstance(value, numbers.Real):
         if math.isnan(value):
             return None
@@ -138,7 +198,7 @@ def canonical_source_identifier(value: Any, *, width: int) -> str | None:
             raise ValueError("Source identifier must be a finite integer")
         text = str(int(value))
     elif isinstance(value, str):
-        text = value.strip()
+        text = str.__str__(value).strip()
         if not text:
             return None
         if text.startswith("'"):

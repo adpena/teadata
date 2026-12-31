@@ -10,7 +10,7 @@ import sqlite3
 from typing import TYPE_CHECKING, Any
 
 from ..citations import citation
-from ..identifiers import canonical_source_identifier
+from ..identifiers import GEOGRAPHIC_SOURCE_KEYS, canonical_geographic_publisher_identifier, canonical_source_identifier
 from ..manifest import ContractError, canonical_json
 
 if TYPE_CHECKING:
@@ -289,6 +289,12 @@ def _export_series(
     if list(receipts.primary_key.columns.keys()) != ["id"]:
         raise ValueError("The receipt table must use 'id' as its primary key.")
 
+    # Resolve selected coverage keys before inserting the receipt. Geographic
+    # selections use exact published area keys (not padded school entity IDs).
+    from ..source_views import _entity_key
+
+    geography_key = GEOGRAPHIC_SOURCE_KEYS.get(series.scope)
+    selected_key = (geography_key or _entity_key(series._sources[0][2].artifact)) if series.ids is not None else None
     reference = citation(series.release)
     plan = {
         "schema_version": 1,
@@ -307,9 +313,6 @@ def _export_series(
 
     rows_by_year = dict.fromkeys(series.years, 0)
     missing = {(year, identifier) for year in series.years for identifier in series.ids or ()}
-    from ..source_views import _entity_key
-
-    entity_key = _entity_key(series._sources[0][2].artifact) if series.ids is not None else None
     text_decimals = tuple(name for name, value in destination.get("decimal_storage", {}).items()
                           if value["mode"] == "text")
     width = 6 if series.scope == "district" else 9
@@ -321,11 +324,15 @@ def _export_series(
         year = rows[0]["measurement_school_year"]
         rows_by_year[year] += len(rows)
         if missing:
-            assert entity_key is not None
+            assert selected_key is not None
             for row in rows:
-                identifier = canonical_source_identifier(row[entity_key], width=width)
-                if identifier is not None:
-                    missing.discard((year, identifier[1:]))
+                raw = row[selected_key]
+                if geography_key is not None:
+                    missing.discard((year, canonical_geographic_publisher_identifier(raw, scope=series.scope)))
+                else:
+                    identifier = canonical_source_identifier(raw, width=width)
+                    if identifier is not None:
+                        missing.discard((year, identifier[1:]))
         for row in rows:
             for name in text_decimals:
                 if row[name] is not None:

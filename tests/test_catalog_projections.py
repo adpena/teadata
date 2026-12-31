@@ -149,7 +149,8 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
                          normalized=False, support_damage=None, source_qualifiers=None, row_runs=None,
                          qualifier_reference_damage=None, amount_period=None, observed_amount=5, entity_grain=False,
                          name_period=None, extra_context=None, unique_entity_key=False, entity_binding=None,
-                         dataset_name=None, identifiers=None, row_group_rows=None):
+                         dataset_name=None, identifiers=None, row_group_rows=None,
+                         scope="campus", identity_field="campus_number"):
     """The same tiny fixture, optionally widened without adding source rows."""
     import pyarrow as pa
     import pyarrow.csv as pacsv
@@ -157,10 +158,11 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
     from teadata.column_schema import source_schema_fingerprint
     from teadata.values import measure
 
+    name_field = f"{scope}_name"
     store = ProvenanceStore(tmp_path / "provenance")
     specs, datasets, schemas = [], {}, {}
     for family in families:
-        dataset = dataset_name or "campus_" + family
+        dataset = dataset_name or scope + "_" + family
         raw = tmp_path / (family + ".csv")
         extra_codes = [f"EXTRA{i:03d}" for i in range(extra_fields)]
         extra_names = [f"extra_{i:03d}" for i in range(extra_fields)]
@@ -189,7 +191,7 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
                              + ",".join(["002", "Two", "7", *["1"] * extra_fields]) + "\n")
             raws.append(other)
             raw_hashes.append(file_identity(other)["sha256"])
-        labels, codes = ["Campus ID", "Campus name", "Amount"], ["ID", "NAME", "VALUE"]
+        labels, codes = [f"{scope.capitalize()} ID", f"{scope.capitalize()} name", "Amount"], ["ID", "NAME", "VALUE"]
         labels += [f"Extra {i:03d}" for i in range(extra_fields)]
         if row_runs is not None:
             labels.append("SOF_RUN_ID")
@@ -200,7 +202,7 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
                    "dictionary_status": "not_applicable" if index < 3 or code == "SOF_RUN_ID" else "not_documented"}
                   for index, (code, label, field) in enumerate(zip(
                       codes, labels,
-                      ["campus_number", "campus_name", "amount", *extra_names]), 1)]
+                      [identity_field, name_field, "amount", *extra_names]), 1)]
         if name_period is not None:
             fields[1].update(disposition="fact", dictionary_status="not_documented")
         table: dict[str, Any] = {"table": family, "input_sha256": raw_sha,
@@ -228,8 +230,8 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
                 "references": [{"reference_id": "columns", "role": "schema", "path": resource.name,
                     "reviewed_sha256": schema_sha, "status": "available", "provenance_ids": [schema_observation]}]}}}}}
         if name_period is not None:
-            datasets[dataset][2025]["metadata"]["metrics"]["campus_name"] = {
-                "field": "campus_name", "unit": "text", "period": name_period,
+            datasets[dataset][2025]["metadata"]["metrics"][name_field] = {
+                "field": name_field, "unit": "text", "period": name_period,
             }
         profile = datasets[dataset][2025]["reader"]["profiles"]["source"]
         datasets[dataset][2025]["metadata"]["references"] = profile.pop("references")
@@ -286,9 +288,9 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
         elif damage_inputs == "reordered":
             acquisitions.reverse()
             selected_hashes.reverse()
-        key = EditionKey(dataset, "2025", EditionKey.source_revision(tuple(selected_hashes)), "campus", family, "one row per campus")
-        native = pa.schema([pa.field("campus_number", pa.string(), nullable=False),
-                            pa.field("campus_name", pa.string()), pa.field("amount", pa.string()),
+        key = EditionKey(dataset, "2025", EditionKey.source_revision(tuple(selected_hashes)), scope, family, f"one row per {scope}")
+        native = pa.schema([pa.field(identity_field, pa.string(), nullable=False),
+                            pa.field(name_field, pa.string()), pa.field("amount", pa.string()),
                             *[pa.field(row["field"], pa.string()) for row in table["fields"][3:]]])
         recipe = {"operation": "tiny native fixture", "compression": "zstd"}
         toolchain = {"python": sys.version, "pyarrow": version("pyarrow")}
@@ -296,24 +298,24 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
         actual = pa.concat_tables([pacsv.read_csv(raw, convert_options=pacsv.ConvertOptions(
             column_types=dict.fromkeys(raw_codes, pa.string()))).rename_columns(native.names).cast(native) for raw in raws])
         support = None
-        keys = ["campus_number"]
+        keys = [identity_field]
         if normalized:
             amounts = [measure(token, cfg.value_policies["numeric"], unit="count", minimum=0) for token in actual["amount"].to_pylist()]
             raw_amount = actual["amount"]
             actual = actual.set_column(2, "amount", pa.array([value.numeric for value in amounts], type=pa.int64()))
             for name, values in [("VALUE", raw_amount), ("amount_status", pa.array([value.status.value for value in amounts])),
                                  ("source_record", pa.array(range(2, actual.num_rows + 2), type=pa.int64())),
-                                 ("row_kind", pa.array(["detail"] * actual.num_rows)), ("NAME", actual["campus_name"]),
+                                 ("row_kind", pa.array(["detail"] * actual.num_rows)), ("NAME", actual[name_field]),
                                  ("name_support", pa.array(["fixture name context"] * actual.num_rows))]:
                 actual = actual.append_column(name, values)
             if extra_context is not None:
                 actual = actual.append_column(extra_context, pa.array(["retained context"] * actual.num_rows))
             native = actual.schema.remove_metadata()
-            keys = ["campus_number", "source_record"] if entity_grain else ["source_record"]
+            keys = [identity_field, "source_record"] if entity_grain else ["source_record"]
             if unique_entity_key:
-                keys = ["campus_number"]
+                keys = [identity_field]
             support = {"fields": {"amount": {"raw": "VALUE", "status": "amount_status"},
-                                  "campus_name": {"raw": "NAME", "auxiliary": ["name_support"]}},
+                                  name_field: {"raw": "NAME", "auxiliary": ["name_support"]}},
                        "context": ["source_record", "row_kind"]}
             if extra_context is not None:
                 support["context"].append(extra_context)
@@ -325,7 +327,7 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
             elif support_damage == "duplicate":
                 support["context"].append("VALUE")
             elif support_damage == "unclaimed":
-                support["fields"]["campus_name"].pop("auxiliary")
+                support["fields"][name_field].pop("auxiliary")
             elif support_damage == "missing_status":
                 support["fields"]["amount"].pop("status")
                 support["context"].append("amount_status")
@@ -334,7 +336,7 @@ def make_edition_fixture(tmp_path, *, extra_fields=0, families=("student", "staf
                 support["context"].extend(["VALUE", "amount_status"])
         if entity_binding is not None and entity_binding.column not in actual.column_names:
             assert normalized and support is not None
-            actual = actual.append_column(entity_binding.column, actual["campus_number"])
+            actual = actual.append_column(entity_binding.column, actual[identity_field])
             native = actual.schema.remove_metadata()
             support["context"].append(entity_binding.column)
         contract = recorder.leaf_contract(key, source, native_schema=native.serialize().to_pybytes(),

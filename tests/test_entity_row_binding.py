@@ -54,11 +54,11 @@ def test_contract_keeps_row_keys_and_rejects_foreign_selector_column(tmp_path):
 def test_noncanonical_district_column_uses_six_digits_and_does_not_select_zero():
     native = dataset(pa.table({"reporter": ["12345", "'012345", "012345", "'123456", None],
                                "known": [10, 11, 12, 99, 100]}))
-    predicate = _entity_predicate(native, "reporter", ("012345",), width=6)
+    predicate = _entity_predicate(native, "reporter", ("012345",), scope="district")
     assert native.to_table(filter=predicate)["known"].to_pylist() == [10, 11, 12]
-    assert native.to_table(filter=_entity_predicate(native, "reporter", (), width=6)).num_rows == 0
+    assert native.to_table(filter=_entity_predicate(native, "reporter", (), scope="district")).num_rows == 0
     with pytest.raises(ValueError, match="Arrow strings"):
-        _entity_predicate(dataset(pa.table({"reporter": [12345]})), "reporter", ("012345",), width=6)
+        _entity_predicate(dataset(pa.table({"reporter": [12345]})), "reporter", ("012345",), scope="district")
 
 
 def test_normal_namespace_dsl_and_replay_use_one_lazy_binding(tmp_path, request, monkeypatch):

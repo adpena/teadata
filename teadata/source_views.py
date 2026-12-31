@@ -19,7 +19,8 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any, BinaryIO, Generator, Iterator, Literal, Protocol, Self, TypeVar, overload
 
 from .dataset_metadata import ArtifactRef, DataPeriod, DatasetMetadata, EditionKey
-from .identifiers import canonical_source_identifiers
+from .identifiers import (GEOGRAPHIC_SOURCE_KEYS, canonical_geographic_publisher_identifier,
+                          canonical_geographic_source_identifier, canonical_source_identifiers)
 from .manifest import ContractError, canonical_json
 from .tprs_partitions import TPRS_NAMESPACE_DATASETS
 
@@ -71,6 +72,10 @@ def _projection(release: DataRelease, edition: EditionKey, fields: tuple[str, ..
 
 def _entity_key(artifact: ArtifactRef) -> str:
     scope = artifact.edition.scope
+    if geographic_key := GEOGRAPHIC_SOURCE_KEYS.get(scope):
+        if tuple(artifact.contract["key_columns"]) != (geographic_key,):
+            raise ContractError(f"Geographic ID selection requires the single canonical key {geographic_key!r}.")
+        return geographic_key
     if scope in {"district", "campus"} and (binding := artifact.entity_binding) is not None:
         return binding.column
     key = scope + "_number"
@@ -80,7 +85,7 @@ def _entity_key(artifact: ArtifactRef) -> str:
     return key
 
 
-def _entity_predicate(native: Dataset, entity_key: str, identifiers: tuple[str, ...], *, width: int) -> Expression:
+def _entity_predicate(native: Dataset, entity_key: str, identifiers: tuple[str, ...], *, scope: str) -> Expression:
     import pyarrow as pa
     from pyarrow.dataset import field, scalar
 
@@ -91,7 +96,9 @@ def _entity_predicate(native: Dataset, entity_key: str, identifiers: tuple[str, 
         raise ValueError("Source identifier batches require Arrow strings")
     batches = native.to_batches(columns=[entity_key], batch_size=65_536,
                                use_threads=False, **_dataset_scan_options())
-    aliases = _entity_aliases(batches, key_type, identifiers, width=width)
+    aliases = (_geographic_aliases(batches, key_type, identifiers, scope=scope, seen=set())
+               if scope in GEOGRAPHIC_SOURCE_KEYS else
+               _entity_aliases(batches, key_type, identifiers, width=6 if scope == "district" else 9))
     return field(entity_key).isin(aliases)
 
 
@@ -107,6 +114,29 @@ def _entity_aliases(batches, key_type, identifiers: tuple[str, ...], *, width: i
             keys = batch.column(0)
             normalized = canonical_source_identifiers(keys, width=width)
             aliases.update(pc.unique(pc.filter(keys, pc.is_in(normalized, value_set=selected))).to_pylist())
+    finally:
+        if close := getattr(batches, "close", None):
+            close()
+    return primitive_array(sorted(aliases), key_type)
+
+
+def _geographic_aliases(batches, key_type, identifiers: tuple[str, ...], *, scope: str, seen: set[str]):
+    """Validate the whole direct-grain leaf and select its exact raw spellings."""
+    from .arrow_io import primitive_array
+
+    selected, aliases = set(identifiers), set()
+    try:
+        for batch in batches:
+            for raw in batch.column(0).to_pylist():
+                try:
+                    canonical = canonical_geographic_publisher_identifier(raw, scope=scope)
+                except ValueError as error:
+                    raise ContractError(f"Invalid {scope} publisher key: {raw!r}") from error
+                if canonical in seen:
+                    raise ContractError(f"Duplicate canonical {scope} publisher key: {canonical!r}")
+                seen.add(canonical)
+                if canonical in selected:
+                    aliases.add(raw)
     finally:
         if close := getattr(batches, "close", None):
             close()
@@ -225,6 +255,11 @@ class SourceTable:
     def _for_entity_ids(self, identifiers: tuple[str, ...]) -> SourceTable:
         artifact, _ = _projection(self.release, self.edition, self._fields or (), period=self._period)
         _entity_key(artifact)
+        scope = artifact.edition.scope
+        if scope in GEOGRAPHIC_SOURCE_KEYS:
+            if (not identifiers or len(set(identifiers)) != len(identifiers)
+                    or any(canonical_geographic_source_identifier(i, scope=scope) != i for i in identifiers)):
+                raise ContractError("Recorded geographic IDs must be distinct canonical keys")
         return replace(self, _entity_ids=identifiers)
 
     def iter_batches(self) -> Generator[pa.RecordBatch, None, None]:
@@ -895,7 +930,8 @@ class _ExportSelection:
         records = [*(query.recipe_json for query in queries), *query_recipes]
         opaque_filter = opaque_filter or any(record is None for record in records)
         replay = None
-        if records and not opaque_filter:
+        geographic_selection = entity_ids is not None and self.artifact.edition.scope in GEOGRAPHIC_SOURCE_KEYS
+        if (records or geographic_selection) and not opaque_filter:
             replay = {
                 "version": 1, "fields": self.selected_fields,
                 "restore_original_headers": self.restore_original_headers,
@@ -990,13 +1026,15 @@ class _ParquetScan:
                     row_groups, spellings = [], set()
                     # Validate every key before emitting data, including keys
                     # in groups that do not contain a selected entity.
+                    scope = self.artifact.edition.scope
+                    seen: set[str] = set()
                     for group in range(parquet.metadata.num_row_groups):
-                        matched = _entity_aliases(
-                            parquet.iter_batches(batch_size=65_536, columns=[key],
-                                                 row_groups=[group], use_threads=False),
-                            key_type, self.entity_ids,
-                            width=6 if self.artifact.edition.scope == "district" else 9,
-                        )
+                        id_batches = parquet.iter_batches(batch_size=65_536, columns=[key],
+                                                          row_groups=[group], use_threads=False)
+                        matched = (_geographic_aliases(id_batches, key_type, self.entity_ids, scope=scope, seen=seen)
+                                   if scope in GEOGRAPHIC_SOURCE_KEYS else
+                                   _entity_aliases(id_batches, key_type, self.entity_ids,
+                                                   width=6 if scope == "district" else 9))
                         _require_unchanged_stream(source, signature)
                         if len(matched):
                             row_groups.append(group)
@@ -1183,7 +1221,7 @@ def _open_export(
         native = release.analytical_dataset(artifact.identity)
         if entity_key is not None and entity_ids is not None:
             expression = _entity_predicate(native, entity_key, entity_ids,
-                                           width=6 if edition.scope == "district" else 9)
+                                           scope=edition.scope)
             predicate = expression if predicate is None else predicate & expression
         if queries:
             predicate = _bind_queries(predicate, queries, native.schema)
